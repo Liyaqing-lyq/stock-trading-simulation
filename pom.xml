@@ -17,13 +17,14 @@
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <exec.mainClass>edu.cufe.auction.app.WorldWebApp</exec.mainClass>
     <javafx.version>21.0.2</javafx.version>
     <jackson.version>2.17.1</jackson.version>
     <junit.version>5.10.2</junit.version>
   </properties>
 
   <dependencies>
-    <!-- GUI -->
+    <!-- 保留历史 JavaFX 界面源码所需的编译依赖 -->
     <dependency>
       <groupId>org.openjfx</groupId>
       <artifactId>javafx-controls</artifactId>
@@ -68,16 +69,6 @@
         <version>3.2.5</version>
       </plugin>
 
-      <!-- mvn javafx:run 直接启动 GUI（入口 = AuctionApp，界面实现在 AuctionUi） -->
-      <plugin>
-        <groupId>org.openjfx</groupId>
-        <artifactId>javafx-maven-plugin</artifactId>
-        <version>0.0.8</version>
-        <configuration>
-          <mainClass>edu.cufe.auction.gui.AuctionApp</mainClass>
-        </configuration>
-      </plugin>
-
       <!-- mvn javadoc:javadoc -> target/site/apidocs（交付物之一） -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -91,11 +82,12 @@
         </configuration>
       </plugin>
 
-      <!-- mvn exec:java -Dexec.mainClass=edu.cufe.auction.app.ConsoleApp 跑无界面演示 -->
+      <!-- 默认课程网页，可用 -Dexec.mainClass 选择控制台等工具 -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.2.0</version>
+        <configuration><mainClass>${exec.mainClass}</mainClass></configuration>
       </plugin>
     </plugins>
   </build>

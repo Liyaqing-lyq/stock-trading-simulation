@@ -1,0 +1,19 @@
+{
+  "errors": [],
+  "rankings": {
+    "收益率": 4,
+    "最大回撤": 4,
+    "夏普比率": 4,
+    "成交股数": 4,
+    "AI 个人收益率": 0
+  },
+  "exports": {
+    "awards": 16,
+    "orders": 2,
+    "trades": 1,
+    "receipts": 2
+  },
+  "position": "402",
+  "runId": "web-ten-company-autonomy-v2",
+  "personalAccess": "403 x 4; cleared ranks"
+}

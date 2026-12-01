@@ -130,7 +130,7 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
      * @param keys 五槽位只读凭据库
      */
     public LiveDecisionProvider(KeySlots keys) {
-        this(slotId -> new DeepSeekClient(() -> keys.credential(slotId)));
+        this(slotId -> keys.configured() ? new DeepSeekClient(() -> keys.credential(slotId)) : null);
     }
 
     /**

@@ -757,6 +757,11 @@ public final class ComposedIndustryScenario {
         return openStandardTenCompany(journal, RunManifest.EDITORIAL_SOURCE_RUN_ID);
     }
 
+    /** @param journal 独立世界日志 @return 核查全体合格席位材料读权的新世界或按原规则恢复的旧档 @throws Exception 初始化或恢复失败 */
+    public static WorldRuntime openBoardAudienceTenCompanyStudy(Path journal) throws Exception {
+        return openStandardTenCompany(journal, RunManifest.BOARD_AUDIENCE_RUN_ID);
+    }
+
     private static WorldRuntime openStandardTenCompany(Path journal, String defaultRunId) throws Exception {
         String runId = defaultRunId;
         if (java.nio.file.Files.isRegularFile(journal) && java.nio.file.Files.size(journal) > 0) {

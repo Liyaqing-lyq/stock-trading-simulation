@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -136,6 +137,28 @@ class WorldWebMarketHistoryTest {
         assertEquals(400, post("/api/me/view", query.replace("{", "{\"position\":1,"), base, true).statusCode());
         assertEquals(403, request(query, base, true).statusCode());
         assertEquals(before, host.adminSnapshot());
+    }
+
+    @Test void personalOrderBookGroupsRemainingOrdersAtFivePublicPricesAndOmitsOwners() throws Exception {
+        start();
+        login();
+        host.call(() -> {
+            for (int n = 1; n <= 6; n++) order("level" + n, n * 1000L, "investor", "INV",
+                    Side.SELL, Integer.toString(10 + n), 1);
+            order("more", 7_000, "investor", "INV", Side.SELL, "11.00", 4);
+            order("cross", 8_000, "fund-a", "ACC-FUND", Side.BUY, "11.00", 2);
+            order("bid", 9_000, "fund-a", "ACC-FUND", Side.BUY, "9.00", 1);
+            world.advanceTo(9_000);
+            return null;
+        });
+        var switched = post("/api/session/person", "{\"personId\":\"alice\"}", base, true);
+        cookie = switched.headers().firstValue("set-cookie").orElseThrow().split(";", 2)[0];
+        var page = JSON.readTree(post("/api/me/view", "{\"symbol\":\"CUFE1\",\"period\":\"day\"}", base, true).body());
+        var book = page.required("publicMarketBars").required("orderBook");
+        assertEquals(6, book.size());
+        assertEquals(Map.of("side","BUY","price","9.00","quantity","1"), JSON.convertValue(book.get(0), Map.class));
+        assertEquals(Map.of("side","SELL","price","11.00","quantity","3"), JSON.convertValue(book.get(1), Map.class));
+        assertEquals("15.00",book.get(5).required("price").asText());
     }
 
     private void order(String id, long due, String owner, String account, Side side, String price, long quantity)

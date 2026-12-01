@@ -2,6 +2,7 @@ package edu.cufe.auction.web;
 
 import edu.cufe.auction.world.OpeningRegistry;
 import edu.cufe.auction.world.RoleView;
+import edu.cufe.auction.world.SecuritiesLedger;
 import edu.cufe.auction.world.ValuationModel;
 import edu.cufe.auction.world.WorldRuntime;
 import java.math.BigDecimal;
@@ -15,10 +16,10 @@ final class PersonalHoldingWeights {
     private PersonalHoldingWeights() { }
 
     static Map<RoleView.Holding, Map<String, String>> holdingWeights(WorldRuntime world, RoleView view) throws java.io.IOException {
-        return holdingWeights(world,view,world.snapshot().position());
+        return holdingWeights(world,view,world.snapshot());
     }
 
-    static Map<RoleView.Holding, Map<String, String>> holdingWeights(WorldRuntime world, RoleView view, long position) throws java.io.IOException {
+    static Map<RoleView.Holding, Map<String, String>> holdingWeights(WorldRuntime world, RoleView view, WorldRuntime.Snapshot snapshot) throws java.io.IOException {
         if (view.portfolios() == null) return Map.of();
         var registry = world.openingRegistry().orElseThrow();
         var accounts = new HashMap<String, RoleView.Account>();
@@ -30,10 +31,29 @@ final class PersonalHoldingWeights {
         var rows = new LinkedHashMap<RoleView.Holding, Map<String, String>>();
         for (var holding : view.holdings()) {
             var account = accounts.get(holding.accountId());
-            if (account != null) rows.put(holding, percentagesAt(holding, registry.security(holding.symbol()) == null ? null : world.issuedSharesAt(holding.symbol(),position),
-                    prices.get(holding.symbol()), portfolios.get(account.ownerId())));
+            if (account == null) continue;
+            var quote = prices.get(holding.symbol());
+            var fields = percentagesAt(holding, registry.security(holding.symbol()) == null ? null :
+                    world.issuedSharesAt(holding.symbol(),snapshot.position()), quote, portfolios.get(account.ownerId()));
+            snapshot.securities().ifPresent(ledger -> addHoldingValues(fields, ledger, holding, quote));
+            rows.put(holding, fields);
         }
         return rows;
+    }
+
+    private static void addHoldingValues(Map<String,String> fields, SecuritiesLedger.State ledger,
+            RoleView.Holding holding, ValuationModel.Price quote) {
+        var cost = BigDecimal.ZERO;
+        for (var lot : ledger.lots()) {
+            if (holding.accountId().equals(lot.accountId()) && holding.symbol().equals(lot.symbol())) {
+                cost = cost.add(lot.costPrice().multiply(BigDecimal.valueOf(lot.remaining())));
+            }
+        }
+        var quantity = BigDecimal.valueOf(holding.quantity());
+        var value = quote == null || quote.price() == null ? null : quantity.multiply(quote.price());
+        fields.put("averageCost", quantity.signum() == 0 ? null : cost.divide(quantity, 4, RoundingMode.HALF_UP).toPlainString());
+        fields.put("marketValue", value == null ? null : value.setScale(2, RoundingMode.HALF_UP).toPlainString());
+        fields.put("unrealizedPnl", value == null ? null : value.subtract(cost).setScale(2, RoundingMode.HALF_UP).toPlainString());
     }
 
     static Map<String, String> percentages(RoleView.Holding holding, OpeningRegistry.Security security,

@@ -35,7 +35,8 @@ class PersonalHoldingWeightsTest {
         Map<String, String> after;
         try (var w = ComposedIndustryScenario.openOwnerBankValuationOperating(file, DRAFT)) {
             var own = w.roleView("nina");
-            assertEquals(Map.of("ownerNavPercent","4.4444","issuedSharePercent","2.5000"),
+            assertEquals(Map.of("ownerNavPercent","4.4444","issuedSharePercent","2.5000",
+                            "averageCost","10.0000", "marketValue","250.00", "unrealizedPnl","0.00"),
                     PersonalHoldingWeights.holdingWeights(w,own).get(holding(own,"AGED")));
             var delegated = w.roleView("bob");
             var product = PersonalHoldingWeights.holdingWeights(w,delegated);
@@ -67,6 +68,9 @@ class PersonalHoldingWeightsTest {
             assertEquals(20,holding(changed,"AGED").quantity());
             after = PersonalHoldingWeights.holdingWeights(w,changed).get(holding(changed,"AGED"));
             assertEquals("2.0000",after.get("issuedSharePercent"));
+            assertEquals("10.0000",after.get("averageCost"));
+            assertEquals("210.00",after.get("marketValue"));
+            assertEquals("10.00",after.get("unrealizedPnl"));
             assertEquals(new BigDecimal("5637.50"),w.valuation("nina").netWorth());
             assertEquals("3.7251",after.get("ownerNavPercent")); // 20 × 10.50 / 5637.50 × 100
         }

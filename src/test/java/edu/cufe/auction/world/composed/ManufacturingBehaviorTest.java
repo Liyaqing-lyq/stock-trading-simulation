@@ -88,8 +88,19 @@ class ManufacturingBehaviorTest {
     }
 
     @Test void customerSpendingElsewhereWithdrawsUnfundedDemandThroughRealWorldCash() throws Exception {
-        try (var w = ComposedIndustryScenario.openBehavior(dir.resolve("customer-shock.journal"))) {
+        var source = dir.resolve("customer-shock.journal");
+        try (var w = ComposedIndustryScenario.openBehavior(source)) {
             appoint(w);
+        }
+        var control = java.nio.file.Files.copy(source, dir.resolve("customer-control.journal"));
+        try (var baseline = ComposedIndustryScenario.openBehavior(control)) {
+            ManufacturingBehaviorLoop.advanceTo(baseline, 2 * DAY);
+            var ledger = baseline.operationsRun().orElseThrow().company(COMPANY).ledger();
+            assertEquals(1, ledger.contracts().size());
+            assertEquals(1, ledger.purchases().size());
+            assertEquals(1, ledger.batches().size());
+        }
+        try (var w = ComposedIndustryScenario.openBehavior(source)) {
             assertEquals("SIGN_CONTRACT", ManufacturingBehaviorPolicy.choose(view(w), w.snapshot().timeMillis(), "before").action());
             var cash = w.snapshot().accounts().get(ComposedManufacturingThreeScenario.CUST_AUTO);
             BigDecimal initial = total(w);

@@ -61,7 +61,7 @@ public final class WorldBranchApp {
     /**
      * 子进程入口（由 {@link RunLauncher} 启动，不面向人手工使用）。
      *
-     * @param args {@code --run <runId> --dir <workDir> --port <port> --keys <keyFile>}
+     * @param args {@code --run <runId> --dir <workDir> --port <port> [--keys <keyFile>]}
      * @throws Exception 任一环节不满足即退出，不启动服务
      */
     public static void main(String[] args) throws Exception {
@@ -84,9 +84,9 @@ public final class WorldBranchApp {
                 default -> throw new IllegalArgumentException("未知参数：" + flag);
             }
         }
-        if (runId == null || runId.isBlank() || workDir == null || keyFile == null) {
+        if (runId == null || runId.isBlank() || workDir == null) {
             throw new IllegalArgumentException("用法：--run <runId> --dir <workDir> --port <port> "
-                    + "--keys <keyFile>");
+                    + "[--keys <keyFile>]");
         }
         if (port < 1 || port > 65535) {
             throw new IllegalArgumentException("端口不合法：" + port);
@@ -129,7 +129,7 @@ public final class WorldBranchApp {
             throw new IllegalStateException("目标不是分支子档：" + runId);
         }
 
-        KeySlots keys = KeySlots.load(keyFile);
+        KeySlots keys = keyFile == null ? KeySlots.unconfigured() : KeySlots.load(keyFile);
         WorldWebHost host = WorldWebHost.forBranch(() -> openRegistered(repository, entry, profile),
                 workDir.resolve("run-state").resolve(runId), new LiveDecisionProvider(keys));
         SceneRoutes routes;

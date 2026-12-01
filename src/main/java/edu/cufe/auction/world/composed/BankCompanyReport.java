@@ -168,10 +168,9 @@ public record BankCompanyReport(String bank,
         return currentEarnings;
     }
 
-    /** @return 资产 = 负债 + 账面权益（分位 0.01） */
+    /** @return 以已入账的分位金额核对，资产是否等于负债加账面权益 */
     public boolean balanced() {
-        return totalAssets().subtract(totalLiabilities()).subtract(totalEquity())
-                .abs().compareTo(new BigDecimal("0.01")) <= 0;
+        return totalAssets().compareTo(totalLiabilities().add(totalEquity())) == 0;
     }
 
     private static BigDecimal pnl(Map<String, BigDecimal> income,

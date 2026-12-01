@@ -36,7 +36,8 @@ public final class OwnerPerformanceReport {
     private static WorldRuntime reopen(String runId, Path file) throws Exception {
         if (!Files.isRegularFile(file) || Files.size(file) == 0) throw new IOException("缺少已封存的非空世界日志");
         return switch (runId) {
-            case RunManifest.EDITORIAL_SOURCE_RUN_ID -> ComposedIndustryScenario.openEditorialSourceTenCompanyStudy(file);
+            // 已有非空日志按持久首帧选择政策，此入口也可用 V24 冻结构建读取旧档。
+            case "web-ten-company-autonomy-v25", RunManifest.EDITORIAL_SOURCE_RUN_ID -> ComposedIndustryScenario.openEditorialSourceTenCompanyStudy(file);
             case RunManifest.TEN_COMPANY_AUTONOMY_RUN_ID -> ComposedIndustryScenario.openTenCompanyAutonomy(file);
             case RunManifest.UNPRICED_REFERENCE_RUN_ID -> ComposedIndustryScenario.openUnpricedReferenceOperating(file, null);
             case RunManifest.OWNER_BANK_VALUATION_RUN_ID -> ComposedIndustryScenario.openOwnerBankValuationOperating(file, null);

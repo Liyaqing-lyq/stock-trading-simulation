@@ -1,7 +1,6 @@
 package edu.cufe.auction.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import edu.cufe.auction.app.WorldWebApp;
 import edu.cufe.auction.world.*;
 import edu.cufe.auction.world.bank.BankActions;
 import edu.cufe.auction.world.composed.*;
@@ -16,8 +15,10 @@ public final class IssuerCreditLiveProbe {
 
     /** @param args 唯一新建的证据目录；第二参可指定五槽凭据文件 */
     public static void main(String[] args) throws Exception {
+        String keyFile = args.length > 1 ? args[1] : System.getenv("STOCK_STUDY_KEY_FILE");
+        if (keyFile == null || keyFile.isBlank()) throw new IllegalArgumentException("请指定五槽凭据文件");
         Path out = Files.createDirectory(Path.of(args[0]));
-        var provider = new LiveDecisionProvider(KeySlots.load(Path.of(args.length > 1 ? args[1] : WorldWebApp.DEFAULT_KEY_FILE)));
+        var provider = new LiveDecisionProvider(KeySlots.load(Path.of(keyFile)));
         String bank = ComposedWorldScenario.BANK, company = ComposedManufacturingThreeScenario.TECH;
         String manager = ComposedManufacturingThreeScenario.TECH_MANAGER;
         try (var world = ComposedIndustryScenario.openIssuerCreditDecisionsOperating(out.resolve("world.journal"))) {

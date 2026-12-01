@@ -3,6 +3,7 @@ package edu.cufe.auction.world.bankprobe;
 import edu.cufe.auction.world.CashLedger;
 import edu.cufe.auction.world.OpeningRegistry;
 import edu.cufe.auction.world.bank.*;
+import edu.cufe.auction.world.composed.BankCompanyReport;
 import edu.cufe.auction.world.composed.ClientCompanyReport;
 import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
@@ -45,6 +46,57 @@ class BankCrisisAccountingTest {
     }
     private BigDecimal money(String key) { return cash.get(config.chart().cashAccountOf(key)).cash(); }
     private void eq(String expected,BigDecimal actual) { assertEquals(new BigDecimal(expected).setScale(2), actual); }
+
+    private BigDecimal providerNetAssets() {
+        var snapshot = BankRun.of(config, bank, CustodyBook.openEmpty(bank, cash, config));
+        return ClientCompanyReport.of(snapshot, cash, PROVIDER).netFinancialAssets();
+    }
+
+    @Test void aOneCentSurplusOrShortfallLeavesTheBankReportUnbalanced() {
+        open(false);
+        var run = BankRun.of(config, bank, CustodyBook.openEmpty(bank, cash, config));
+        var report = BankCompanyReport.of(run, cash, "BANK-A");
+        assertTrue(report.balanced());
+        for (var difference : List.of(new BigDecimal("0.01"), new BigDecimal("-0.01"))) {
+            var assets = new LinkedHashMap<>(report.assets());
+            assets.put("RESERVE", assets.get("RESERVE").add(difference));
+            var incorrect = new BankCompanyReport(report.bank(), assets, report.contra(), report.liabilities(),
+                    report.equity(), report.currentEarnings(), report.income(), report.expense(),
+                    report.metrics(), report.unsupported());
+            assertFalse(incorrect.balanced(), "报表差额为 " + difference);
+        }
+    }
+
+    @Test void providerReportRecognizesDrawnClaimsAndOnlyRecognizesOnceWhenPaid() {
+        open(false);
+        String bankId = "BANK-A", line = "provider-claim";
+        BigDecimal opening = providerNetAssets();
+        ok(FACILITY_AUTHORIZE, PROVIDER, Map.of("bank", bankId, "provider", PROVIDER,
+                "authorization", line, "limit", "400", "rate", "0.365", "loanTenorMs", "8640000000",
+                "authorizationExpiryMs", "900", "facilityMaturityMs", "9000000000",
+                "collateralPolicy", BankRules.COLLATERAL_UNSECURED));
+        assertEquals(opening, providerNetAssets());
+        var draw = Map.of("bank", bankId, "provider", PROVIDER, "authorization", line, "amount", "200");
+        ok(FACILITY_DRAW, bankId, draw);
+        assertEquals(opening, providerNetAssets(), "提款只把出资人现金转换为应收本金");
+        clock += 86_400_000L;
+        ok(FACILITY_ACCRUE, bankId, Map.of("bank",bankId,"authorization",line,"toMs",Long.toString(clock)));
+        BigDecimal interest = bank.facilityAccount(bankId, line).interestPayable();
+        assertTrue(interest.signum() > 0);
+        assertEquals(opening.add(interest), providerNetAssets());
+        var loss = Map.of("provider", PROVIDER, "authorization", line, "amount", "80");
+        ok(FACILITY_IMPAIR, PROVIDER, loss);
+        BigDecimal impaired = opening.add(interest).subtract(new BigDecimal("80.00"));
+        assertEquals(impaired, providerNetAssets());
+        ok(FACILITY_WRITE_OFF, PROVIDER, loss);
+        assertEquals(impaired, providerNetAssets());
+        ok(FACILITY_PAY, bankId, draw);
+        assertEquals(opening.add(interest), providerNetAssets(), "收到已核销本金时才确认收回");
+        ok(FACILITY_PAY_INTEREST, bankId, Map.of("bank",bankId,"provider",PROVIDER,"authorization",line,
+                "amount",interest.toPlainString()));
+        restore();
+        assertEquals(opening.add(interest), providerNetAssets(), "已确认利息收现不重复计收益");
+    }
 
     @Test void assetSaleAtHalfFaceAndCashWaterfallPreserveBothDebtorsAfterRestore() throws Exception {
         open(true);

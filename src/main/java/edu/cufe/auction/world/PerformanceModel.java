@@ -384,17 +384,50 @@ public final class PerformanceModel {
     static final class OpeningPeriod {
         private final Curve curve = new Curve();
         private BigDecimal previousAfter;
+        private BigDecimal initialEquity;
+        private BigDecimal netFlows = BigDecimal.ZERO;
+        private long day = -1;
+        private long completedDays;
+        private BigDecimal lastClose = ONE;
+        private BigDecimal sumReturns = BigDecimal.ZERO;
+        private BigDecimal sumSquares = BigDecimal.ZERO;
         private boolean incomplete, nonPositive;
 
         void accept(Point point) {
+            long nextDay = point.atMillis() / 86_400_000L;
+            if (day >= 0 && nextDay > day && !incomplete && !nonPositive) {
+                // 零时的事件属于新日。跨越无事件的整日，指数持平、日收益为零。
+                BigDecimal change = curve.index.divide(lastClose, MATH).subtract(ONE);
+                sumReturns = sumReturns.add(change);
+                sumSquares = sumSquares.add(change.multiply(change));
+                completedDays += nextDay - day;
+                lastClose = curve.index;
+            }
+            day = nextDay;
             if (point.valuationStatus() != ValuationModel.Status.COMPLETE) {
                 incomplete = true;
                 return;
             }
             checkFlowRelation(point);
+            if (previousAfter == null) initialEquity = point.navBeforeFlow();
+            netFlows = netFlows.add(point.navAfterFlow().subtract(point.navBeforeFlow()));
             nonPositive |= point.navBeforeFlow().signum() <= 0 || point.navAfterFlow().signum() <= 0;
             if (!incomplete && !nonPositive && previousAfter != null) curve.link(point.navBeforeFlow(), previousAfter);
             previousAfter = point.navAfterFlow();
+        }
+
+        BigDecimal competitionReturn() {
+            if (incomplete || initialEquity == null || initialEquity.signum() <= 0) return null;
+            return displayed(previousAfter.subtract(initialEquity).subtract(netFlows).divide(initialEquity, MATH));
+        }
+
+        BigDecimal dailySharpe() {
+            if (incomplete || nonPositive || completedDays < 2) return null;
+            BigDecimal n = BigDecimal.valueOf(completedDays);
+            BigDecimal numerator = n.multiply(sumSquares).subtract(sumReturns.multiply(sumReturns));
+            if (numerator.signum() == 0) return null;
+            BigDecimal variance = numerator.divide(n.multiply(n.subtract(ONE)), MATH);
+            return displayed(sumReturns.divide(n, MATH).divide(variance.sqrt(MATH), MATH));
         }
 
         Summary at(long position) {

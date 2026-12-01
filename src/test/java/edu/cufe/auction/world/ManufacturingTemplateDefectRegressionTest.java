@@ -267,16 +267,42 @@ class ManufacturingTemplateDefectRegressionTest {
     private static TemplateSpec spec(long validity, BigDecimal expense, long demand,
                                      BigDecimal budget, long base, boolean cert,
                                      boolean firstPass) {
+        return spec(validity, expense, demand, budget, base, cert, firstPass, 1000L);
+    }
+
+    private static TemplateSpec spec(long validity, BigDecimal expense, long demand, BigDecimal budget,
+                                     long base, boolean cert, boolean firstPass, long supplierCapacity) {
         return new TemplateSpec("regression",
                 List.of(new ProductSpec("P1", P1, Map.of("M1", 1L), m("0.00"), 10 * DAY, cert)),
                 List.of(new CustomerSpec("CUS", demand, null, budget),
                         new CustomerSpec("CUS2", demand, null, budget)),
-                List.of(new MaterialQuote("M1", "SUP", 0, 0, 30 * P, m("1.00"), 1000)),
+                List.of(new MaterialQuote("M1", "SUP", 0, 0, 30 * P, m("1.00"), supplierCapacity)),
                 List.of(new CertPlan("CUS", "P1", P1, 1, firstPass, 0),
                         new CertPlan("CUS", "P1", P1, 2, true, 0),
                         new CertPlan("CUS2", "P1", P1, 1, true, 0)),
                 base, m("130.00"), expense, m("100.00"), m("200.00"), DAY, validity,
                 m("0.25"), 15 * DAY);
+    }
+
+    @Test void interruptedSupplierAndAvailableSupplierFaceTheSameFundedOrder() {
+        var initialCash = cash();
+        for (long capacity : List.of(0L, 10L)) {
+            var template = spec(90 * DAY, m("250.00"), 1000, m("1000000.00"), 20, false, false, capacity);
+            var initial = ManufacturingTemplateModel.open(template, accounts(), initialCash);
+            var order = ManufacturingTemplateModel.orderMaterial(initial, 0, CO, "order", "po", "M1", 10, initialCash);
+            if (capacity == 0L) {
+                assertEquals(ManufacturingTemplateModel.SUPPLIER_CAPACITY_EXCEEDED, order.reason());
+                assertEquals(initial, order.state());
+                assertEquals(initialCash, order.accounts());
+            } else {
+                assertEquals("ORDERED", order.reason());
+                var arrival = ManufacturingTemplateModel.receiveMaterial(order.state(), DAY, CO, "receive", "po", order.accounts());
+                assertEquals("GOODS_RECEIVED", arrival.reason());
+                assertEquals(10L, arrival.state().materials().get("M1").quantity());
+                assertEquals(initialCash.get("CO").cash().subtract(m("10.00")), arrival.accounts().get("CO").cash());
+                assertEquals(initialCash.get("SUP").cash().add(m("10.00")), arrival.accounts().get("SUP").cash());
+            }
+        }
     }
 
     private static State receive(State state, Map<String, CashAccount> cash, String po,

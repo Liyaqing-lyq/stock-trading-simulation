@@ -49,6 +49,41 @@ public class ManufacturingOperationsDecisionTest {
         }
     }
 
+    @Test void boardBudgetVetoPreventsTheSameManagersFundedPurchase() throws Exception {
+        for (var vote : List.of(BoardModel.Vote.YES, BoardModel.Vote.NO)) {
+            try (var world = ComposedManufacturingThreeScenario.openAutonomous(dir.resolve(vote + ".journal"))) {
+                var lines = List.of(new BoardModel.BudgetLine(0, BoardModel.BudgetCategory.PROCUREMENT,
+                        new BigDecimal("1000.00")));
+                long appointed = OperationsFixture.voteBudgetAndAppoint(world, COMPANY,
+                        ComposedManufacturingThreeScenario.TECH_DIRECTORS, MANAGER, "choice", lines, vote);
+                assertTrue(world.isActiveManager(COMPANY, MANAGER, appointed));
+                var meeting = world.boardOfCompany(COMPANY).orElseThrow().board().meetings().get("choice-budget-meeting");
+                assertEquals(4, meeting.ballots().size());
+                assertTrue(meeting.ballots().values().stream().allMatch(ballot -> ballot.vote() == vote));
+                boolean approved = vote == BoardModel.Vote.YES;
+                assertEquals(approved ? BoardModel.MeetingStatus.IMPLEMENTED : BoardModel.MeetingStatus.REJECTED,
+                        meeting.status());
+                var cash = world.snapshot().accounts().get(ComposedManufacturingThreeScenario.TECH_CASH).cash();
+                long due = appointed + 5000L;
+                world.openRoleSession(MANAGER).operationsAction("order", "order-task", due, COMPANY,
+                        CompanyOperationsRun.Action.ORDER_MATERIAL, OperationsFixture.op().material("MAT-A", 1L).build(), 2000L);
+                world.advanceTo(due);
+                var run = world.operationsRun().orElseThrow();
+                var result = run.report("order-task:finish");
+                var orders = run.company(COMPANY).ledger().purchases();
+                assertEquals(approved ? 1 : 0, orders.size());
+                assertEquals(approved, result.accepted());
+                if (approved) {
+                    world.advanceTo(orders.values().iterator().next().arrivalAt());
+                    assertTrue(world.snapshot().accounts().get(ComposedManufacturingThreeScenario.TECH_CASH).cash().compareTo(cash) < 0);
+                } else {
+                    assertEquals(BoardModel.REASON_BUDGET_NOT_SET, result.reason());
+                    assertEquals(cash, world.snapshot().accounts().get(ComposedManufacturingThreeScenario.TECH_CASH).cash());
+                }
+            }
+        }
+    }
+
     @Test void openingDirectorsHaveBudgetToolsAndNoManagerAuthority() throws Exception {
         try (var world = ComposedManufacturingThreeScenario.openAutonomous(dir.resolve("director.journal"))) {
             var call = PharmaDecisionToolTest.open(world, ComposedManufacturingThreeScenario.TECH_DIRECTORS.get(0), "director");

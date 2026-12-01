@@ -119,7 +119,8 @@ public final class RolePlanningContext {
                         if (!m.has("ownBallot")) unknown.add("UNKNOWN_OWN_BALLOT");
                         else if (!m.path("ownBallot").asText().isEmpty()) blockers.add("BALLOT_ALREADY_CAST");
                         if (!m.path("materials").isArray()) unknown.add("UNKNOWN_MATERIALS");
-                        else if (m.path("materials").isEmpty()) blockers.add("NO_ACTUAL_MATERIALS");
+                        else if (m.path("requiredMaterialUnavailable").asBoolean(false)) blockers.add("REQUIRED_MATERIAL_UNAVAILABLE");
+                        else if (m.path("materials").isEmpty() && !m.path("requiredMaterialRecalled").asBoolean(false)) blockers.add("NO_ACTUAL_MATERIALS");
                         for (var material : m.path("materials")) {
                             requireBoolean(material,"read",true,blockers,unknown);
                             requireBoolean(material,"recalled",true,blockers,unknown);

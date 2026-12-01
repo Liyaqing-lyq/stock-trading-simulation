@@ -67,6 +67,86 @@ class BoardMaterialSourceTest {
         assertArrayEquals(sealed, Files.readAllBytes(file));
     }
 
+    @Test void aDirectorsPrivateAttachmentCannotBlockTheOtherSeatsFromVoting() throws Exception {
+        Path file = directory.resolve("board-audience.journal");
+        String hidden = "research:private-fund-assessment";
+        String publicDoc = "public-assessment";
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            w.schedulePublishDocument("priv", "priv-t", 100, hidden, "investor",
+                    InformationModel.Audience.direct("alice"), "个人研究", "内部评估", "个人资料", 10, List.of());
+            w.schedulePublishDocument("pub", "pub-t", 100, publicDoc, "investor",
+                    InformationModel.Audience.publicAudience(), "公开说明", "公开评估", "公开资料", 10, List.of());
+            w.scheduleEngineeringConvene("c", "c-t", 200, "eng-a", "alice", "meeting", 30_000, 35_000, 40_000);
+            w.scheduleEngineeringAttend("a", "a-t", 300, "eng-a", "alice", "meeting", false);
+            w.scheduleEngineeringMaterial("restricted", "restricted-t", 1_000, "eng-a", "alice", "meeting", "restricted", hidden, 1);
+            w.scheduleEngineeringMaterial("shared", "shared-t", 2_000, "eng-a", "alice", "meeting", "shared", publicDoc, 1);
+            w.advanceTo(3_000);
+            assertTrue(w.canReadDocumentVersion("alice", hidden, 1));
+            assertFalse(w.canReadDocumentVersion("erin", hidden, 1));
+            assertEquals("MATERIAL_NOT_SHARED_WITH_BOARD", report(w, "restricted").reason());
+            assertTrue(report(w, "shared").accepted());
+            assertFalse(w.autonomyRoleObservation("erin").toString().contains(hidden));
+            assertEquals(List.of(publicDoc), w.boardOfCompany("eng-a").orElseThrow().board().meeting("meeting")
+                    .materials().stream().map(BoardModel.MaterialRef::sourceRef).toList());
+        }
+        byte[] archived = Files.readAllBytes(file);
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            assertEquals("MATERIAL_NOT_SHARED_WITH_BOARD", report(w, "restricted").reason());
+        }
+        assertArrayEquals(archived, Files.readAllBytes(file));
+    }
+
+    @Test void registeredGroupMaterialFollowsTheReadingRightsOfEachDirectorAfterExit() throws Exception {
+        Path file = directory.resolve("director-group-exit.journal");
+        String group = WorldWebScenario.GROUPS_OPEN;
+        String doc;
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            long marketOpen = 34_200_000L;
+            w.advanceTo(marketOpen);
+            for (String who : List.of("dave", "erin")) {
+                w.openRoleSession(who).joinGroup(who + "-join", who + "-join-t", marketOpen + 10,
+                        new WorldRoleSession.GroupJoinDraft(group));
+            }
+            w.advanceTo(marketOpen + 1_000);
+            long postDue = marketOpen + 1_000 + w.groupsRun().config().postMillis();
+            w.openRoleSession("alice").postToGroup("post", "post-t", postDue,
+                    new WorldRoleSession.GroupPostDraft(group, "共同会前材料", "固定初版", List.of()));
+            w.advanceTo(postDue + 2_000);
+            doc = w.groupsRun().state().posts().get(0).docId();
+            w.scheduleEngineeringConvene("c", "c-t", postDue + 2_200, "eng-a", "alice", "meeting", postDue + 30_000, postDue + 35_000, postDue + 40_000);
+            w.scheduleEngineeringAttend("a", "a-t", postDue + 2_500, "eng-a", "alice", "meeting", false);
+            w.scheduleEngineeringMaterial("shared", "shared-t", postDue + 3_000, "eng-a", "alice", "meeting", "shared", doc, 1);
+            w.advanceTo(postDue + 4_000);
+            assertTrue(report(w, "shared").accepted());
+            assertTrue(w.autonomyRoleObservation("erin").at("/engineering/directorships").toString().contains(doc));
+            w.openRoleSession("erin").leaveGroup("leave", "leave-t", postDue + 4_010, new WorldRoleSession.GroupLeaveDraft(group));
+            w.scheduleStartReading("bob-read", "bob-read-t", postDue + 4_050, "bob", doc, 1);
+            w.advanceTo(postDue + 4_050);
+            long readingDue = w.snapshot().information().orElseThrow().information().active().stream()
+                    .filter(r -> r.personPartyId().equals("bob") && r.docId().equals(doc)).findFirst().orElseThrow().dueAt();
+            w.advanceTo(readingDue);
+            assertTrue(InformationModel.canCite(w.snapshot().information().orElseThrow().information(),
+                    "bob", doc, 1, w.snapshot().timeMillis()));
+            w.openRoleSession("bob").leaveGroup("bob-leave","bob-leave-t",readingDue + 10,
+                    new WorldRoleSession.GroupLeaveDraft(group));
+            w.advanceTo(readingDue + 10);
+        }
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            assertFalse(w.canReadDocumentVersion("erin", doc, 1));
+            var own = w.autonomyRoleObservation("erin").at("/engineering");
+            assertFalse(own.path("directorships").toString().contains(doc));
+            assertTrue(own.path("directorships").toString().contains("requiredMaterialUnavailable"));
+            assertTrue(own.path("directorships").toString().contains("REQUIRED_MATERIAL_UNAVAILABLE"));
+            var bob = w.autonomyRoleObservation("bob").at("/engineering/directorships").toString();
+            assertFalse(w.canReadDocumentVersion("bob", doc, 1));
+            assertFalse(bob.contains(doc));
+            assertFalse(bob.contains("REQUIRED_MATERIAL_UNAVAILABLE"), "本人已经完成阅读，尚能回忆");
+            assertTrue(bob.contains("requiredMaterialRecalled"));
+            assertTrue(w.autonomyRoleObservation("alice").at("/engineering/directorships").toString().contains(doc));
+            assertEquals(doc, w.boardOfCompany("eng-a").orElseThrow().board().meeting("meeting").materials().get(0).sourceRef());
+        }
+    }
+
     @Test void replyCannotCiteAVersionFirstPublishedAfterItsOwnObservation() throws Exception {
         Path file = directory.resolve("during-deliberation.journal");
         try (var w = ComposedIndustryScenario.openTenCompanyAutonomy(file)) {

@@ -66,7 +66,7 @@ public final class RunLauncher implements AutoCloseable {
      *
      * @param workDir             工作目录（与世界日志同级）
      * @param runsDir             运行目录（{@code workDir/runs}）
-     * @param keyFile             key 文件路径；只传路径，值仅子进程内存
+     * @param keyFile             五槽文件路径；本地无模型模式传 null
      * @param portFrom            端口区间下界（含）
      * @param portTo              端口区间上界（含）
      * @param maxRuns             同时运行的子进程上限
@@ -78,8 +78,8 @@ public final class RunLauncher implements AutoCloseable {
 
         /** 校验配置边界。 */
         public Config {
-            if (workDir == null || runsDir == null || keyFile == null) {
-                throw new IllegalArgumentException("启动器配置缺少目录或 key 文件路径");
+            if (workDir == null || runsDir == null) {
+                throw new IllegalArgumentException("启动器配置缺少目录");
             }
             if (portFrom < 1024 || portTo > 65535 || portFrom > portTo) {
                 throw new IllegalArgumentException("端口区间不合法：" + portFrom + "-" + portTo);
@@ -636,8 +636,10 @@ public final class RunLauncher implements AutoCloseable {
         command.add(config.workDir().toAbsolutePath().toString());
         command.add("--port");
         command.add(Integer.toString(own.port));
-        command.add("--keys");
-        command.add(config.keyFile().toAbsolutePath().toString());
+        if (config.keyFile() != null) {
+            command.add("--keys");
+            command.add(config.keyFile().toAbsolutePath().toString());
+        }
         ProcessBuilder builder = new ProcessBuilder(command)
                 .directory(config.workDir().toAbsolutePath().toFile());
         Process process = builder.start();

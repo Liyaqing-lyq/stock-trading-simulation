@@ -5,7 +5,7 @@ Java 程序设计课程项目（中央财经大学）：用多智能体模拟真
 
 ## 快速开始
 
-十公司世界已提供 [Web 实验工作台](#web-实验工作台)，可启动、推进时间、审计账目和恢复调试分支；本机已运行入口与验收状态见[当前实施](docs/CURRENT_IMPLEMENTATION.md)。设计目标见[总体设计基线](docs/design/总体设计基线.md)与[本轮复审及争议处置](docs/research/2026-11-05-设计复审与争议处置.md)。下述 JavaFX、控制台与独立夹具保留为课程演示和分层检查入口。
+在仓根运行 `mvnw.cmd compile exec:java`，打开 [本机世界工作台](http://127.0.0.1:18080/)。课程和研究共用这一网页。股票行情查看成交与价格，进入人物视角查看五档、持仓和委托。手工交易在标记的接管子档内办理。“课程竞赛”按当前确认帧查看五类排名，导出排名、委托、成交和办理回执 CSV。未配置模型凭据时仍可查看账本、进行本地操作。已启用部分及验收边界见[当前差距表](docs/2026-12-01-计划差距与分项验收.md)。
 
 持续施工与接续见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)。世界基础调试夹具可运行 `mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldFoundationDemo`；同一路径重跑复用原付款回报，不重复发钱。它尚未接入股票、公司、银行或模型。
 
@@ -35,7 +35,7 @@ mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -D
 需要 JDK 17+（本机为 JDK 21）。仓库自带 Maven Wrapper，**无需安装 Maven**。
 
 ```bash
-# 0) 一键验证：测试套件 + 从 CSV 黑盒复算（加 --with-gui 会短暂弹出界面）
+# 0) 一键验证：测试套件 + 从 CSV 黑盒复算（加 --with-gui 会真实启动并核验课程网页）
 bash scripts/verify.sh --with-gui
 
 # 1) 编译并跑完整测试套件（当前数量见运行记录）
@@ -44,8 +44,8 @@ mvnw.cmd test
 # 2) 控制台演示：跑 15 秒行情，结束后输出排行榜与 CSV 路径
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.ConsoleApp -Dexec.args="15"
 
-# 3) JavaFX 界面
-mvnw.cmd javafx:run
+# 3) 课程与十公司网页
+mvnw.cmd compile exec:java
 
 # 4) 生成 JavaDoc（交付物）
 mvnw.cmd javadoc:javadoc     # 结果在 target/site/apidocs
@@ -87,7 +87,7 @@ src/main/java/edu/cufe/auction/
   config/   SimulationConfig
   sim/      SimulationRunner（装配与调度）
   app/      ConsoleApp（控制台演示）
-  gui/      AuctionApp（GUI 入口）、AuctionUi（JavaFX 界面实现）
+  gui/      旧课程桌面界面对照源码
 docs/       需求拆解、架构设计（类图/时序图）、接口定义、开发计划、运行与验证记录
 ```
 
@@ -101,16 +101,8 @@ docs/       需求拆解、架构设计（类图/时序图）、接口定义、�
    `Language level` 设为 `17`。
 
    > 实测提醒：本机 IDEA 里原本没有注册任何 Java JDK，不设这一项会全项目标红、无法运行。
-3. 运行入口（任选）：
-   - **图形界面**：Maven 面板 → `Plugins → javafx → javafx:run` 双击；
-   - **控制台演示**：Maven 面板 → `Plugins → exec → exec:java` 双击（默认跑 20 秒）；
-   - **测试**：右键 `src/test/java` → `Run 'All Tests'`；或 Maven 面板 `Lifecycle → test`。
-4. 关于"右键直接 Run"：
-   - **入口是 `gui/AuctionApp`**：它有 `main`、且不继承 `Application`，右键 Run 即可（走 classpath）；
-   - `app/ConsoleApp`（控制台演示）同样可直接 Run；
-   - ⚠ 别直接 Run `gui/AuctionUi`（界面实现）：它继承 `javafx.application.Application`，JavaFX 启动器
-     会要求 JavaFX 位于 *module-path*，而 Maven 依赖在 classpath，实测报「缺少 JavaFX 运行时组件」。
-     入口与实现分离正是为了让"随手点入口"这件事不会失败。
+3. 在 Maven 面板运行 `compile`、`exec:java`，或直接运行 `app/WorldWebApp`。控制台给出工作台地址。
+4. 右键 `src/test/java` 可运行测试，正式验收使用上面的 `verify.sh --with-gui`。
 
 扩展世界提供`DecisionModel`及schema8决定运行桥，支持冻结人物输入、真实推进屏障、双层预算、有界异步回执和恢复。`WorldDecisionDemo prepare|full <journal>`可按prepare/full/full在三个独立JVM复跑。当前提供方为scripted，费用0.00。新进程须用新的宿主命令接续，队列满时runner保留结果供retryPending重投。标准573项、持久回执审计、真实旧schema7/8交叉续写回读的证据见`docs/05`第20–21节。真实模型、六层认知和完整世界继续按实施Plan推进。
 
@@ -166,11 +158,11 @@ AI 决策间隔、LLM 端点与限流、输出目录。要点：
 
 世界工作台新增有界 `DeepSeekClient`：固定官方地址、单请求不重试、输入/响应体与总等待时间均有限额，严格区分完整回答、截断和技术失败。它已接入Web研究与交易角色单轮，默认场景关闭；启动、读页和保存配置不自动调用。真实用量及独立验证记录见 `docs/05` 第29、35节。
 
-- GUI 已具备深度、最新价、涨跌停价格区间、排行榜、手动下单和价格走势图；P&L 配色待第 12 周阶段补。
-- 尚未实现：夏普比率、最活跃交易员、AI 专项排名（规格第 10 节的其余奖项）。
+- 课程页面的指标来自当前世界的实际确认帧。夏普按完整模拟日统计；开局或零波动时显示缺项。个人与产品按账本独立参赛。
+- 旧桌面源码及早期控制台样本作为课程对照资料。网页功能及可复算结果见[课程实验](docs/experiments/2026-12-01-课程竞赛与策略分析.md)。
 - 世界扩展通过标注AI生成的草稿PR交付，每项代码改动均须至少一名人工review后合入。
-- 个人实验报告（Human vs AI 策略对比）待撰写，数据来自 `data/*.csv`。
-本机Windows部署成功，可以正常启动GUI模拟交易界面。
+- 课程策略实验和可复算数据见[实验报告](docs/experiments/2026-12-01-课程竞赛与策略分析.md)。
+
 
 真实模型用量纯核已区分“账单未知”和免费脚本，调用前预留运行及个人预算，超额冻结后续尝试。953项标准、真实旧存档交替续写及兼容证据见docs/05第30节；真实场景执行和完整Web世界仍在实施。
 
@@ -214,6 +206,6 @@ AI 决策间隔、LLM 端点与限流、输出目录。要点：
 
 将上述开局草稿放入新的工作目录，第四参数改为 `world-owner-bank-valuation`，可在个人页查看现金、股票、存款、托管、借款与净资产。有效基金经理可用角色银行表单在产品自己的账户之间划转。新档保存到 `world-owner-bank-valuation-v1.journal`；管理端“账户表现与历史”提供各主体同一确认帧的净资产和期间收益。
 
-常规十公司开局的第四参数为 `world-ten-company-autonomy`。新工作目录建立 `world-ten-company-autonomy-v3.journal`，包含十家上市公司、61 名各有私人关切的自然人及一个系统刊发身份。本人决定前可查获准阅读材料的预计耗时，完成后才能取得正文。已有第一或第二版日志的目录按原版本打开。仅打开网页即可核对开局，自主调度由运行控制启用。在“世界人物”可分别暂停或恢复某人接受新决定，已排定的业务仍按时复核。独立验证角色暂停的复制实验入口为 `world-person-pause`，使用上文的开局草稿。
+常规十公司开局的第四参数为 `world-ten-company-autonomy`。新工作目录按当前冻结版本建立十公司日志（版本和验收见[实施看板](docs/CURRENT_IMPLEMENTATION.md)），包含十家上市公司、61 名各有私人关切的自然人及一个系统刊发身份。本人决定前可查获准阅读材料的预计耗时，完成后才能取得正文。已有第一或第二版日志的目录按原版本打开。仅打开网页即可核对开局，自主调度由运行控制启用。在“世界人物”可分别暂停或恢复某人接受新决定，已排定的业务仍按时复核。独立验证角色暂停的复制实验入口为 `world-person-pause`，使用上文的开局草稿。
 
 开放式基金使用独立工作目录与模式 `world-open-fund`。以投资者本人身份在“基金份额”提交申购、赎回或撤回，可逐笔核对交易日收市确认和下一交易日到账。常规档沿用固定资本基金。制造采购模板的成组变更使用 `world-manufacturing-upgrade`。管理员在“产品经营与扩产”选定制造公司，核对并登记，再应用该批变更。经理经营页显示当前版本及新采购单交期。

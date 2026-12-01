@@ -60,7 +60,8 @@ public final class WorldWebServer implements AutoCloseable {
     private static final Set<String> PERSON_FIELDS = Set.of("personId");
     /** 管理端详情页：只读 GET，一个页面一个请求。 */
     private static final Set<String> DETAIL_PATHS = Set.of("/api/admin/company",
-            "/api/admin/people", "/api/admin/information", "/api/admin/performance");
+            "/api/admin/people", "/api/admin/information", "/api/admin/performance", "/api/admin/course",
+            "/api/admin/course/orders", "/api/admin/course/trades", "/api/admin/course/receipts");
     /** 市场历史请求字段：只有证券与周期。 */
     private static final Set<String> MARKET_HISTORY_FIELDS = Set.of("symbol", "period");
     /** 表现历史请求字段：主体与所选区间的起止确认位置。 */
@@ -1027,6 +1028,9 @@ public final class WorldWebServer implements AutoCloseable {
                 case "/api/admin/people" -> host.peopleView();
                 case "/api/admin/information" -> host.informationView();
                 case "/api/admin/performance" -> host.performanceView(ownerPage);
+                case "/api/admin/course" -> host.courseCompetition();
+                case "/api/admin/course/orders", "/api/admin/course/trades", "/api/admin/course/receipts" ->
+                        host.courseExport(path.substring(path.lastIndexOf('/') + 1));
                 default -> throw new IllegalArgumentException("未知的管理详情页");
             };
         } catch (WorldWebHost.BusyException busy) {
@@ -1755,6 +1759,10 @@ public final class WorldWebServer implements AutoCloseable {
             send(exchange, 400, "{\"error\":\"CONFIRM_REQUIRED\",\"message\":\"需要布尔确认\"}");
             return;
         }
+        if (!keys.configured()) {
+            send(exchange, 409, error("NO_MODEL_KEYS", "模型凭据未配置"));
+            return;
+        }
         String secret;
         try {
             secret = keys.credential(slotId);
@@ -1923,6 +1931,10 @@ public final class WorldWebServer implements AutoCloseable {
                     Long step = strictLong(body.get("stepMillis"));
                     if (position == null || revision == null || target == null || step == null)
                         throw new IllegalArgumentException("启动参数缺失");
+                    if (!keys.configured()) {
+                        send(exchange, 409, error("NO_MODEL_KEYS", "模型凭据未配置"));
+                        return;
+                    }
                     host.startAutonomy(position, revision, target, step);
                 } else throw new IllegalArgumentException("未知操作");
             }
@@ -1945,6 +1957,10 @@ public final class WorldWebServer implements AutoCloseable {
             throws IOException, WorldWebHost.BusyException {
         boolean start = path.endsWith("/start");
         JsonNode body = jsonBody(exchange, start ? LIVE_START_FIELDS : LIVE_CONTROL_FIELDS);
+        if (start && !keys.configured()) {
+            send(exchange, 409, error("NO_MODEL_KEYS", "模型凭据未配置"));
+            return;
+        }
         Long position = strictLong(body.get("expectedPosition"));
         Long revision = start ? strictLong(body.get("expectedRevision")) : 0L;
         if (position == null || position < 0 || revision == null || revision < 0) {

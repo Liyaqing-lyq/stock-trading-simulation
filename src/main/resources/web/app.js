@@ -54,6 +54,7 @@ const DETAIL_PAGES = {
   company: "/api/admin/company",
   media: "/api/admin/media",
   interview: "/api/admin/interview",
+  course: "/api/admin/course",
   performance: "/api/admin/performance",
   org: "/api/admin/people",
   information: "/api/admin/information",
@@ -722,6 +723,8 @@ async function refreshPerson() {
     if (ownSettlement) renderSettlementCell(tr,row.settlement);
   });
   const showHoldingWeights = (view.holdings || []).some(row => Object.hasOwn(row, "issuedSharePercent"));
+  const showCost = (view.holdings || []).some(row => Object.hasOwn(row, "averageCost"));
+  for (const id of ["person-cost-heading", "person-value-heading", "person-profit-heading"]) $(id).hidden = !showCost;
   $("person-holding-nav-heading").hidden = !showHoldingWeights;
   $("person-holding-issue-heading").hidden = !showHoldingWeights;
   $("person-holding-basis").hidden = !showHoldingWeights;
@@ -730,6 +733,10 @@ async function refreshPerson() {
     cell(tr, row.symbol);
     cell(tr, row.quantity, "num");
     cell(tr, row.available, "num");
+    cell(tr, row.frozen, "num");
+    if (showCost) {
+      for (const key of ["averageCost", "marketValue", "unrealizedPnl"]) cell(tr, row[key] ?? "—", "num");
+    }
     if (showHoldingWeights) {
       cell(tr, row.ownerNavPercent == null ? "—" : row.ownerNavPercent + "%", "num");
       cell(tr, row.issuedSharePercent == null ? "—" : row.issuedSharePercent + "%", "num");
@@ -802,6 +809,8 @@ function clearPersonChart() {
   $("person-chart-svg").setAttribute("hidden", "");
   $("person-chart-caption").textContent = "";
   fillTable("person-chart-bars", [], () => {});
+  fillTable("person-depth", [], () => {});
+  show("person-depth-empty", false);
   show("person-chart-output", false);
 }
 
@@ -822,6 +831,14 @@ function renderPersonChart(view) {
   if (!chart) return;
   show("person-chart-output", true);
   $("person-chart-period").value = chart.period;
+  const ranks = {BUY: 0, SELL: 0};
+  fillTable("person-depth", chart.orderBook, (tr, row) => {
+    cell(tr, (row.side === "BUY" ? "买" : "卖") + (++ranks[row.side]));
+    cell(tr, row.price, "num");
+    cell(tr, row.quantity, "num");
+  });
+  $("person-depth-empty").textContent = chart.available ? "当前没有挂单。" : "本运行未启用撮合。";
+  show("person-depth-empty", !chart.orderBook?.length);
   const caption = $("person-chart-caption");
   if (chart.bars.length) renderCandleChart(chart, $("person-chart-svg"), caption);
   else caption.textContent = chart.available ? "本期尚无公开成交。" : "本运行未启用撮合。";
@@ -1233,6 +1250,7 @@ const pages = {
   accounts: ["账户资产", "钱归谁、持有什么，估值是否完整。"],
   market: ["成交与分红", "价格来自真实订单，分红来自已确认公司行为。"],
   company: ["公司经营与治理", "经营如何兑现，现金为什么变化，董事会怎样行动。"],
+  course: ["课程竞赛", "按当前世界的账户持仓、资本流及实际成交排名。"],
   performance: ["账户表现与历史", "净资产、期间表现与真实资本流，口径唯一。"],
   org: ["人物与任职", "谁能做什么，任职何时生效或结束。"],
   information: ["信息与阅读", "谁发布了什么版本，谁实际读到什么。"],
@@ -2489,6 +2507,12 @@ function label(group, value) {
 }
 
 function clearDetailDom() {
+  if ($("course-ranks")) {
+    fillTable("course-ranks", [], () => {});
+    for (const id of ["course-cut","course-basis","course-export-status"]) $(id).textContent = "";
+    $("course-category").selectedIndex = 0;
+    $("course-empty").hidden = true;
+  }
   state.performanceOwnerPage = 1;
   $("performance-prev").hidden = true;
   $("performance-next").hidden = true;
@@ -2566,6 +2590,7 @@ function renderDetail(page, view) {
   if (page === "company") renderCompany(view);
   else if (page === "media") renderMedia(view);
   else if (page === "interview") renderInterviewAudit(view);
+  else if (page === "course") renderCourse(view);
   else if (page === "performance") renderPerformance(view);
   else if (page === "org") renderPeopleAdmin(view);
   else if (page === "information") renderInformation(view);
@@ -3372,6 +3397,71 @@ function renderCompanyReports() {
   $("company-reports-empty").hidden = rows.length !== 0;
   $("company-reports-count").textContent = "显示 " + rows.length + " / 本页 " + (section.rows || []).length
     + " 条（总计 " + section.total + " 条）";
+}
+
+const courseBasis = {
+  "收益率": "期末净资产扣除期初权益和期间净入资，再除以期初权益。显示为比例，0.01 表示 1%。",
+  "最大回撤": "资本流调整后的表现指数，从峰值回落的最大比例。较低者居前，0.01 表示 1%。",
+  "夏普比率": "完整模拟日的时间加权收益均值除以样本标准差。无风险收益率取零，未年化。少于两个完整日或零波动时留空。",
+  "成交股数": "按真实成交归集买卖两侧的股数，零股表示该主体尚无成交。",
+  "AI 个人收益率": "按课程收益率排序。仅统计独立开局中有真实模型有效决定回执的个人参赛主体。所有派生分支均保留综合排名。"
+};
+
+function renderCourse(view) {
+  const category = $("course-category").value;
+  const rows = view.rows.filter(row => row.category === category);
+  $("course-cut").textContent = cutText(view, view.available ? "参赛范围为设有现金账户的个人与产品" : "该档案缺少证券或估值模块");
+  $("course-basis").textContent = courseBasis[category] + (view.available && !view.performanceAvailable
+    ? " 此旧档超出在线估值窗口，仅显示成交统计。" : "");
+  $("course-empty").hidden = rows.length > 0;
+  $("course-download").disabled = !view.available;
+  document.querySelectorAll("[data-course-export]").forEach(button => { button.disabled = !view.available; });
+  fillTable("course-ranks", rows, (tr, row) => {
+    cell(tr, row.rank == null ? "—" : row.rank, "num");
+    cell(tr, row.name === row.owner ? row.name : row.name + "（" + row.owner + "）");
+    cell(tr, row.value == null ? "—" : row.value, "num");
+  });
+}
+
+function saveCourseCsv(name, view, columns, rows) {
+  // 角色显示名可能含逗号或公式起始字符；负的纯数值仍按原数值导出。
+  const field = value => {
+    let text = String(value ?? "");
+    if (/^[=+@\t\r-]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+  };
+  const csv = [columns, ...rows].map(row => row.map(field).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF",csv,"\r\n"], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name + "-" + view.runId + "-" + view.position + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+if ($("course-category")) {
+  $("course-category").addEventListener("change", () => {
+    if (state.details.course && state.mode === "admin") renderCourse(state.details.course);
+  });
+  $("course-download").addEventListener("click", () => {
+    const view = state.details.course;
+    if (!view || state.mode !== "admin" || state.page !== "course") return;
+    saveCourseCsv("排名", view, ["奖项","名次","主体","名称","指标值"],
+      view.rows.map(row => [row.category,row.rank,row.owner,row.name,row.value]));
+  });
+  document.querySelectorAll("[data-course-export]").forEach(button => button.addEventListener("click", () => guard((async () => {
+    const generation = state.generation, pageVersion = state.pageVersion;
+    const table = button.dataset.courseExport;
+    const result = await request("GET", "/api/admin/course/" + table);
+    if (!isCurrent(generation) || state.pageVersion !== pageVersion || state.mode !== "admin" || state.page !== "course") return;
+    if (result.status !== 200) {
+      $("course-export-status").textContent = "导出失败（" + result.status + "）";
+      return;
+    }
+    const view = result.payload;
+    saveCourseCsv(table, view, view.columns, view.rows);
+    $("course-export-status").textContent = "已导出第 " + view.position + " 帧，共 " + view.rows.length + " 条。";
+  })())));
 }
 
 function renderPerformance(view) {

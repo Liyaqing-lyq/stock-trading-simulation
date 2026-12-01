@@ -457,14 +457,24 @@ class StudyTenCompanyOpeningTest {
     }
 
     @Test void editorialSourcesUseNewOpeningAndPreservePriorPolicy() throws Exception {
-        var current = WorldWebApp.tenCompanyJournal(dir);
-        assertEquals(dir.resolve("world-ten-company-autonomy-v24.journal"), current);
+        var current = dir.resolve("world-ten-company-autonomy-v24.journal");
         var previous = dir.resolve("world-ten-company-autonomy-v23.journal");
         try (var old = ComposedIndustryScenario.openExactDecimalTenCompanyStudy(previous)) {
             assertFalse(old.profile().manifest().dataVersions().containsKey(RunManifest.EDITORIAL_SOURCE_POLICY));
         }
         verifyVersionedPolicy(current, previous, RunManifest.EDITORIAL_SOURCE_RUN_ID,
                 RunManifest.EDITORIAL_SOURCE_POLICY, RunManifest.EDITORIAL_SOURCE_VERSION);
+    }
+
+    @Test void boardAudienceOpeningPreservesPriorGovernanceRules() throws Exception {
+        var current = WorldWebApp.tenCompanyJournal(dir);
+        assertEquals(dir.resolve("world-ten-company-autonomy-v25.journal"), current);
+        var previous = dir.resolve("world-ten-company-autonomy-v24.journal");
+        try (var old = ComposedIndustryScenario.openEditorialSourceTenCompanyStudy(previous)) {
+            assertFalse(old.profile().manifest().dataVersions().containsKey(RunManifest.BOARD_AUDIENCE_POLICY));
+        }
+        verifyVersionedPolicy(current, previous, RunManifest.BOARD_AUDIENCE_RUN_ID,
+                RunManifest.BOARD_AUDIENCE_POLICY, RunManifest.BOARD_AUDIENCE_VERSION);
     }
 
     private void verifyVersionedPolicy(Path current, Path previous, String expectedId, String key, String value) throws Exception {
@@ -520,6 +530,11 @@ class StudyTenCompanyOpeningTest {
                 assertEquals(expectedId, created.profile().manifest().runId());
             }
         }
+        if (RunManifest.BOARD_AUDIENCE_RUN_ID.equals(expectedId)) {
+            try (var created = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(current)) {
+                assertEquals(expectedId, created.profile().manifest().runId());
+            }
+        }
         if (RunManifest.EDITORIAL_SOURCE_RUN_ID.equals(expectedId)) {
             try (var created = ComposedIndustryScenario.openEditorialSourceTenCompanyStudy(current)) {
                 assertEquals(expectedId, created.profile().manifest().runId());
@@ -538,6 +553,13 @@ class StudyTenCompanyOpeningTest {
             var expected = new TreeMap<>(oldManifest.dataVersions());
             expected.put("branch-profile-run", manifest.runId());
             expected.put(key, value);
+            if (RunManifest.BOARD_AUDIENCE_RUN_ID.equals(expectedId)) {
+                assertThrows(IllegalArgumentException.class, () -> withPolicies(manifest, expected));
+                expected.put(RunManifest.BANK_RESOLUTION_PAYMENTS_POLICY, RunManifest.BANK_RESOLUTION_PAYMENTS_VERSION);
+                var backdated = new TreeMap<>(oldManifest.dataVersions());
+                backdated.put(RunManifest.BANK_RESOLUTION_PAYMENTS_POLICY, RunManifest.BANK_RESOLUTION_PAYMENTS_VERSION);
+                assertThrows(IllegalArgumentException.class, () -> withPolicies(oldManifest, backdated));
+            }
             if (RunManifest.ROLE_ARGUMENTS_RUN_ID.equals(expectedId)) {
                 assertThrows(IllegalArgumentException.class, () -> withPolicies(manifest, expected));
                 expected.put(RunManifest.PUBLIC_POST_REVIEW_WAKE_POLICY, RunManifest.PUBLIC_POST_REVIEW_WAKE_VERSION);
@@ -592,6 +614,13 @@ class StudyTenCompanyOpeningTest {
             assertThrows(IllegalArgumentException.class, () -> withPolicies(manifest, expected));
             expected.put("branch-profile-run", oldManifest.runId());
             expected.put(key, value);
+            if (RunManifest.BOARD_AUDIENCE_RUN_ID.equals(expectedId)) {
+                assertThrows(IllegalArgumentException.class, () -> withPolicies(manifest, expected));
+                expected.put(RunManifest.BANK_RESOLUTION_PAYMENTS_POLICY, RunManifest.BANK_RESOLUTION_PAYMENTS_VERSION);
+                var backdated = new TreeMap<>(oldManifest.dataVersions());
+                backdated.put(RunManifest.BANK_RESOLUTION_PAYMENTS_POLICY, RunManifest.BANK_RESOLUTION_PAYMENTS_VERSION);
+                assertThrows(IllegalArgumentException.class, () -> withPolicies(oldManifest, backdated));
+            }
             assertThrows(IllegalArgumentException.class, () -> withPolicies(oldManifest, expected));
             world.createBranch("policy-child", world.snapshot().position(), BranchOrigin.Kind.OPERATOR_BRANCH, "开局政策");
         }

@@ -15229,7 +15229,20 @@ public final class WorldRuntime implements AutoCloseable {
                 && !visibleDocumentVersion(source, personOfSeat(board.charter(), seat), docId, version, now)) {
             return new BoardModel.Outcome(false, "MATERIAL_SOURCE_UNAVAILABLE", board);
         }
+        var meeting = board.meeting(meetingId);
+        if (requiresBoardAudience() && meeting != null) {
+            for (var member : board.charter().seats()) {
+                if (!meeting.recusedSeatIds().contains(member.seatId())
+                        && !visibleDocumentVersion(source, member.partyId(), docId, version, now)) {
+                    return new BoardModel.Outcome(false, "MATERIAL_NOT_SHARED_WITH_BOARD", board);
+                }
+            }
+        }
         return BoardModel.addMaterial(board, now, meetingId, new BoardModel.MaterialRef(materialId, docId, version, now));
+    }
+
+    private boolean requiresBoardAudience() {
+        return RunManifest.BOARD_AUDIENCE_VERSION.equals(manifest.dataVersions().get(RunManifest.BOARD_AUDIENCE_POLICY));
     }
 
     private boolean requiresPublishedBoardMaterial() {
@@ -19182,7 +19195,9 @@ public final class WorldRuntime implements AutoCloseable {
                 edu.cufe.auction.world.bank.CashFreeze frozen = outflowFreeze(base.exchange(),now);
                 outcome = BankActions.apply(decoded.state(), accounts, decoded.book(), book,
                         decoded.config(), ctx, request, resolution.actor(), frozen,
-                        manifest.hasCustodyFill(), IssuerCreditDecisions.lossEnabled(manifest));
+                        manifest.hasCustodyFill(), IssuerCreditDecisions.lossEnabled(manifest),
+                        RunManifest.BANK_RESOLUTION_PAYMENTS_VERSION.equals(
+                                manifest.dataVersions().get(RunManifest.BANK_RESOLUTION_PAYMENTS_POLICY)));
             } catch (RuntimeException invalid) {
                 failure = "BANK_ERROR:" + shortReason(invalid);
             }
@@ -24450,7 +24465,17 @@ public final class WorldRuntime implements AutoCloseable {
                                             BigDecimal custodyPoolAssets,
                                             BigDecimal custodyClientLiabilities,
                                             BigDecimal openingCustodyBeneficial,
-                                            @com.fasterxml.jackson.annotation.JsonIgnore BigDecimal paidLoanInterest) {
+                                            @com.fasterxml.jackson.annotation.JsonIgnore BigDecimal paidLoanInterest,
+                                            @com.fasterxml.jackson.annotation.JsonIgnore BigDecimal paidDepositInterest) {
+
+        /** 兼容尚未办理存款利息兑付的原头寸构造。 */
+        public ComposedFinancialPosition(BigDecimal bankDeposits, BigDecimal depositInterest, BigDecimal securitiesCost,
+                                         BigDecimal openingSecuritiesCost, BigDecimal securityTradeCashFlow, BigDecimal realizedSecuritiesPnl,
+                                         BigDecimal loanPrincipal, BigDecimal loanInterest, BigDecimal custodyBeneficial, BigDecimal custodyPoolAssets,
+                                         BigDecimal custodyClientLiabilities, BigDecimal openingCustodyBeneficial, BigDecimal paidLoanInterest) {
+            this(bankDeposits, depositInterest, securitiesCost, openingSecuritiesCost, securityTradeCashFlow, realizedSecuritiesPnl,
+                    loanPrincipal, loanInterest, custodyBeneficial, custodyPoolAssets, custodyClientLiabilities, openingCustodyBeneficial, paidLoanInterest, ZERO);
+        }
 
         /** 旧版组合头寸没有实付利息字段，仍可按原有十二项构造。 */
         public ComposedFinancialPosition(BigDecimal bankDeposits, BigDecimal depositInterest, BigDecimal securitiesCost,
@@ -24463,6 +24488,9 @@ public final class WorldRuntime implements AutoCloseable {
 
         /** @return 本公司至今已入账的借款费用，包括已付和未付利息 */
         public BigDecimal loanInterestExpense() { return loanInterest.add(paidLoanInterest); }
+
+        /** @return 本公司已入账的存款利息收入，包括未付与已兑现的部分 */
+        public BigDecimal depositInterestIncome() { return depositInterest.add(paidDepositInterest); }
 
         /**
          * 派生资产 = 存款本金 + 应收存款利息 + 证券成本 + 自有客户托管受益权
@@ -24498,7 +24526,7 @@ public final class WorldRuntime implements AutoCloseable {
          * @return 派生权益
          */
         public BigDecimal equity() {
-            return CashLedger.money(realizedSecuritiesPnl.add(depositInterest)
+            return CashLedger.money(realizedSecuritiesPnl.add(depositInterestIncome())
                     .subtract(loanInterestExpense()).add(openingSecuritiesCost)
                     .add(openingCustodyBeneficial));
         }
@@ -24547,6 +24575,7 @@ public final class WorldRuntime implements AutoCloseable {
         BigDecimal loanPrincipal = ZERO;
         BigDecimal loanInterest = ZERO;
         BigDecimal paidInterest = ZERO;
+        BigDecimal paidDepositInterest = ZERO;
         if (base.bank() != null) {
             BankState bankState = verifiedFinancialBank(base.bank(), base.accounts()).state();
             BankChart chart = bankState.chart();
@@ -24562,6 +24591,9 @@ public final class WorldRuntime implements AutoCloseable {
                             entry.getKey());
                     if (account != null) {
                         depositInterest = depositInterest.add(account.interestPayable());
+                        if (RunManifest.BANK_RESOLUTION_PAYMENTS_VERSION.equals(
+                                manifest.dataVersions().get(RunManifest.BANK_RESOLUTION_PAYMENTS_POLICY)))
+                            paidDepositInterest = paidDepositInterest.add(BigDecimal.valueOf(account.paidCents(), 2));
                     }
                 }
             }
@@ -24655,7 +24687,7 @@ public final class WorldRuntime implements AutoCloseable {
                 CashLedger.money(tradeFlow.add(securities).subtract(opening)),
                 CashLedger.money(loanPrincipal), CashLedger.money(loanInterest),
                 CashLedger.money(custodyBeneficial), CashLedger.money(custodyPoolAssets),
-                CashLedger.money(custodyClientLiabilities), CashLedger.money(openingCustody), paidInterest);
+                CashLedger.money(custodyClientLiabilities), CashLedger.money(openingCustody), paidInterest, paidDepositInterest);
     }
 
     /**
@@ -29382,7 +29414,11 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     /** 开局至当前的收益汇总；某一主体读取失败不影响其他主体。 */
-    public record OpeningReturn(PerformanceModel.Summary value, String error) { }
+    public record OpeningReturn(PerformanceModel.Summary value, String error,
+                                BigDecimal competitionReturn, BigDecimal dailySharpe) {
+        /** 兼容只消费原生期间收益的调用者。 */
+        public OpeningReturn(PerformanceModel.Summary value, String error) { this(value, error, null, null); }
+    }
 
     private CapitalFrame lastReturnFrame;
     private StateDeltaCodec.ReturnFields lastReturnFields;
@@ -29432,7 +29468,9 @@ public final class WorldRuntime implements AutoCloseable {
         var out = new LinkedHashMap<String, OpeningReturn>();
         for (var entry : openingPeriods.entrySet()) {
             String error = openingReturnErrors.get(entry.getKey());
-            out.put(entry.getKey(), new OpeningReturn(error == null ? entry.getValue().at(state.position()) : null, error));
+            var period = entry.getValue();
+            out.put(entry.getKey(), new OpeningReturn(error == null ? period.at(state.position()) : null, error,
+                    error == null ? period.competitionReturn() : null, error == null ? period.dailySharpe() : null));
         }
         return Map.copyOf(out);
     }
@@ -31757,6 +31795,9 @@ public final class WorldRuntime implements AutoCloseable {
             if (seat != null) {
                 var node = directorships.addObject();
                 node.put("companyPartyId", company);
+                if (requiresBoardAudience()) node.put("boardMaterialAudience",
+                        "会议必读材料只可登记未回避席位当时都有权阅读的固定版本。私人研究可继续保留，"
+                        + "MATERIAL_NOT_SHARED_WITH_BOARD 表示登记未成功，可另选已获准公开或向本董事会发布的材料。登记不改变读权。");
                 boolean researchBoardArguments = snap.research() != null && company.equals(snap.research().companyPartyId())
                         && companyDecisionsEnabled() && RunManifest.BOARD_RESEARCH_ARGUMENTS_VERSION.equals(
                                 manifest.dataVersions().get(RunManifest.BOARD_RESEARCH_ARGUMENTS_POLICY));
@@ -31847,12 +31888,21 @@ public final class WorldRuntime implements AutoCloseable {
                     if (review != null) item.put("periodReviewProcedure", "本期按 periodic.score 登记在会董事的独立考核；对经理准备的确切稿件可用 periodic.approve 单独登记批准。本人已评分与本稿批准情况见同一 meetingId 的 periodic 行。");
                     var materials = item.putArray("materials");
                     for (BoardModel.MaterialRef material : meeting.materials()) {
-                        if (researchMeeting && !visibleDocumentVersion(snap, person, material.sourceRef(), material.version(), now)) continue;
-                        var entry = materials.addObject();
-                        entry.put("materialId", material.materialId());
+                        if (researchMeeting && !requiresBoardAudience()
+                                && !visibleDocumentVersion(snap, person, material.sourceRef(), material.version(), now)) continue;
                         // 期末会议冻结了真实文书和它的账务来源；阅读工具只接受文书标识。
                         boolean frozenReport = isPeriodMaterial(review, material);
                         String docId = frozenReport ? review.materialDocId() : material.sourceRef();
+                        if (requiresBoardAudience() && !visibleDocumentVersion(snap, person, docId, material.version(), now)) {
+                            if (!frozenReport && stillRecalled(snap.information(), person, docId, material.version(), now)) {
+                                item.put("requiredMaterialRecalled", true);
+                            } else {
+                                item.put("requiredMaterialUnavailable", true);
+                            }
+                            continue;
+                        }
+                        var entry = materials.addObject();
+                        entry.put("materialId", material.materialId());
                         entry.put("docId", docId);
                         entry.put("version", material.version());
                         boolean readable = !frozenReport || (snap.information() != null

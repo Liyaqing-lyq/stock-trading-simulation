@@ -1156,7 +1156,7 @@ public final class WorldWebHost implements AutoCloseable {
             var publicBars = symbol == null ? null : MarketHistory.personalBars(snapshot, view, symbol, period);
             var publicReports = CompanyPublications.personalReports(current, snapshot, view);
             var businessRelations = PersonBusinessRelations.of(current, snapshot, view);
-            var holdingWeights = PersonalHoldingWeights.holdingWeights(current, view, snapshot.position());
+            var holdingWeights = PersonalHoldingWeights.holdingWeights(current, view, snapshot);
             Boolean marketClosed = view.portfolios() == null ? null : snapshot.exchange().orElseThrow().closed();
             Boolean decisionPaused = "confirmed-person-v1".equals(current.profile().manifest().dataVersions().get("person-decision-pause"))
                     ? current.personDecisionsPaused(personId) : null;
@@ -2971,6 +2971,14 @@ public final class WorldWebHost implements AutoCloseable {
      */
     public PerformanceView performanceView() throws BusyException, Exception {
         return performanceView(1);
+    }
+
+    CourseCompetition.View courseCompetition() throws Exception {
+        return call(() -> CourseCompetition.read(readyNow()));
+    }
+
+    CourseCompetition.Export courseExport(String table) throws Exception {
+        return call(() -> CourseCompetition.export(readyNow(), table));
     }
 
     /** 按登记主体的固定排序分页，查询同一确认帧的主体净值。

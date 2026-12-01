@@ -38,6 +38,7 @@ class ManufacturingFundingBoundaryTest {
     void frozenCustomerCashOnlyMarksOverdueAndCollectsAfterRelease() throws Exception {
         Path log = tmp.resolve("freeze").resolve("world.log");
         Files.createDirectories(log.getParent());
+        long promised = 20 * DAY;
         try (WorldRuntime runtime = ManufacturingFundingWorld.open(log)) {
             ManufacturingFundingChainTest.budgetMeeting(runtime, edu.cufe.auction.web.WorldWebScenario.COMPANY,
                     "fz", "10000.00", "10000.00");
@@ -55,7 +56,6 @@ class ManufacturingFundingBoundaryTest {
             runtime.advanceTo(prodDue);
             runtime.advanceTo(prodDue + DAY);
             long signDue = prodDue + DAY + 100;
-            long promised = 20 * DAY;
             runtime.scheduleFundedManufacturing("fz-sign", "fz-sign-t", signDue,
                     ManufacturingFundingWorld.MANAGER, "SIGN", "S-F", "", 10L,
                     new BigDecimal("130.00"), promised, -1L, POLICY, "", "", 1L);
@@ -67,8 +67,20 @@ class ManufacturingFundingBoundaryTest {
             assertEquals("DELIVERED", ManufacturingFundingChainTest.reason(runtime,
                     "fz-dlv-t:finish"), "交付应成功");
 
+        }
+        long collectDue = promised + ManufacturingModel.RECEIVABLE_TERM_MILLIS;
+        Path control = Files.copy(log, log.resolveSibling("no-freeze.log"));
+        try (var baseline = ManufacturingFundingWorld.open(control)) {
+            baseline.advanceTo(collectDue - 1);
+            BigDecimal company = baseline.snapshot().accounts().get("CO").cash();
+            BigDecimal customer = baseline.snapshot().accounts().get("CUS").cash();
+            baseline.advanceTo(collectDue);
+            assertEquals("PAYMENT_RECEIVED", ManufacturingFundingChainTest.reason(baseline, "mfg-collect:R-F"));
+            assertEquals(company.add(new BigDecimal("1300.00")), baseline.snapshot().accounts().get("CO").cash());
+            assertEquals(customer.subtract(new BigDecimal("1300.00")), baseline.snapshot().accounts().get("CUS").cash());
+        }
+        try (var runtime = ManufacturingFundingWorld.open(log)) {
             // 客户现金被真实买单冻结 1300：可用额只剩 700，到期回款必须只标 OVERDUE。
-            long collectDue = promised + ManufacturingModel.RECEIVABLE_TERM_MILLIS;
             long orderAt = collectDue - 100;
             runtime.scheduleOrder("fz-buy", "fz-buy-t", orderAt, "customer", "CUS",
                     edu.cufe.auction.web.WorldWebScenario.SYMBOL, edu.cufe.auction.model.Side.BUY,

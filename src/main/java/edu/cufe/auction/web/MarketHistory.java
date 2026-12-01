@@ -1,12 +1,16 @@
 package edu.cufe.auction.web;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
+
+import edu.cufe.auction.model.Side;
 
 import edu.cufe.auction.world.RoleView;
 import edu.cufe.auction.world.WorldExchange;
@@ -48,7 +52,27 @@ public final class MarketHistory {
             bars.add(row);
         }
         return Map.of("selectedSymbol", symbol, "period", period.id(), "timeMillis", Long.toString(view.timeMillis()),
-                "available", snapshot.exchange().isPresent(), "totalBars", Long.toString(result.totalBars()), "bars", bars);
+                "available", snapshot.exchange().isPresent(), "totalBars", Long.toString(result.totalBars()), "bars", bars,
+                "orderBook", publicDepth(snapshot, symbol));
+    }
+
+    private static List<Map<String,String>> publicDepth(WorldRuntime.Snapshot snapshot, String symbol) {
+        var bids = new TreeMap<BigDecimal,BigInteger>(Comparator.reverseOrder());
+        var asks = new TreeMap<BigDecimal,BigInteger>();
+        var orders = snapshot.exchange().map(WorldExchange.State::orders).orElse(List.of());
+        for (var order : orders) {
+            if (order.live() && order.limitPrice() != null && order.symbol().equals(symbol)) {
+                var levels = order.side() == Side.BUY ? bids : asks;
+                levels.merge(order.limitPrice(), BigInteger.valueOf(order.remaining()), BigInteger::add);
+            }
+        }
+        var book = new ArrayList<Map<String,String>>();
+        for (var side : List.of(Side.BUY, Side.SELL)) {
+            var levels = side == Side.BUY ? bids : asks;
+            levels.entrySet().stream().limit(5).forEach(e -> book.add(Map.of(
+                    "side",side.name(),"price",e.getKey().toPlainString(),"quantity",e.getValue().toString())));
+        }
+        return book;
     }
 
     /** 单次响应最多保留的 bar 数。 */

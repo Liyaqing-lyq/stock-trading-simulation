@@ -27,22 +27,15 @@ import java.util.concurrent.CountDownLatch;
  * 凭据只加载到服务端内存，用于场景调用及遮罩/显式查看，控制台只打印一次性管理员引导凭据，
  * 绝不打印 API key。启动不调用模型；只有管理员显式开始后，已启用场景才可发送有界请求。</p>
  *
- * <p>用法：{@code WorldWebApp [工作目录] [key 文件] [端口] [live|scripted|cognition|belief|media|engineering|composed|custody|research|world|world-manager|world-debug|world-ready|world-manufacturing|world-industry|world-informed-operating|world-thinking-informed-operating|world-personal-market-operating|world-engineering-customer-operating|world-company-information-operating|world-continuing-roles-operating]}；默认
- * {@code logs/web-workbench}、{@code C:/Users/JXGU/api-key/deepseek/java-stock-trade.txt}、
- * 端口 18080（被占用则明确失败，不会杀掉已有服务）；默认live用独立world-live.journal，scripted仍用world.journal，
- * 显式cognition使用world-cognition.journal与冻结的回忆实验策略，belief使用独立world-belief.journal
- * 并启用判断、核验与来源学习实验，engineering使用独立world-engineering.journal按现有工程场景与
- * 冻结工程配置启动，composed使用独立world-composed.journal按组合档（含一家真实银行）开局
- * ，research使用独立world-research.journal，在银行组合档上加入阶段研发与商业化
- * （全部模型场景默认关闭，未自动调用模型）。</p>
+ * <p>用法：{@code WorldWebApp [工作目录] [五槽凭据文件或 -] [端口] [模式]}。
+ * 默认在 {@code logs/web-workbench} 启动标准十公司网页，端口 18080。
+ * 省略第二参数时读取环境变量 {@code STOCK_STUDY_KEY_FILE}；未配置或显式传入
+ * {@code -} 时只执行本地操作。使用原有世界可显式传入对应模式。</p>
  */
 public final class WorldWebApp {
 
     /** 默认工作目录。 */
     public static final String DEFAULT_WORK_DIR = "logs/web-workbench";
-    /** 默认凭据文件（用户指定的本机文件，不入库）。 */
-    public static final String DEFAULT_KEY_FILE =
-            "C:/Users/JXGU/api-key/deepseek/java-stock-trade.txt";
     /** 默认端口。 */
     public static final int DEFAULT_PORT = 18080;
     /** 本机分支子进程端口区间（与既有 18080/18081 错开；被占用就跳过，不杀进程）。 */
@@ -62,7 +55,7 @@ public final class WorldWebApp {
      * {@code --archive inspect|show 日志 [位置|end]} 查看档案，或用
      * {@code --archive export 日志 位置|end 新文件} 导出原始前缀；此模式不加载密钥或启动世界。
      *
-     * @param args 工作目录 / key 文件 / 端口 / live、scripted、cognition、belief、media、interview、dialogue、evidence、social、engineering、groups、intent、composed、custody、research、world、world-manager、world-debug、world-ready、world-manufacturing、world-industry、world-hydro、world-baseline、world-prototype、world-behavior、world-connected、world-autonomous、world-events、world-accountable、world-operating、world-planning、world-planning-operating、world-informed-operating、world-thinking-informed-operating 、world-personal-market-operating、world-engineering-customer-operating 、world-company-information-operating 或 world-continuing-roles-operating，均可省略
+     * @param args 依次为工作目录、五槽凭据文件或 -、端口、模式；默认使用十公司工作台
      * @throws Exception 启动失败（凭据、目录、端口、世界）
      */
     public static void main(String[] args) throws Exception {
@@ -71,13 +64,14 @@ public final class WorldWebApp {
             return;
         }
         Path workDir = Path.of(args.length > 0 ? args[0] : DEFAULT_WORK_DIR);
-        Path keyFile = Path.of(args.length > 1 ? args[1] : DEFAULT_KEY_FILE);
+        String supplied = args.length > 1 ? args[1] : System.getenv("STOCK_STUDY_KEY_FILE");
+        Path keyFile = supplied == null || supplied.isBlank() || supplied.equals("-") ? null : Path.of(supplied);
         int port = args.length > 2 ? Integer.parseInt(args[2]) : DEFAULT_PORT;
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("端口必须在 0 到 65535 之间");
         }
 
-        String mode = args.length > 3 ? args[3] : "live";
+        String mode = args.length > 3 ? args[3] : "world-ten-company-autonomy";
         boolean fundRoutingMode = mode.equals("world-fund-office-routing-operating");
         boolean fundContactsMode = mode.equals("world-fund-office-contacts-operating");
         boolean fundMandateMode = mode.equals("world-fund-mandate-operating");
@@ -158,7 +152,7 @@ public final class WorldWebApp {
 
         KeySlots keys;
         try {
-            keys = KeySlots.load(keyFile);
+            keys = keyFile == null ? KeySlots.unconfigured() : KeySlots.load(keyFile);
         } catch (IOException | IllegalArgumentException failure) {
             System.err.println("无法加载本机凭据文件：" + failure.getMessage());
             System.err.println("请确认文件恰好五行、每行形如 sk-...，且当前用户可读。");
@@ -169,7 +163,8 @@ public final class WorldWebApp {
         boolean routesAbsent = !Files.exists(workDir.resolve(SceneRoutes.FILE_NAME));
         SceneRoutes routes = SceneRoutes.open(workDir);
         if (thinkingInformedOperatingMode && routesAbsent) {
-            boolean longStudy = tenCompanyPath(workDir, RunManifest.EDITORIAL_SOURCE_RUN_ID).equals(ordinaryJournal)
+            boolean longStudy = tenCompanyPath(workDir, RunManifest.BOARD_AUDIENCE_RUN_ID).equals(ordinaryJournal)
+                    || tenCompanyPath(workDir, RunManifest.EDITORIAL_SOURCE_RUN_ID).equals(ordinaryJournal)
                     || tenCompanyPath(workDir, RunManifest.EXACT_DECIMAL_RUN_ID).equals(ordinaryJournal)
                     || tenCompanyPath(workDir, RunManifest.ROLE_ARGUMENTS_RUN_ID).equals(ordinaryJournal)
                     || tenCompanyPath(workDir, RunManifest.AGGREGATOR_EVIDENCE_RUN_ID).equals(ordinaryJournal)
@@ -200,7 +195,7 @@ public final class WorldWebApp {
                     var runtime=sessionsMode ? ComposedIndustryScenario.openMarketSessionsOperating(workDir.resolve("world-market-sessions-operating-v1.journal"))
                             : manufacturingUpgradeMode ? ComposedIndustryScenario.openManufacturingUpgradeOperating(workDir.resolve("world-manufacturing-upgrade-v1.journal"))
                             : openFundMode ? ComposedIndustryScenario.openOpenFundOperating(workDir.resolve("world-open-fund-v1.journal"))
-                            : ordinaryJournal != null ? ComposedIndustryScenario.openEditorialSourceTenCompanyStudy(ordinaryJournal)
+                            : ordinaryJournal != null ? ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(ordinaryJournal)
                             : personPauseMode ? ComposedIndustryScenario.openPersonPauseOperating(workDir.resolve("world-person-pause-v1.journal"), workDir.resolve("opening-copies.json"))
                             : issuerResolutionMode ? ComposedIndustryScenario.openIssuerResolutionOperating(workDir.resolve("world-issuer-resolution-v1.journal"), workDir.resolve("opening-copies.json"))
                             : unpricedReferenceMode ? ComposedIndustryScenario.openUnpricedReferenceOperating(workDir.resolve("world-unpriced-reference-v1.journal"), workDir.resolve("opening-copies.json"))
@@ -363,7 +358,7 @@ public final class WorldWebApp {
 
         String bootstrap = newBootstrap();
         RunLauncher launcher = new RunLauncher(new RunLauncher.Config(workDir.toAbsolutePath(),
-                workDir.toAbsolutePath().resolve("runs"), keyFile.toAbsolutePath(),
+                workDir.toAbsolutePath().resolve("runs"), keyFile == null ? null : keyFile.toAbsolutePath(),
                 BRANCH_PORT_FROM, BRANCH_PORT_TO, MAX_BRANCH_RUNS, BRANCH_START_TIMEOUT_MILLIS,
                 childClasspath()), host::branchProfile);
         WorldWebServer server = new WorldWebServer(host, keys, routes, port, bootstrap, null,
@@ -471,6 +466,12 @@ public final class WorldWebApp {
             parts.add(base);
         }
         try {
+            // exec:java 将应用依赖放在插件类加载器，子 JVM 需要同一组实际目录和 jar。
+            if (WorldWebApp.class.getClassLoader() instanceof java.net.URLClassLoader loader) {
+                for (var url : loader.getURLs()) {
+                    if (url.getProtocol().equals("file")) parts.add(Path.of(url.toURI()).toString());
+                }
+            }
             var source = WorldWebApp.class.getProtectionDomain().getCodeSource();
             if (source != null) {
                 Path location = Path.of(source.getLocation().toURI());

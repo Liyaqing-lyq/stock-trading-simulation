@@ -37,7 +37,7 @@ public final class BankCrisis {
 
     static BankActions.Outcome apply(BankState state, Map<String,CashLedger.CashAccount> cash,
             CustodyBook custody, BankActions.Book loans, BankConfig config, BankContext context,
-            BankActions.Request request, BankActions.Actor actor, CashFreeze frozen) {
+            BankActions.Request request, BankActions.Actor actor, CashFreeze frozen, boolean beneficiaryPayments) {
         String bank = request.bankKey();
         var office = office(request.kind(), bank);
         boolean bankOfficer = office.equals(bank);
@@ -52,6 +52,10 @@ public final class BankCrisis {
             if (request.kind() == BankActions.Kind.RESOLUTION_DISTRIBUTE && frozen.frozenByBucket().entrySet().stream()
                     .anyMatch(e -> e.getValue().signum() > 0 && e.getKey().startsWith("DEPOSIT|" + bank + "|")))
                 return new BankActions.Outcome(false,"WAIT_FROZEN_DEPOSITS",state,cash,custody,loans,"");
+            if (beneficiaryPayments && request.kind() == BankActions.Kind.RESOLUTION_DISTRIBUTE
+                    && config.profile().custodians().entrySet().stream().filter(e -> bank.equals(e.getValue().bankId()))
+                    .anyMatch(e -> frozen.frozenByBucket().keySet().stream().anyMatch(k -> k.startsWith("CUSTODY|" + e.getKey() + "|"))))
+                return new BankActions.Outcome(false,"WAIT_FROZEN_CUSTODY",state,cash,custody,loans,"");
             // EXP 处置条件：账面资不抵债，或准备金用尽且仍有客户存款未付。
             boolean hasDeposits = config.profile().depositAccounts().stream().anyMatch(gl -> state.gl(bank,gl).signum() < 0);
             var reserve = cash.get(config.chart().reserveAccountOf(bank)).cash();
@@ -72,7 +76,9 @@ public final class BankCrisis {
             } else body.put("amount",Money.text(request.amount()));
         }
         var result = BankModel.apply(state,cash,config,context,new BankCommand(request.requestId(),
-                BankCommand.Kind.valueOf(request.kind().name()),body,office),frozen);
-        return new BankActions.Outcome(result.accepted(),result.reason(),result.state(),result.accounts(),custody,loans,result.receipt());
+                BankCommand.Kind.valueOf(request.kind().name()),body,office),frozen,
+                beneficiaryPayments && request.kind() == BankActions.Kind.RESOLUTION_DISTRIBUTE ? custody : null);
+        return new BankActions.Outcome(result.accepted(),result.reason(),result.state(),result.accounts(),
+                result.resolutionCustody() == null ? custody : result.resolutionCustody(),loans,result.receipt());
     }
 }

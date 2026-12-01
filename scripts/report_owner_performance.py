@@ -1,6 +1,6 @@
 """从已封卷的世界导出逐户现金、主体估值及开局至截止收益。
 
---build 指向使用 mvnw test 构建的源码目录。现支持 web-ten-company-autonomy-v24 正式档，
+--build 指向使用 mvnw test 构建的源码目录。现支持 web-ten-company-autonomy-v24、v25 正式档，
 以及实测历史档 web-ten-company-autonomy-v2、web-owner-bank-valuation-v1、web-unpriced-reference-v1。
 从首帧读取实际身份，其他档案会明确报错。原件只读，临时副本独立重开。
 """

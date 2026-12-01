@@ -51,7 +51,7 @@ globalThis.PersonOrders = (() => {
         const response = await request("POST", "/api/me/orders", {...body, commandId: submission.commandId});
         if (!current()) return;
         $("stock-order-result").textContent = response.status === 200
-          ? "已排程 " + response.payload.receipt + "，执行时点 " + response.payload.dueTimeMillis + " 毫秒。"
+          ? "已排程 " + response.payload.receipt + "，执行时点 " + response.payload.dueTimeMillis + " 毫秒。停时子档须由管理员推进。在父档「历史回看」重新进入该子档，展开首页「运行状态与调试」，推进至此时，再以本人身份查看回执。"
           : response.payload?.message || "委托未排程。";
         if (response.status === 200 || response.status === 409) await load(mode, generation);
       } catch (error) {

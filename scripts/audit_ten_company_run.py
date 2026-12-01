@@ -55,6 +55,8 @@ ROLE_ARGUMENTS_POLICIES = {**AGGREGATOR_EVIDENCE_POLICIES, "role-tool-arguments"
                           "public-post-review-wake": "defer-catalog-count-with-post-v1"}
 EXACT_DECIMAL_POLICIES = {**ROLE_ARGUMENTS_POLICIES, "decision-argument-decimals": "exact-json-decimal-v1"}
 EDITORIAL_SOURCE_POLICIES = {**EXACT_DECIMAL_POLICIES, "editorial-source-accounting": "registered-origin-groups-v1"}
+BOARD_AUDIENCE_POLICIES = {**EDITORIAL_SOURCE_POLICIES, "board-material-audience": "eligible-seats-at-registration-v1",
+                          "bank-resolution-payments": "beneficiary-claims-v1"}
 OPENING_POLICIES = {"web-ten-company-autonomy-v2": {}, "web-ten-company-autonomy-v3": READING_POLICY,
                     "web-ten-company-autonomy-v4": GOVERNANCE_POLICIES, "web-ten-company-autonomy-v5": DRAFT_POLICIES,
                     "web-ten-company-autonomy-v6": PERSONAL_POLICIES, "web-ten-company-autonomy-v7": INTERVIEW_POLICIES,
@@ -73,12 +75,13 @@ OPENING_POLICIES = {"web-ten-company-autonomy-v2": {}, "web-ten-company-autonomy
                     "web-ten-company-autonomy-v21": AGGREGATOR_EVIDENCE_POLICIES,
                     "web-ten-company-autonomy-v22": ROLE_ARGUMENTS_POLICIES,
                     "web-ten-company-autonomy-v23": EXACT_DECIMAL_POLICIES,
-                    "web-ten-company-autonomy-v24": EDITORIAL_SOURCE_POLICIES}
+                    "web-ten-company-autonomy-v24": EDITORIAL_SOURCE_POLICIES,
+                    "web-ten-company-autonomy-v25": BOARD_AUDIENCE_POLICIES}
 
 
 def check_policies(run_id, data_versions):
     expected = OPENING_POLICIES[run_id]
-    actual = {k: data_versions[k] for k in EDITORIAL_SOURCE_POLICIES if k in data_versions}
+    actual = {k: data_versions[k] for k in BOARD_AUDIENCE_POLICIES if k in data_versions}
     if data_versions.get("branch-profile-run") != run_id or actual != expected:
         raise ValueError("原生开局声明的政策与该版运行身份不符")
 
@@ -683,7 +686,7 @@ def audit(source, target_days=None):
         delta = decode(state_events[0]["payload"])
         run_id = run_id or frame["runId"]
         if run_id not in OPENING_POLICIES or delta["version"] != "delta-v1":
-            raise ValueError("此脚本仅复算标准十公司 v2 至 v24 紧凑日志")
+            raise ValueError("此脚本仅复算标准十公司 v2 至 v25 紧凑日志")
         if (frame["runId"] != run_id or delta["runId"] != run_id or delta["position"] != position
                 or delta["basePosition"] != position - 1 or delta["baseDigest"] != prior_digest):
             raise ValueError("运行、记录位置或相邻状态摘要不匹配")

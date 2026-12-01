@@ -351,13 +351,21 @@ public final class BankActions {
                                 CustodyBook book, Book loans, BankConfig config, BankContext ctx,
                                 Request request, Actor actor, CashFreeze frozen, boolean custodyTrading,
                                 boolean loanLoss) {
+        return apply(bank, accounts, book, loans, config, ctx, request, actor, frozen, custodyTrading, loanLoss, false);
+    }
+
+    /** 按当前世界冻结的处置规则，对真实存款利息与托管受益人逐户付款。 */
+    public static Outcome apply(BankState bank, Map<String, CashLedger.CashAccount> accounts,
+                                CustodyBook book, Book loans, BankConfig config, BankContext ctx,
+                                Request request, Actor actor, CashFreeze frozen, boolean custodyTrading,
+                                boolean loanLoss, boolean beneficiaryPayments) {
         Objects.requireNonNull(frozen, "受信冻结快照不能为空；无冻结请显式传 CashFreeze.none()");
         BankChart chart = bank.chart();
         Map<String, CashLedger.CashAccount> cash = accounts == null ? Map.of() : accounts;
         if (loanLoss && (isLossDecision(request.kind()) || request.kind() == Kind.LOAN_REPAY))
             return signedLoanAction(bank, cash, book, loans, config, ctx, request, actor, frozen);
         if (BankCrisis.office(request.kind(),request.bankKey()) != null)
-            return BankCrisis.apply(bank,cash,book,loans,config,ctx,request,actor,frozen);
+            return BankCrisis.apply(bank,cash,book,loans,config,ctx,request,actor,frozen,beneficiaryPayments);
         switch (request.kind()) {
             case DEPOSIT, WITHDRAW, PAY -> {
                 return payment(bank, cash, book, loans, config, ctx, request, actor, chart, frozen,

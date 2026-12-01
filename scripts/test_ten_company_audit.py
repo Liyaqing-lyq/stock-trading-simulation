@@ -86,6 +86,21 @@ class OpeningPolicyTest(unittest.TestCase):
                     checked_opening(self.frame(version, wrong))
 
 
+    def test_v25_board_audience_and_bank_payment_policies_cannot_be_omitted_or_backdated(self):
+        previous, run = "web-ten-company-autonomy-v24", "web-ten-company-autonomy-v25"
+        new_policies = {"board-material-audience": "eligible-seats-at-registration-v1",
+                        "bank-resolution-payments": "beneficiary-claims-v1"}
+        old = OPENING_POLICIES[previous]
+        current = {**old, **new_policies}
+        checked_opening(self.frame(run, current))
+        for key, value in new_policies.items():
+            for version, invalid in ((previous, {**old, key: value}),
+                                     (run, {k:v for k,v in current.items() if k != key}),
+                                     (run, {**current, key: "wrong"}),
+                                     (run, {k:v for k,v in current.items() if k != "editorial-source-accounting"})):
+                with self.subTest(version=version, key=key), self.assertRaises(ValueError):
+                    checked_opening(self.frame(version, invalid))
+
     def test_v24_requires_registered_origin_groups_and_preserves_exact_decimals(self):
         previous, run = "web-ten-company-autonomy-v23", "web-ten-company-autonomy-v24"
         key = "editorial-source-accounting"

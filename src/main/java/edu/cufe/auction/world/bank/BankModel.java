@@ -31,7 +31,14 @@ public final class BankModel {
      * @param accounts accounts 参数
      */
 public record Outcome(boolean accepted, String reason, String receipt,
-                          BankState state, Map<String, CashLedger.CashAccount> accounts) {
+                          BankState state, Map<String, CashLedger.CashAccount> accounts,
+                          @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                          CustodyBook resolutionCustody) {
+        /** 兼容原银行命令的无托管变更结果。 */
+        public Outcome(boolean accepted, String reason, String receipt, BankState state,
+                       Map<String, CashLedger.CashAccount> accounts) {
+            this(accepted, reason, receipt, state, accounts, null);
+        }
     }
 
     private BankModel() {
@@ -70,6 +77,12 @@ public record Outcome(boolean accepted, String reason, String receipt,
     public static Outcome apply(BankState state, Map<String, CashLedger.CashAccount> accounts,
                                 BankConfig config, BankContext ctx, BankCommand cmd,
                                 CashFreeze frozen) {
+        return apply(state, accounts, config, ctx, cmd, frozen, null);
+    }
+
+    static Outcome apply(BankState state, Map<String, CashLedger.CashAccount> accounts,
+                         BankConfig config, BankContext ctx, BankCommand cmd, CashFreeze frozen,
+                         CustodyBook resolutionCustody) {
         if (state.runId() == null) {
             return reject(Reasons.NO_ACTIVE_RUN, state, accounts);
         }
@@ -103,6 +116,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
             return new Outcome(accepted, reason, previous.receipt(), state, accounts);
         }
         Working work = new Working(state.draft(), new LinkedHashMap<>(accounts), frozen);
+        work.resolutionCustody = resolutionCustody;
         try {
             syncReserve(work);
             execute(work, config, ctx, cmd, frozen);
@@ -115,7 +129,11 @@ public record Outcome(boolean accepted, String reason, String receipt,
             String receipt = receipt(true, "ACCEPTED", work.receipt);
             work.draft.putCommand(cmd.commandId(),
                     new BankState.CommandRecord(cmd.canonicalBody(), receipt, true));
-            return new Outcome(true, "ACCEPTED", receipt, work.draft.freeze(), work.accounts);
+            if (work.resolutionCustody != null) {
+                var custodyProblems = work.resolutionCustody.validate(candidate, work.accounts, config);
+                if (!custodyProblems.isEmpty()) throw new BankException("INVARIANT:" + custodyProblems.get(0));
+            }
+            return new Outcome(true, "ACCEPTED", receipt, work.draft.freeze(), work.accounts, work.resolutionCustody);
         } catch (BankException failure) {
             if (failure.reason().startsWith(Reasons.PROTOCOL_ERROR)) {
                 return new Outcome(false, failure.reason(), null, state, accounts);
@@ -2279,7 +2297,11 @@ public record Outcome(boolean accepted, String reason, String receipt,
         String bank = cmd.text("bank");
         requireFacilityProfile(config);
         requireResolutionAuthority(w, config, cmd, bank);
-        if (w.draft.gl(bank, BankChart.INTEREST_PAYABLE).signum() != 0) {
+        if (w.resolutionCustody != null) {
+            for (var party : new TreeMap<>(w.chart().profile().parties()).entrySet()) {
+                if (party.getValue().depositGl() != null) syncDeposit(w, bank, party.getKey(), now);
+            }
+        } else if (w.draft.gl(bank, BankChart.INTEREST_PAYABLE).signum() != 0) {
             throw new BankException(Reasons.INTEREST_OUTSTANDING + ":deposit");
         }
         Map<String, BigDecimal> paid = new TreeMap<>();
@@ -2353,6 +2375,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
                 || claimId.startsWith(BankChart.FACILITY_INTEREST_PAYABLE + ":")
                 ? claimId.substring(0, claimId.indexOf(':')) : claimId;
         String id = claimId.indexOf(':') > 0 ? claimId.substring(claimId.indexOf(':') + 1) : null;
+        if (w.resolutionCustody != null && payBeneficiaries(w, bank, account, amount)) return;
         if (w.chart().isDepositAccount(account)) {
             String owner = w.chart().ownerOfDeposit(account);
             if (owner == null) {
@@ -2411,6 +2434,46 @@ public record Outcome(boolean accepted, String reason, String receipt,
             return;
         }
         throw new BankException(Reasons.UNKNOWN_ACCOUNT + ":" + account);
+    }
+
+    /** 在该科目取得按阶梯分配的金额后，按各人的实际债权拆分；分配余量仍为原持有人的债权。 */
+    private static boolean payBeneficiaries(Working w, String bank, String gl, BigDecimal payment) {
+        boolean interest = BankChart.INTEREST_PAYABLE.equals(gl);
+        var pool = w.chart().profile().custodians().entrySet().stream()
+                .filter(e -> e.getValue().bankId().equals(bank) && e.getValue().liabilityId().equals(gl))
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+        if (!interest && pool == null) return false;
+        var claims = new TreeMap<String,BigDecimal>();
+        for (String party : w.chart().profile().parties().keySet()) {
+            var deposit = w.draft.depositAccount(bank, party);
+            BigDecimal owed = interest ? (deposit == null ? Money.zero() : deposit.interestPayable())
+                    : w.resolutionCustody.detailOf(pool, party);
+            if (owed.signum() > 0) claims.put(party, owed);
+        }
+        var total = claims.values().stream().reduce(Money.zero(), BigDecimal::add);
+        if (total.compareTo(w.draft.gl(bank, gl).negate()) != 0)
+            throw new BankException("RESOLUTION_BENEFICIARY_TOTAL_MISMATCH:" + gl);
+        var details = new TreeMap<>(w.resolutionCustody.details());
+        for (var entry : allocateProRata(claims, payment).entrySet()) {
+            String party = entry.getKey();
+            BigDecimal paid = entry.getValue();
+            if (paid.signum() == 0) continue;
+            move(w, bank, w.chart().reserveAccountOf(bank), w.chart().cashAccountOf(party), paid);
+            if (interest) {
+                var deposit = w.draft.depositAccount(bank, party);
+                w.draft.putDepositAccount(bank, party, deposit.withPayment(
+                        Math.addExact(deposit.paidCents(), InterestAccrual.cents(paid))));
+            } else {
+                details.put(CustodyBook.detailKey(pool, party), claims.get(party).subtract(paid));
+            }
+            w.receipt.put("payout:" + gl + ":" + party, Money.text(paid));
+        }
+        addGl(w, bank, gl, payment);
+        if (!interest) {
+            w.resolutionCustody = w.resolutionCustody.withDetails(details);
+            shrinkDeposit(w, bank, pool);
+        }
+        return true;
     }
 
     /**
@@ -3286,6 +3349,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
      * 旧入口传 null 时不做该校验，旧档行为逐字不变。</p>
      */
     private static final class Working {
+        private CustodyBook resolutionCustody;
         private final BankState.Draft draft;
         private Map<String, CashLedger.CashAccount> accounts;
         private final CashFreeze frozen;

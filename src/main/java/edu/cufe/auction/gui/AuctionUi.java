@@ -73,8 +73,7 @@ import java.util.function.Function;
 /**
  * JavaFX 界面实现：行情深度、价格走势、手动下单、账户与持仓、我的挂单、实时排行榜。
  *
- * <p>本类继承 {@link Application}，<b>不要直接运行它</b>（会报 <code>缺少 JavaFX 运行时组件</code>，
- * 原因见 {@link AuctionApp} 的类注释）。运行请用入口 {@link AuctionApp}。</p>
+ * <p>历史 JavaFX 界面源码。课程工作台入口为 {@link edu.cufe.auction.app.WorldWebApp}。</p>
  *
  * <p>线程约定：业务线程只把事件丢进 {@link Platform#runLater(Runnable)}，所有控件访问都发生在
  * JavaFX 线程；500ms 定时器只做读取与刷新，不持有引擎锁。</p>
