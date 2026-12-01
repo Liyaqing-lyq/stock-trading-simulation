@@ -1,0 +1,64 @@
+{
+  "runId": "web-ten-company-autonomy-v25",
+  "stage": "RUNNING_PREFIX",
+  "confirmedThrough": 121,
+  "timeMillis": 32400000,
+  "prefixSha256": "55d99dc67faa43a0ade8342bea1d1bd840c0033796f0a44004c6e8a69e84a471",
+  "openingPeople": 61,
+  "systemPublishers": [
+    "research-system"
+  ],
+  "verifiedPolicyCount": 149,
+  "highlightedPolicies": {
+    "board-material-audience": "eligible-seats-at-registration-v1",
+    "bank-resolution-payments": "beneficiary-claims-v1"
+  },
+  "statusCallsAtCut": 18,
+  "companies": 10,
+  "receipts": [
+    {
+      "number": 1,
+      "person": "erin",
+      "attempt": "ATT-1",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt"
+    },
+    {
+      "number": 2,
+      "person": "mfgstruct-mgr",
+      "attempt": "ATT-2",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt"
+    },
+    {
+      "number": 3,
+      "person": "mfgversa-mgr",
+      "attempt": "ATT-3",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt"
+    },
+    {
+      "number": 4,
+      "person": "ed",
+      "attempt": "ATT-4",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt"
+    },
+    {
+      "number": 5,
+      "person": "hydro-manager",
+      "attempt": "ATT-5",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt"
+    }
+  ],
+  "sourceCommit": "4df5727a69f61a06eca0f93c8866c0c87b0578d2",
+  "sampledAt": "2026-12-01T11:34:29.304194+00:00",
+  "sample": "calibration-s001",
+  "targetMillis": 7776000000
+}

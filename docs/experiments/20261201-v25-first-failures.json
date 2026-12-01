@@ -1,0 +1,98 @@
+{
+  "sourceCommit": "4df5727a69f61a06eca0f93c8866c0c87b0578d2",
+  "runId": "web-ten-company-autonomy-v25",
+  "confirmedThrough": 407,
+  "timeMillis": 32556400,
+  "statusCallsReported": 78,
+  "attemptsAtCut": 79,
+  "prefixSha256": "9140a52e7dc1a4764102e371469e524561e6ba6c8c49047e26761d875c07dee3",
+  "firstTechnicalFailures": [
+    {
+      "person": "mfgversa-mgr",
+      "action": "person-decision:mfgversa-mgr:4",
+      "attempt": "ATT-52",
+      "cause": "HTTP_TIMEOUT",
+      "nativeReason": "UNKNOWN_USAGE:TIMEOUT",
+      "providerOutcome": "UNKNOWN",
+      "providerFailureCode": "HTTP_TIMEOUT",
+      "modelReported": null,
+      "finishReason": null,
+      "dispatchPosition": 287,
+      "audit": [
+        {
+          "position": 291,
+          "kind": "TIMEOUT",
+          "outcome": "TIMEOUT"
+        },
+        {
+          "position": 292,
+          "kind": "REJECTED_IDENTITY_REUSE",
+          "outcome": "REJECTED:IDENTITY_REUSE"
+        }
+      ],
+      "linkedEvidence": [
+        "call-52.json",
+        "reply-52.json",
+        "provider-52.json"
+      ]
+    },
+    {
+      "person": "nina",
+      "action": "person-decision:nina:6",
+      "attempt": "ATT-64",
+      "cause": "UNDECLARED_ARGUMENT",
+      "nativeReason": "TOOL_ARGS_INVALID:未声明字段 cites，可用字段为 body、channel、title、toPartyId",
+      "providerOutcome": "COMPLETE",
+      "providerFailureCode": null,
+      "modelReported": "deepseek-flash",
+      "finishReason": "stop",
+      "dispatchPosition": 343,
+      "audit": [
+        {
+          "position": 344,
+          "kind": "REPLY",
+          "outcome": "TECHNICAL_FAILED:TOOL_ARGS_INVALID"
+        }
+      ],
+      "linkedEvidence": [
+        "call-64.json",
+        "reply-64.json",
+        "provider-64.json"
+      ]
+    }
+  ],
+  "declaredSocialSendFields": [
+    "toPartyId",
+    "channel",
+    "title",
+    "body"
+  ],
+  "decidedOutcomes": {
+    "INTENT": 70,
+    "WAIT": 6,
+    "TECHNICAL_FAILED": 2,
+    "NONE": 1
+  },
+  "stillOpen": [
+    "ATT-79"
+  ],
+  "laterCommittedReplies": 14,
+  "laterPeople": [
+    "aged-manager",
+    "alice",
+    "bea",
+    "bob",
+    "carol",
+    "dave",
+    "erin",
+    "hydro-manager",
+    "omar",
+    "rita",
+    "sam"
+  ],
+  "laterOutcomes": {
+    "INTENT": 11,
+    "WAIT": 3
+  },
+  "finalLaterAuditPosition": 403
+}
