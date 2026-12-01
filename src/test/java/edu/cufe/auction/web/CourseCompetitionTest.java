@@ -30,6 +30,7 @@ class CourseCompetitionTest {
         try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(journal)) {
             original = CourseCompetition.read(w);
             assertTrue(original.available());
+            assertTrue(original.rows().stream().anyMatch(r -> r.owner().equals("investor") && r.name().equals("顾行远")));
             assertTrue(original.rows().stream().anyMatch(r -> r.category().equals("成交股数") && r.value().equals("0")));
             assertFalse(original.rows().stream().anyMatch(r -> r.category().equals("AI 个人收益率")));
             for (String table : List.of("orders","trades","receipts")) {

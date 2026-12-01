@@ -66,7 +66,7 @@ final class CourseCompetition {
         if (available) {
             var registry = world.openingRegistry().orElseThrow();
             Map<String, String> names = new HashMap<>();
-            registry.parties().forEach(p -> names.put(p.partyId(), p.name()));
+            registry.parties().forEach(p -> names.put(p.partyId(), WorldOverviewView.displayName(p.partyId(), p.name())));
             var returns = performanceAvailable ? world.openingReturns() : Map.<String, WorldRuntime.OpeningReturn>of();
             Map<String, BigDecimal> volume = new HashMap<>();
             for (var trade : snapshot.exchange().orElseThrow().trades()) {
