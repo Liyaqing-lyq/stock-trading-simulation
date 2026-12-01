@@ -53,6 +53,8 @@ mvnw.cmd compile exec:java
 mvnw.cmd javadoc:javadoc     # 结果在 target/site/apidocs
 ```
 
+进入十公司网页的“股票行情”，可以按证券查看一分钟、日、周的成交 K 线、收盘走势、成交量和五档报价。“历史回看”冻结当前数据，可拖动截止时段。首页的“运行三位交易参与者”用现有三名持股人的个人账户参与同一订单簿。先在“模型与密钥”启用交易执行场景。选择“开始角色运行”会唤醒全体符合条件的人物。
+
 在 git-bash 中，Maven 自带的 POSIX 脚本会因为 MSYS 路径不转换而报
 `ClassNotFoundException: ...classworlds...`，改用仓库外的 shim：
 `"C:/Users/JXGU/DevTools/Runtimes/apache-maven-3.9.9/bin/mvn-msys" test`。

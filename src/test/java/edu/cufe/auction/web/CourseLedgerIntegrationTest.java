@@ -110,6 +110,10 @@ class CourseLedgerIntegrationTest {
                 try (var branch = new BranchRepository(dir.resolve("runs")).open(id,world.profile())) {
                     assertEquals(DecisionModel.Outcome.WAIT,DecisionModel.decision(branch.snapshot().decisions().orElseThrow().state(),"provider").orElseThrow().outcome());
                     assertTrue(aiOwners(branch).isEmpty());
+                    long inherited = branch.branchOrigin().orElseThrow().parentPosition();
+                    assertThrows(IllegalArgumentException.class, () -> CourseCompetition.export(branch, "orders", inherited));
+                    assertEquals(CourseCompetition.export(branch, "orders"),
+                            CourseCompetition.export(branch, "orders", branch.snapshot().position()));
                 }
             }
         }

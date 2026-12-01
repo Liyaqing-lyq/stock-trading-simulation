@@ -56,7 +56,7 @@ public final class MarketHistory {
                 "orderBook", publicDepth(snapshot, symbol));
     }
 
-    private static List<Map<String,String>> publicDepth(WorldRuntime.Snapshot snapshot, String symbol) {
+    static List<Map<String,String>> publicDepth(WorldRuntime.Snapshot snapshot, String symbol) {
         var bids = new TreeMap<BigDecimal,BigInteger>(Comparator.reverseOrder());
         var asks = new TreeMap<BigDecimal,BigInteger>();
         var orders = snapshot.exchange().map(WorldExchange.State::orders).orElse(List.of());

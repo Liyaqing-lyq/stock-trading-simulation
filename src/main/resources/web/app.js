@@ -1290,6 +1290,7 @@ function selectPage(page, refresh = true) {
   }
   state.page = page;
   state.pageVersion += 1;
+  globalThis.WorldMarketChart?.setActive(state.mode === "admin" && page === "world-market");
   $("page-title").textContent = pages[page][0];
   $("page-description").textContent = pages[page][1];
   document.querySelectorAll("[data-panel]").forEach(node => { node.hidden = node.dataset.panel !== page; });
@@ -1574,7 +1575,13 @@ function volumeStatusLabel(value) {
   return ({ OK: "正常", OVERFLOW: "数量超出整数范围" })[value] || String(value || "—");
 }
 
-function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-caption")) {
+function marketAxisTime(millis, period) {
+  const t = BigInt(millis), day = t / 86400000n;
+  const clock = String(t / 3600000n % 24n).padStart(2, "0") + ":" + String(t / 60000n % 60n).padStart(2, "0");
+  return "第" + day + "日" + (period === "minute" ? " " + clock : "");
+}
+
+function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-caption"), style = "candles") {
   const bars = view.bars || [];
   svg.replaceChildren();
   svg.setAttribute("hidden", "");
@@ -1624,6 +1631,7 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
   const last = BigInt(bars[bars.length - 1].startMillis);
   const timeSpan = last - first;
   const width = Math.max(3, Math.min(16, 800 / Math.max(bars.length, 1) * 0.62));
+  let previous = null;
   for (const item of parsed) {
     const bar = item.bar;
     const start = BigInt(bar.startMillis);
@@ -1631,13 +1639,17 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
       : 80 + Number((start - first) * 800n / timeSpan);
     const openY = y(item.open), closeY = y(item.close);
     const highY = y(item.high), lowY = y(item.low);
-    const up = item.close >= item.open;
-    const stateClass = (up ? "chart-up" : "chart-down")
+    const stateClass = (item.close === item.open ? "chart-flat" : item.close > item.open ? "chart-up" : "chart-down")
       + (bar.complete ? "" : " chart-incomplete");
-    svg.appendChild(svgNode("line", { x1: offset, y1: highY, x2: offset, y2: lowY,
+    if (style === "candles") svg.appendChild(svgNode("line", { x1: offset, y1: highY, x2: offset, y2: lowY,
       class: "chart-wick " + stateClass }));
     const top = Math.min(openY, closeY);
-    const body = svgNode("rect", { x: offset - width / 2, y: top, width,
+    if (style === "line" && previous && previous.end === bar.startMillis) {
+      svg.appendChild(svgNode("line", {x1: previous.x, y1: previous.y, x2: offset, y2: closeY, class: "chart-price-line"}));
+    }
+    previous = {end: bar.endMillis, x: offset, y: closeY};
+    const body = style === "line" ? svgNode("circle", {cx: offset, cy: closeY, r: 3, class: "chart-price-point"})
+      : svgNode("rect", { x: offset - width / 2, y: top, width,
       height: Math.max(1, Math.abs(openY - closeY)),
       class: "chart-body " + stateClass });
     body.appendChild(svgNode("title", {}, bar.startMillis + "–"
@@ -1668,24 +1680,30 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
     const height = maxVolume === null || maxVolume === 0n ? 1
       : Math.max(1, Number(item.volume * 70n / maxVolume));
     const volumeBar = svgNode("rect", { x: offset - width / 2, y: 390 - height, width,
-      height, class: "chart-volume" });
+      height, class: "chart-volume", "data-direction": item.close === item.open ? "flat" : item.close > item.open ? "up" : "down" });
     volumeBar.appendChild(svgNode("title", {}, "成交量 " + bar.volume + " 股"));
     svg.appendChild(volumeBar);
   }
 
-  svg.appendChild(svgNode("text", { x: 80, y: 414, class: "chart-label" },
-    String(first)));
-  svg.appendChild(svgNode("text", { x: 940, y: 414, "text-anchor": "end",
-    class: "chart-label" }, String(last)));
-  svg.appendChild(svgNode("text", { x: 80, y: 426, class: "chart-label" },
-    "虚线 = 未完成柱；成交量柱高为近似坐标，精确值见下表；量溢出显示未知"));
+  const ticks = [...new Set([0, Math.floor((bars.length - 1) / 3), Math.floor((bars.length - 1) * 2 / 3), bars.length - 1])];
+  let previousTickX = -Infinity;
+  for (const index of ticks) {
+    const t = BigInt(bars[index].startMillis);
+    const x = timeSpan === 0n ? 480 : 80 + Number((t - first) * 800n / timeSpan);
+    if (x - previousTickX < 135) continue;
+    svg.appendChild(svgNode("text", {x, y: 414, "text-anchor": index === 0 ? "start" : "middle", class: "chart-label"},
+      marketAxisTime(t, view.period)));
+    previousTickX = x;
+  }
+  if (svg.id !== "stock-ohlcv") svg.appendChild(svgNode("text", { x: 80, y: 426, class: "chart-label" },
+    "虚线 = 未完成柱；成交量柱高为近似坐标，精确值见表格"));
   svg.setAttribute("aria-label", (view.selectedSymbol || "证券") + " "
     + view.period + " 真实成交 OHLC 与成交量，共 " + bars.length + " 根；精确值见下方表格");
   svg.removeAttribute("hidden");
   caption.textContent = (view.selectedSymbol || "证券") + " · "
     + ({ minute: "分钟", day: "模拟日", week: "模拟周" }[view.period] || view.period)
-    + " · 显示最近 " + bars.length + " / 共 " + view.totalBars
-    + " 个有成交桶 · 纵轴：元；横轴：模拟毫秒（近似坐标）";
+    + " · 显示 " + bars.length + " / 共 " + view.totalBars
+    + " 个有成交时段 · 价格单位为元，成交量单位为股";
 }
 
 // ---------------------------------------------------------------- 绑定
@@ -3451,8 +3469,10 @@ if ($("course-category")) {
   });
   document.querySelectorAll("[data-course-export]").forEach(button => button.addEventListener("click", () => guard((async () => {
     const generation = state.generation, pageVersion = state.pageVersion;
+    const displayed = state.details.course;
+    if (!displayed?.available || state.mode !== "admin" || state.page !== "course") return;
     const table = button.dataset.courseExport;
-    const result = await request("GET", "/api/admin/course/" + table);
+    const result = await request("GET", "/api/admin/course/" + table + "?position=" + encodeURIComponent(displayed.position));
     if (!isCurrent(generation) || state.pageVersion !== pageVersion || state.mode !== "admin" || state.page !== "course") return;
     if (result.status !== 200) {
       $("course-export-status").textContent = "导出失败（" + result.status + "）";
@@ -4436,6 +4456,19 @@ $("media-story-select").addEventListener("change", () => guard(loadMediaStory())
 
 
 if (globalThis.WorldHome) {
+  if (globalThis.WorldMarketChart) {
+    globalThis.WorldMarketChart.load = async (symbol, period) => {
+      const version = state.pageVersion, gen = state.generation;
+      const result = await request("POST", "/api/admin/market-history", {symbol, period});
+      if (!isCurrent(gen) || state.page !== "world-market" || state.pageVersion !== version) return null;
+      if (result.status === 401 || result.status === 403) { sessionLost(); return null; }
+      if (result.status !== 200 || !result.payload) throw new Error("行情读取失败（" + result.status + "）");
+      return result.payload;
+    };
+    globalThis.WorldMarketChart.draw = renderCandleChart;
+    globalThis.WorldMarketChart.onDefault = symbol => globalThis.WorldHome.selectDefaultMarket(symbol);
+    globalThis.WorldMarketChart.onQuote = cut => globalThis.WorldHome.renderMarketQuote(cut);
+  }
   globalThis.WorldHome.onPage = selectPage;
   globalThis.WorldHome.onMarketHistory = symbol => {
     if (state.mode !== "admin" || state.page !== "world-market") return;
@@ -4487,7 +4520,7 @@ if (globalThis.WorldHome) {
     if (action === "status") result = await request("GET", "/api/admin/autonomy");
     else {
       let body = {action};
-      if (action === "start") {
+      if (action === "start" || action === "startMarket") {
         const current = await request("GET", "/api/admin/autonomy");
         const routes = await request("GET", "/api/admin/routes");
         if (current.status !== 200 || routes.status !== 200) throw new Error("读取运行配置失败，请刷新重试");

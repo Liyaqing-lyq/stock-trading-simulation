@@ -28,7 +28,12 @@ final class CourseCompetition {
     record Export(String runId, String position, List<String> columns, List<List<String>> rows) {}
 
     static Export export(WorldRuntime world, String table) {
-        var cut = world.snapshot();
+        return export(world, table, null);
+    }
+
+    static Export export(WorldRuntime world, String table, Long position) {
+        var latest = world.snapshot();
+        var cut = position == null || position == latest.position() ? latest : world.historyFrame(position).snapshot();
         var exchange = cut.exchange().orElseThrow();
         List<List<String>> rows = new ArrayList<>();
         List<String> columns;

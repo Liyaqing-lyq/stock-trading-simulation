@@ -126,6 +126,7 @@ if node --check src/main/resources/web/app.js > "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/newsletters.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/person-orders.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/interview-coordination.js >> "$LOG/web-chart.log" 2>&1 \
+    && node --check src/main/resources/web/market-chart.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/world-home.js >> "$LOG/web-chart.log" 2>&1 \
     && node src/test/js/world-home-check.cjs >> "$LOG/web-chart.log" 2>&1 \
     && node scripts/test-market-chart.cjs >> "$LOG/web-chart.log" 2>&1 \

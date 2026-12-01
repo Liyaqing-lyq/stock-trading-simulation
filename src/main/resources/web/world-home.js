@@ -2,6 +2,7 @@
 window.WorldHome = (() => {
   let view = null, selected = "", initialized = false, running = false, stepping = false, runTimer = null, generation = 0;
   let selectedSource = "";
+  let selectedByUser = false;
   let periodSelection = null;
   const $ = id => document.getElementById(id);
   const element = (tag, value, className) => { const n=document.createElement(tag); if(value!=null)n.textContent=String(value); if(className)n.className=className; return n; };
@@ -30,7 +31,7 @@ window.WorldHome = (() => {
       if(key.startsWith(prefix)){const id=key.slice(prefix.length);return (view?.names?.[id]||({"eng-a-cus":"工程客户","eng-a-sup":"工程供应商","eng-a-ops":"工程作业方"})[id]||id)+" · "+suffix;}
     return key;
   }
-  function choose(id, page) { if(selected!==id) periodSelection=null; selected=id; paint(); if(page) api.onPage?.(page); }
+  function choose(id, page) { selectedByUser = true; if(selected!==id) periodSelection=null; selected=id; paint(); if(page) api.onPage?.(page); }
   function button(label, action) {const n=element("button",label,"world-link");n.type="button";n.addEventListener("click",action);return n;}
   function metric(label,value,extra="") {const n=element("div",null,"world-metric");n.append(element("span",label),element("strong",value),element("small",extra));return n;}
   function table(target, columns, rows) {
@@ -40,7 +41,7 @@ window.WorldHome = (() => {
   }
   function chart(target, rows, field, priceMode) {
     const wrap=$(target);wrap.replaceChildren();
-    const valid=rows.filter(r=>r[field]!=null && Number.isFinite(Number(r[field])));
+    const valid=rows.filter(r=>r[field]!=null && Number.isFinite(Number(r[field])) && (!priceMode || r.trades>0));
     if(!valid.length){wrap.append(element("p",priceMode?"尚无实际成交，不能生成价格曲线。":"尚无逐日现金记录；当前余额见上方报表。","world-empty"));return;}
     const values=valid.map(r=>Number(r[field]));let low=Math.min(...values),high=Math.max(...values);
     const pad=Math.max((high-low)*.15,Math.abs(high)*.015,.05);low-=pad;high+=pad;
@@ -53,7 +54,7 @@ window.WorldHome = (() => {
     for(const d of [...new Set([first,Math.round(first+(last-first)/3),Math.round(first+2*(last-first)/3),last])])add("text",{x:x(d),y:247,"text-anchor":"middle",class:"world-axis"},"第"+d+"日");
     for(let i=1;i<valid.length;i++){
       const a=valid[i-1],b=valid[i];
-      add("path",{d:priceMode?`M${x(a.day)} ${y(a[field])} H${x(b.day)} V${y(b[field])}`:`M${x(a.day)} ${y(a[field])} L${x(b.day)} ${y(b[field])}`,class:priceMode&&!b.trades?"world-line carried":"world-line"});
+      if (!priceMode || Number(b.day) === Number(a.day) + 1) add("path",{d:`M${x(a.day)} ${y(a[field])} L${x(b.day)} ${y(b[field])}`,class:"world-line"});
     }
     for(const r of valid) if(!priceMode||r.trades){const dot=add("circle",{cx:x(r.day),cy:y(r[field]),r:priceMode?3.2:1.8,class:"world-dot"});const title=document.createElementNS(ns,"title");title.textContent=`第${r.day}日 · ${money(r[field])}`+(priceMode?` · ${r.trades}笔 / ${r.volume}股`:"");dot.append(title);}
     wrap.append(svg);
@@ -68,6 +69,8 @@ window.WorldHome = (() => {
     reasons.ALL_DECISIONS_FAILED="本窗口所有模型决定失败，已停止";
     $("world-autonomy-status").textContent=(reasons[data.reason]||data.reason)+" · 本次唤醒范围涉及 "+data.companies+" 家公司 / "+data.persons+" 人 · "+data.calls+" 次调用 / "+(data.failures||0)+" 次失败 · 已推进 "+data.cycles+" 个时间节点 · 世界第 "+(Number(data.timeMillis)/86400000).toFixed(2)+" 日";
     $("world-autonomy-start").disabled=data.running;
+    $("world-autonomy-market").hidden=view?.runId!=="web-ten-company-autonomy-v25";
+    $("world-autonomy-market").disabled=data.running;
     $("world-autonomy-stop").disabled=!data.running;
     if(data.running){const current=generation, outdated=()=>current!==generation||revision!==autonomyRevision;autonomyTimer=setTimeout(async()=>{
       try {
@@ -200,17 +203,28 @@ window.WorldHome = (() => {
       const summary=element("summary");summary.append(element("span",item.title),element("small",personName(item.publisher)+" · "+at(item.publishedAt)));
       card.append(summary,element("p",item.body,"world-news-body"));box.append(card);}
   }
+  function updateMarketQuote(c, cut) {
+    const price = cut ? (cut.bars.at(-1)?.close ?? null) : c.lastPrice;
+    const volume = cut ? cut.totalTradeVolume : c.volume;
+    const trades = cut ? cut.totalTrades : c.trades;
+    const change = price == null || c.referencePrice == null || Number(c.referencePrice) <= 0 ? null
+      : (Number(price)/Number(c.referencePrice)-1)*100;
+    $("world-quote").replaceChildren(metric("最近成交价（元/股）",money(price),"开局参考价（元/股） "+money(c.referencePrice)),
+      metric("相对开局参考",change == null ? "—" : (change>=0?"+":"")+change.toFixed(2)+"%","不代表实际投资收益"),
+      metric("累计成交量",volume+" 股",trades+" 笔成交"));
+  }
   function renderMarket() {
     const c=company().symbol===null ? view.companies.find(row=>row.symbol!==null) : company();
     if(!c)return;
     const d=detail(c.id);
+    window.WorldMarketChart?.configure(view.runId, selectedByUser ? c.symbol : "");
     $("world-market-name").textContent=c.name;$("world-market-business").textContent=c.business;
     if (c.issuerResolution) $("world-market-business").textContent += " · " +
       (c.issuerResolution.openedAtMillis == null ? "银行处置规则" : "发行人待处置，股票已停牌") + "。" + c.issuerResolution.rule;
-    const change=c.lastPrice==null||c.referencePrice==null||Number(c.referencePrice)<=0?null:(Number(c.lastPrice)/Number(c.referencePrice)-1)*100;
-    $("world-quote").replaceChildren(metric("最近成交价（元/股）",money(c.lastPrice),"开局参考价（元/股） "+money(c.referencePrice)),metric("相对开局参考",change==null?"—":(change>=0?"+":"")+change.toFixed(2)+"%","不代表实际投资收益"),metric("累计成交量",c.volume+" 股",c.trades+" 笔成交"));
+    const marketCut = window.WorldMarketChart?.snapshot();
+    updateMarketQuote(c, marketCut && marketCut.selectedSymbol === c.symbol && marketCut.runId === view.runId ? marketCut : null);
     chart("world-price-chart",d?.days||[],"lastPrice",true);
-    $("world-price-note").textContent=d?((d.days||[]).some(r=>r.trades>0)?"横轴为实验日，纵轴为成交价（元/股）。圆点是有实际成交的日子；虚线延续上次成交价，不代表当日成交。第一笔成交前不画价格。":"当前世界尚无实际成交；参考价不是收盘价，不生成价格曲线。"):"当前运行尚无行情记录；不会使用其他世界的季度数据补图。";
+    $("world-price-note").textContent=d?((d.days||[]).some(r=>r.trades>0)?"横轴为实验日，纵轴为成交价（元/股）。圆点表示实际成交日；无成交日留空。":"当前世界尚无实际成交；参考价不是收盘价，不生成价格曲线。"):"当前运行尚无行情记录；不会使用其他世界的季度数据补图。";
     table("world-trade-days",["实验日","收盘成交价（元/股）","成交笔数","成交量","成交额（元）"],(d?.days||[]).filter(r=>r.trades>0).map(r=>["第"+r.day+"日",money(r.close),r.trades,r.volume+" 股",money(r.turnover)]));
     const market=view.marketOrders?.[c.id],orders=market?.rows||(view.connected?.orders||[]).filter(o=>o.symbol===c.symbol),total=market?.total??orders.length;
     $("world-orders-panel").hidden=!orders.length&&!view.connected?.enabled;
@@ -370,8 +384,16 @@ window.WorldHome = (() => {
     renderOverview();renderMarket();renderCompany();renderPeople();
   }
   const api={onPage:null,onPerson:null,onGovernance:null,onOperations:null,onPeriodStatement:null,onOverview:null,onAdvance:null,onAutonomy:null,onRefresh:null,
+    renderMarketQuote(cut) {
+      const c = view?.companies.find(company => company.symbol === cut.selectedSymbol);
+      if (c && view.runId === cut.runId) updateMarketQuote(c, cut);
+    },
+    selectDefaultMarket(symbol) {
+      const match=view?.companies.find(c=>c.symbol===symbol);
+      if(!selectedByUser && match && selected!==match.id){selected=match.id;paint();}
+    },
     render(value){
-      if(view?.runId&&value?.runId&&view.runId!==value.runId){generation++;stepping=false;stopRunning();selectedSource="";periodSelection=null;}
+      if(view?.runId&&value?.runId&&view.runId!==value.runId){generation++;stepping=false;stopRunning();selectedSource="";periodSelection=null;selectedByUser=false;selected="";}
       view=value?.available?value:null;document.querySelectorAll("[data-world-nav]").forEach(n=>n.hidden=!view);
       $("world-home").hidden=!view;
       if(!view){api.clear();return;}
@@ -384,7 +406,9 @@ window.WorldHome = (() => {
       clearTimeout(autonomyTimer);autonomyTimer=null;$("world-autonomy").hidden=true;
       $("world-autonomy-status").textContent="";
       $("world-autonomy-start").disabled=true;
+      $("world-autonomy-market").disabled=true;
       $("world-autonomy-stop").disabled=true;
+      window.WorldMarketChart?.clear(); selectedByUser=false;
       generation++;running=false;stepping=false;clearTimeout(runTimer);runTimer=null;
       view=null;selected="";initialized=false;selectedSource="";periodSelection=null;
       $("world-connected").hidden=true;$("world-orders-panel").hidden=true;
@@ -405,6 +429,7 @@ window.WorldHome = (() => {
   });
   $("world-report-period").addEventListener("change",()=>view&&renderCompany());
   $("world-autonomy-start").addEventListener("click",()=>void controlAutonomy("start"));
+  $("world-autonomy-market").addEventListener("click",()=>void controlAutonomy("startMarket"));
   $("world-autonomy-stop").addEventListener("click",()=>void controlAutonomy("stop"));
   $("world-person-search").addEventListener("input",()=>view&&renderPeople());$("world-person-filter").addEventListener("change",()=>view&&renderPeople());
   $("world-feed-company").addEventListener("change",()=>view&&renderConnected());

@@ -235,7 +235,9 @@ public final class WorldWebApp {
                             : accountableMode ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openAccountableAutonomous(workDir.resolve("world-accountable-v3.journal"))
                             : autonomousMode ? (mode.equals("world-events") ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openEventAutonomous(workDir.resolve("world-autonomous-v2.journal")) : edu.cufe.auction.world.composed.ComposedIndustryScenario.openAutonomous(workDir.resolve("world-autonomous-v1.journal"))) : mode.equals("world-connected") ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openConnected(workDir.resolve("world-connected-v1.journal")) : mode.equals("world-behavior") ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openBehavior(workDir.resolve("world-industry-behavior-v1.journal")) : edu.cufe.auction.world.composed.ComposedIndustryScenario.openPrototype(workDir.resolve("world-industry-prototype-v1.journal"));
                     return new WorldWebHost.Opened(runtime,runtime.profile().manifest().runId());
-                },routes,new LiveDecisionProvider(keys))
+                },routes,mode.equals("world-ten-company-autonomy")
+                        ? new LiveDecisionProvider(keys, workDir.resolve("market-mandates"))
+                        : new LiveDecisionProvider(keys))
                 : baselineMode
                 ? new WorldWebHost(() -> {
                     var runtime=edu.cufe.auction.world.composed.ComposedIndustryScenario.openBaseline(workDir.resolve("world-industry-baseline-v1.journal"));

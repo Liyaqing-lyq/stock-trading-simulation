@@ -30,8 +30,8 @@ const dailyHeaders=nodes.get('world-trade-days').children[0].children[0].childre
 assert(dailyHeaders.includes('收盘成交价（元/股）') && dailyHeaders.includes('成交额（元）'));
 assert(nodes.get('world-orders').children[0].children[0].children.some(n=>n.textContent==='价格（元/股）'));
 assert.equal(svg.children.filter(n=>n.tag==='circle').length,1,'only actual trade days get dots');
-assert.equal(svg.children.filter(n=>n.tag==='path').length,1,'no price before first trade');
-assert.equal(svg.children.find(n=>n.tag==='path').attributes.class,'world-line carried','no-trade day must be dashed');
+assert.equal(svg.children.filter(n=>n.tag==='path').length,0,'no price before or after the lone actual trade');
+assert(svg.children.filter(n=>n.tag==='path').every(n=>n.attributes.class!=='world-line carried'),'empty days do not carry prices');
 nodes.get('world-report-period').value='1';
 // Refresh with an absent archived period must clear the prior financial/cash display.
 context.window.WorldHome.render({available:true,timeMillis:'0',companies:[company],people:[],names:{}});
@@ -127,7 +127,7 @@ assert(content(nodes.get('world-trade-days')).includes('47.50'),'turnover shows 
 assert(content(nodes.get('world-trade-days')).includes('5 股'),'volume shows the real filled quantity');
 assert.equal(nodes.get('world-trade-days').children[1].children.length,1,'blank days are not listed as trade days');
 assert.equal(nodes.get('world-price-chart').children[0].children.filter(n=>n.tag==='circle').length,1,'blank days do not get price dots');
-assert(nodes.get('world-price-note').textContent.includes('虚线'),'carried price is explained');
+assert.equal(nodes.get('world-price-chart').children[0].children.filter(n=>n.tag==='path').length,0,'an empty day cannot duplicate the preceding close');
 assert(!nodes.get('world-price-note').textContent.includes('季度'));
 assert(nodes.get('world-cash-summary').textContent.includes('当前现金'),'unknown opening cash is not zero-filled');
 assert(!nodes.get('world-cash-summary').textContent.includes('开局现金'));

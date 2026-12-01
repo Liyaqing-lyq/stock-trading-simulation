@@ -6,7 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function element(tag = 'div') {
-  return { tag, attrs: {}, children: [], hidden: false, textContent: '',
+  return { tag, attrs: {}, children: [], hidden: false, textContent: '', handlers: {},
+    addEventListener(name, listener) { this.handlers[name] = listener; },
     setAttribute(key, value) { this.attrs[key] = value; },
     removeAttribute(key) { delete this.attrs[key]; },
     appendChild(child) { this.children.push(child); },
@@ -22,6 +23,8 @@ const document = {
     }
     return nodes.get(id);
   },
+  hidden: false, addEventListener() {},
+  createElement(tag) { return element(tag); },
   createElementNS(namespace, tag) { return element(tag); }
 };
 const context = vm.createContext({ document });
@@ -64,3 +67,51 @@ draw('10.00', '11.00');
 assert.ok(nodes.get('candle-chart').children.some(node =>
   node.attrs.class === 'chart-volume' && Number(node.attrs.height) === 70));
 console.log('MARKET_CHART_PASS precision, direction, seven flat prices, finite coordinates, volume and partial bars');
+
+async function verifyWorkbenchChart() {
+  const win = {};
+  const timers = new Map();
+  const sandbox = vm.createContext({window: win, document, marketAxisTime: () => '09:30',
+    setTimeout(fn) { const id = Symbol(); timers.set(id, fn); return id; },
+    clearTimeout(id) { timers.delete(id); }});
+  const root = path.join(__dirname, '../src/main/resources/web');
+  vm.runInContext(fs.readFileSync(path.join(root, 'market-chart.js'), 'utf8'), sandbox);
+  const api = win.WorldMarketChart;
+  const calls = [];
+  api.load = (symbol, period) => new Promise(resolve => calls.push({symbol, period, resolve}));
+  api.draw = (payload, svg) => { svg.removeAttribute('hidden'); svg.drawn = payload.bars.length; };
+  const period = document.getElementById('stock-period'), mode = document.getElementById('stock-mode');
+  period.value = 'minute';
+  const cut = (id, position, bars, levels = []) => ({runId: 'test', selectedSymbol: id, position, period: 'minute',
+    available:true, bars, orderBook:levels, totalBars:String(bars.length)});
+  const a = {startMillis:'34200000',endMillis:'34260000',open:'9.00',high:'10.00',low:'9.00',close:'9.75',volume:'5',complete:true};
+  api.configure('test','');
+  api.setActive(true);
+  assert.equal(calls.length,1);
+  api.configure('test','B');
+  calls[0].resolve(cut('A','1',[a]));
+  calls[1].resolve(cut('B','2',[],[{side:'SELL',price:'7.00',quantity:'5'}]));
+  await new Promise(setImmediate);
+  assert.equal(api.snapshot().selectedSymbol,'B');
+  assert.equal(document.getElementById('stock-book-rows').children.length,1);
+  assert.ok(document.getElementById('stock-chart-caption').textContent.includes('尚无实际成交'));
+  assert.equal('hidden' in document.getElementById('stock-ohlcv').attrs,true);
+  const tick = [...timers.values()][0];
+  tick();
+  calls[2].resolve(cut('B','3',[a,{...a,startMillis:'34260000'}]));
+  await new Promise(setImmediate);
+  assert.equal(document.getElementById('stock-ohlcv').drawn,2);
+  mode.value='history'; mode.handlers.change();
+  const range = document.getElementById('stock-history-end'); range.value='1'; range.handlers.input();
+  assert.equal(document.getElementById('stock-ohlcv').drawn,1);
+  assert.equal(document.getElementById('stock-book').hidden,true);
+  assert.equal(timers.size,0);
+  mode.value='live'; mode.handlers.change();
+  api.clear();
+  calls.at(-1).resolve(cut('B','4',[a]));
+  await new Promise(setImmediate);
+  assert.equal(api.snapshot(),null,'identity changes discard a late quote');
+  assert.equal(document.getElementById('stock-book-rows').children.length,0);
+  console.log('MARKET_WORKBENCH_PASS stale identity, live quotes, exact empty state, frozen history and polling teardown');
+}
+verifyWorkbenchChart().catch(error => { console.error(error); process.exitCode = 1; });

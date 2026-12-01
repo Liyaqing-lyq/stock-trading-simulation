@@ -1,0 +1,147 @@
+"use strict";
+window.WorldMarketChart = (() => {
+  const $ = id => document.getElementById(id);
+  let active = false;
+  let run = null;
+  let symbol = "";
+  let revision = 0;
+  let timer;
+  let cut = null;
+
+  function resetView() {
+    cut = null;
+    $("stock-ohlcv").replaceChildren();
+    $("stock-ohlcv").setAttribute("hidden", "");
+    $("stock-book-rows").replaceChildren();
+    $("stock-book-empty").textContent = "";
+    $("stock-chart-cut").textContent = "";
+    $("stock-bar-values").textContent = "";
+    $("world-quote").hidden = false;
+    $("stock-chart-caption").textContent = "正在读取成交记录…";
+    $("stock-history-controls").hidden = true;
+    $("stock-book").hidden = false;
+    $("stock-mode").value = "live";
+    $("stock-period").disabled = false;
+  }
+
+  function book(view) {
+    const rows = $("stock-book-rows");
+    rows.replaceChildren();
+    for (const side of ["BUY", "SELL"]) {
+      const levels = (view.orderBook || []).filter(level => level.side === side);
+      levels.forEach((level, i) => {
+        const tr = document.createElement("tr");
+        for (const value of [(side === "BUY" ? "买" : "卖") + (i + 1), level.price, level.quantity]) {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        }
+        rows.appendChild(tr);
+      });
+    }
+    $("stock-book-empty").textContent = rows.children.length ? "" : "当前没有有效限价报价。";
+  }
+
+  function render() {
+    if (!cut) return;
+    const history = $("stock-mode").value === "history";
+    $("stock-history-controls").hidden = !history || cut.bars.length === 0;
+    $("stock-book").hidden = history;
+    $("world-quote").hidden = history;
+    $("stock-period").disabled = history;
+    const slider = $("stock-history-end");
+    slider.max = String(Math.max(1, cut.bars.length));
+    if (!history) slider.value = slider.max;
+    const end = history ? Math.min(cut.bars.length, Number(slider.value)) : cut.bars.length;
+    const visible = cut.bars.slice(Math.max(0, end - 80), end);
+    $("stock-chart-cut").textContent = (history ? "历史截面 " : "实时截面 ") + cut.position;
+    if (visible.length) {
+      const last = visible[visible.length - 1];
+      const clock = marketAxisTime(last.startMillis, cut.period);
+      $("stock-history-date").textContent = clock;
+      $("stock-bar-values").textContent = clock + "　开 " + last.open + "　高 " + last.high + "　低 " + last.low
+        + "　收 " + last.close + "　成交 " + (last.volume ?? "未知") + " 股" + (last.complete ? "" : "　当前时段");
+
+      api.draw({...cut, bars: visible}, $("stock-ohlcv"), $("stock-chart-caption"), $("stock-style").value);
+    } else {
+      $("stock-bar-values").textContent = "";
+      $("stock-ohlcv").replaceChildren();
+      $("stock-ohlcv").setAttribute("hidden", "");
+      $("stock-chart-caption").textContent = (cut.selectedSymbol || "所选证券") +
+        (cut.available ? " 尚无实际成交，成交量为 0 股。" : " 尚未启用撮合。");
+    }
+    if (!history) book(cut);
+  }
+
+  async function refresh() {
+    clearTimeout(timer);
+    if (!active || !run || !api.load || $("stock-mode").value === "history" || document.hidden) return;
+    const own = ++revision;
+    try {
+      const requested = symbol || (cut?.bars.length || cut?.orderBook?.length ? cut.selectedSymbol : "");
+      const next = await api.load(requested, $("stock-period").value);
+      if (!next || own !== revision || next.runId !== run || (symbol && next.selectedSymbol !== symbol)) return;
+      if (!cut || cut.position !== next.position || cut.period !== next.period || cut.selectedSymbol !== next.selectedSymbol) {
+        cut = next;
+        render();
+        if (!symbol && next.selectedSymbol) api.onDefault?.(next.selectedSymbol);
+        if (next.selectedSymbol) api.onQuote?.(next);
+      }
+    } catch (failure) {
+      if (own === revision) $("stock-chart-caption").textContent = "没能刷新本次行情，将再次读取。";
+    } finally {
+      if (active && own === revision && !document.hidden && $("stock-mode").value === "live") {
+        timer = setTimeout(refresh, 4000);
+      }
+    }
+  }
+
+  function restart() {
+    ++revision;
+    clearTimeout(timer);
+    resetView();
+    void refresh();
+  }
+
+  const api = {
+    load: null, draw: null, onDefault: null, onQuote: null,
+    snapshot() { return cut; },
+    configure(nextRun, nextSymbol) {
+      if (run === nextRun && symbol === nextSymbol) return;
+      run = nextRun;
+      symbol = nextSymbol;
+      restart();
+    },
+    setActive(visible) {
+      if (visible === active) return;
+      active = visible;
+      ++revision;
+      clearTimeout(timer);
+      if (visible) void refresh();
+    },
+    clear() {
+      active = false;
+      run = null;
+      symbol = "";
+      ++revision;
+      clearTimeout(timer);
+      resetView();
+    }
+  };
+  $("stock-period").addEventListener("change", restart);
+  $("stock-style").addEventListener("change", render);
+  $("stock-mode").addEventListener("change", () => {
+    ++revision;
+    clearTimeout(timer);
+    if ($("stock-mode").value === "history" && !cut) $("stock-mode").value = "live";
+    render();
+    if ($("stock-mode").value === "live") void refresh();
+  });
+  $("stock-history-end").addEventListener("input", render);
+  document.addEventListener("visibilitychange", () => {
+    ++revision;
+    clearTimeout(timer);
+    if (!document.hidden) void refresh();
+  });
+  return api;
+})();

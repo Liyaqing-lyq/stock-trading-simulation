@@ -4,6 +4,8 @@ import edu.cufe.auction.world.DecisionModel;
 import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.LiveCompletionInbox;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -123,6 +125,7 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
 
     /** 槽位 → 固定客户端；每次调用只解析本次槽位。 */
     private final Function<String, DeepSeekClient> clients;
+    private final Path marketMandateAuditDirectory;
 
     /**
      * 生产构造：按槽位从 {@link KeySlots} 取凭据，客户端固定官方端点。
@@ -134,12 +137,28 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
     }
 
     /**
+     * 市场重点运行的真实提供方。只有三位既有个人证券账户的本人开市观察能启用其投资取向。
+     *
+     * @param keys 五槽位只读凭据库
+     * @param marketMandateAuditDirectory 存放此运行每次增强请求原文和完整尝试身份的目录
+     */
+    public LiveDecisionProvider(KeySlots keys, Path marketMandateAuditDirectory) {
+        this(slotId -> keys.configured() ? new DeepSeekClient(() -> keys.credential(slotId)) : null,
+                Objects.requireNonNull(marketMandateAuditDirectory, "市场委托记录目录"));
+    }
+
+    /**
      * 包内测试构造：允许注入按槽位解析的客户端（仅用于回环 HTTP 端点）。
      *
      * @param clients 槽位 → 客户端
      */
     LiveDecisionProvider(Function<String, DeepSeekClient> clients) {
+        this(clients, null);
+    }
+
+    LiveDecisionProvider(Function<String, DeepSeekClient> clients, Path marketMandateAuditDirectory) {
         this.clients = Objects.requireNonNull(clients, "客户工厂");
+        this.marketMandateAuditDirectory = marketMandateAuditDirectory;
     }
 
     /**
@@ -154,7 +173,7 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
         return evaluateAudited(call, timeoutMillis).completion();
     }
 
-    /** 显式审计入口：同一请求的完成候选和安全来源分开返回，不执行任何审计写入。 */
+    /** 显式审计入口：同一请求的完成候选和安全来源分开返回。市场重点运行的增强请求另留逐字记录。 */
     AuditedEvaluation evaluateAudited(DecisionRun.Call call, long timeoutMillis) {
         if (call == null) {
             throw new IllegalArgumentException("派发描述不能为空");
@@ -167,13 +186,18 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
             throw new IllegalArgumentException("超时必须为正且不超过 60 秒");
         }
         DecisionModel.Route route = plan.route();
-        DeepSeekClient.Request request = new DeepSeekClient.Request(route.model(), systemText(call),
+        PersonalMarketMandate mandate = marketMandateAuditDirectory == null ? null : PersonalMarketMandate.select(call);
+        String system = systemText(call);
+        DeepSeekClient.Request request = new DeepSeekClient.Request(route.model(), mandate == null ? system : mandate.systemText(system),
                 call.inputText(), route.maxOutputTokens(), timeoutMillis, route.providerPolicy(),
                 DecisionModel.EXTENDED_ROLE_INPUT.equals(plan.inputPolicy()));
         try {
             DeepSeekClient client = clients.apply(route.slotId());
             if (client == null) {
                 return audited(call, LiveCompletionInbox.Completion.failure(FAILURE_LOCAL, reply(call, "", null)), null);
+            }
+            if (mandate != null && !mandate.recordDispatch(marketMandateAuditDirectory, call, request)) {
+                return audited(call, LiveCompletionInbox.Completion.failure("MARKET_PROMPT_DUPLICATE", reply(call, "", null)), null);
             }
             DeepSeekClient.Result result = client.send(request);
             if (result.outcome() == DeepSeekClient.Outcome.COMPLETE) {
@@ -185,6 +209,8 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
         } catch (DeepSeekClient.Failure failure) {
             return audited(call, LiveCompletionInbox.Completion.failure(
                     "HTTP_" + failure.code().name(), reply(call, "", failure.usageOrNull())), null);
+        } catch (IOException unavailable) {
+            return audited(call, LiveCompletionInbox.Completion.failure("MARKET_PROMPT_AUDIT_UNAVAILABLE", reply(call, "", null)), null);
         } catch (RuntimeException local) {
             return audited(call, LiveCompletionInbox.Completion.failure(FAILURE_LOCAL, reply(call, "", null)), null);
         }

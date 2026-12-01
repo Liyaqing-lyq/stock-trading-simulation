@@ -1011,6 +1011,25 @@ public final class WorldWebServer implements AutoCloseable {
     /** 管理端详情页：一个页面一个只读请求；读取失败统一对外 503。 */
     private void adminDetails(HttpExchange exchange, String path) throws IOException,
             WorldWebHost.BusyException {
+        if (path.startsWith("/api/admin/course/")) {
+            Long position = null;
+            String query = exchange.getRequestURI().getRawQuery();
+            if (query != null && !query.isEmpty()) {
+                position = queryLong(exchange, "position", null, HISTORY_VIEW_QUERY);
+                if (position == null) return;
+            }
+            try {
+                var data = host.courseExport(path.substring(path.lastIndexOf('/') + 1), position);
+                send(exchange, 200, mapper.writeValueAsString(data));
+            } catch (WorldWebHost.BusyException busy) {
+                throw busy;
+            } catch (IllegalArgumentException invalid) {
+                send(exchange, 400, error("INVALID", invalid.getMessage()));
+            } catch (Exception failure) {
+                throw new WorldIoFailure();
+            }
+            return;
+        }
         long ownerPage = 1;
         if ("/api/admin/performance".equals(path)) {
             Long requested = queryLong(exchange, "ownerPage", 1L, Set.of("ownerPage"));
@@ -1029,8 +1048,6 @@ public final class WorldWebServer implements AutoCloseable {
                 case "/api/admin/information" -> host.informationView();
                 case "/api/admin/performance" -> host.performanceView(ownerPage);
                 case "/api/admin/course" -> host.courseCompetition();
-                case "/api/admin/course/orders", "/api/admin/course/trades", "/api/admin/course/receipts" ->
-                        host.courseExport(path.substring(path.lastIndexOf('/') + 1));
                 default -> throw new IllegalArgumentException("未知的管理详情页");
             };
         } catch (WorldWebHost.BusyException busy) {
@@ -1924,7 +1941,7 @@ public final class WorldWebServer implements AutoCloseable {
             if ("POST".equals(method)) {
                 String action = body.path("action").asText();
                 if ("stop".equals(action)) host.stopAutonomy();
-                else if ("start".equals(action)) {
+                else if ("start".equals(action) || "startMarket".equals(action)) {
                     Long position = strictLong(body.get("expectedPosition"));
                     Long revision = strictLong(body.get("expectedRevision"));
                     Long target = strictLong(body.get("targetMillis"));
@@ -1935,7 +1952,8 @@ public final class WorldWebServer implements AutoCloseable {
                         send(exchange, 409, error("NO_MODEL_KEYS", "模型凭据未配置"));
                         return;
                     }
-                    host.startAutonomy(position, revision, target, step);
+                    if ("startMarket".equals(action)) host.startMarketParticipation(position, revision, target, step);
+                    else host.startAutonomy(position, revision, target, step);
                 } else throw new IllegalArgumentException("未知操作");
             }
             send(exchange, 200, mapper.writeValueAsString(host.autonomyStatus()));
@@ -3497,6 +3515,7 @@ public final class WorldWebServer implements AutoCloseable {
             case "/manufacturing.js" -> "manufacturing.js";
             case "/style.css" -> "style.css";
             case "/world-home.js" -> "world-home.js";
+            case "/market-chart.js" -> "market-chart.js";
             case "/world-exposure.js" -> "world-exposure.js";
             case "/world-home.css" -> "world-home.css";
             default -> null;

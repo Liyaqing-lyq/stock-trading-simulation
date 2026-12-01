@@ -288,6 +288,16 @@ public final class WorldWebHost implements AutoCloseable {
         startAutonomy(expectedPosition, expectedRevision, targetMillis, stepMillis, Set.of());
     }
 
+    /** 在当前十公司世界唤醒三名拥有个人证券账户的参与者，共用正常角色调度和交易簿。 */
+    void startMarketParticipation(long expectedPosition, long expectedRevision,
+                                  long targetMillis, long stepMillis) throws Exception {
+        if (!call(() -> RunManifest.BOARD_AUDIENCE_RUN_ID.equals(readyNow().profile().manifest().runId()))) {
+            throw new SceneRejected("市场参与者运行适用于当前十公司世界");
+        }
+        startAutonomy(expectedPosition, expectedRevision, targetMillis, stepMillis,
+                Set.of("investor", "nina", "omar"));
+    }
+
     /** 专项研究的显式人员名单；空集合沿用网页默认的全体在岗人员。 */
     void startAutonomy(long expectedPosition, long expectedRevision, long targetMillis, long stepMillis,
                        Set<String> selectedPersons) throws Exception {
@@ -1888,13 +1898,16 @@ public final class WorldWebHost implements AutoCloseable {
      * @param gaps           相邻保留柱之间的空档
      * @param truncated      是否裁剪
      * @param totalBars      裁剪前有成交桶数
+     * @param orderBook     所选证券在同一确认时点的有效五档买卖盘
+     * @param totalTrades   所选证券截至该帧的实际成交笔数
+     * @param totalTradeVolume 所选证券截至该帧的实际成交股数
      */
     public record MarketHistoryView(String runId, String position, String timeMillis,
                                     String lastPhase, boolean available, boolean marketClosed,
                                     List<String> symbols, String selectedSymbol, String period,
                                     String basis, List<MarketBarView> bars,
                                     List<MarketGapView> gaps, boolean truncated,
-                                    String totalBars,
+                                    String totalBars, List<Map<String,String>> orderBook, String totalTrades, String totalTradeVolume,
                                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
                                     String selectedSessionStatus,
                                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
@@ -1904,13 +1917,14 @@ public final class WorldWebHost implements AutoCloseable {
             symbols = List.copyOf(symbols);
             bars = List.copyOf(bars);
             gaps = List.copyOf(gaps);
+            orderBook = List.copyOf(orderBook);
         }
     }
 
     /**
      * 市场历史（单 writer 任务、单快照；只读，不推进世界）。
      *
-     * @param symbol     证券；空字符串表示按真实候选稳定选择首个
+     * @param symbol     证券；空字符串优先选择最近成交证券，其次为有有效报价的证券
      * @param periodText minute/day/week
      * @return K 线响应
      * @throws BusyException 队列满
@@ -1937,6 +1951,19 @@ public final class WorldWebHost implements AutoCloseable {
             String selected;
             if (symbol.isEmpty()) {
                 selected = symbols.isEmpty() ? null : symbols.get(0);
+                if (snapshot.exchange().isPresent()) {
+                    var exchange = snapshot.exchange().get();
+                    if (!exchange.trades().isEmpty() && symbols.contains(exchange.trades().get(exchange.trades().size() - 1).symbol())) {
+                        selected = exchange.trades().get(exchange.trades().size() - 1).symbol();
+                    } else {
+                        for (var order : exchange.orders()) {
+                            if (order.live() && order.limitPrice() != null && symbols.contains(order.symbol())) {
+                                selected = order.symbol();
+                                break;
+                            }
+                        }
+                    }
+                }
             } else if (symbols.contains(symbol)) {
                 selected = symbol;
             } else {
@@ -1975,11 +2002,20 @@ public final class WorldWebHost implements AutoCloseable {
                 gaps.add(new MarketGapView(Long.toString(gap.fromMillis()),
                         Long.toString(gap.toMillis()), Long.toString(gap.missingBars())));
             }
+            long tradeCount = 0;
+            java.math.BigInteger tradedShares = java.math.BigInteger.ZERO;
+            for (var trade : trades) {
+                if (trade.symbol().equals(selected)) {
+                    tradeCount++;
+                    tradedShares = tradedShares.add(java.math.BigInteger.valueOf(trade.quantity()));
+                }
+            }
             return new MarketHistoryView(runId, Long.toString(snapshot.position()),
                     Long.toString(snapshot.timeMillis()), snapshot.lastPhase(), available,
                     marketClosed, List.copyOf(symbols), selected, period.id(),
                     "UNADJUSTED_EXPERIMENT", bars, gaps, result.truncated(),
-                    Long.toString(result.totalBars()), sessionStatus, resolution);
+                    Long.toString(result.totalBars()), MarketHistory.publicDepth(snapshot, selected),
+                    Long.toString(tradeCount), tradedShares.toString(), sessionStatus, resolution);
         });
     }
 
@@ -2977,8 +3013,8 @@ public final class WorldWebHost implements AutoCloseable {
         return call(() -> CourseCompetition.read(readyNow()));
     }
 
-    CourseCompetition.Export courseExport(String table) throws Exception {
-        return call(() -> CourseCompetition.export(readyNow(), table));
+    CourseCompetition.Export courseExport(String table, Long position) throws Exception {
+        return call(() -> CourseCompetition.export(readyNow(), table, position));
     }
 
     /** 按登记主体的固定排序分页，查询同一确认帧的主体净值。

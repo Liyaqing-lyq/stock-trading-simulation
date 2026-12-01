@@ -23,6 +23,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -406,19 +408,13 @@ class LiveDecisionProviderTest {
     }
 
     @Test
-    @DisplayName("构造面：只有 KeySlots 生产构造与包内注入构造，不暴露端点/URL 配置字段")
+    @DisplayName("生产构造接收 KeySlots 和可选的市场委托记录目录，不暴露端点/URL 配置字段")
     void productionSurfaceHasNoEndpointConfiguration() {
-        Constructor<?>[] constructors = LiveDecisionProvider.class.getDeclaredConstructors();
-        assertEquals(2, constructors.length, "只允许生产构造与包内测试构造");
-        boolean publicKeys = false;
-        for (Constructor<?> constructor : constructors) {
-            if (Modifier.isPublic(constructor.getModifiers())
-                    && constructor.getParameterTypes().length == 1
-                    && constructor.getParameterTypes()[0] == KeySlots.class) {
-                publicKeys = true;
-            }
-        }
-        assertTrue(publicKeys, "生产构造必须且只能接收 KeySlots");
+        Constructor<?>[] constructors = LiveDecisionProvider.class.getConstructors();
+        assertEquals(2, constructors.length);
+        for (Constructor<?> constructor : constructors)
+            assertTrue(List.of(List.of(KeySlots.class), List.of(KeySlots.class, Path.class))
+                    .contains(List.of(constructor.getParameterTypes())));
         for (Field field : LiveDecisionProvider.class.getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) {
                 continue;
@@ -428,6 +424,99 @@ class LiveDecisionProviderTest {
         }
     }
 
+    @Test void realHttpUsesIndividualMandatesAndArchivesExactSentPrompt(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), out);
+        var prompts = new java.util.HashSet<String>();
+        for (var account : Map.of("investor", "INV", "nina", "HOUSE-NINA", "omar", "HOUSE-OMAR").entrySet()) {
+            String who = account.getKey();
+            var input = marketInput(who, account.getValue());
+            var call = marketCall(who, input, List.of("personal.order.limit"));
+            String body = "{\"tool\":\"role.wait\"}";
+            server.enqueue(200, successBody(body, 39, 6, 45));
+            var completed = focused.evaluateAudited(call, 5000);
+            assertEquals(body, completed.completion().reply().body());
+            assertEquals(LiveDecisionProvider.USAGE_SOURCE, completed.completion().reply().usageSource());
+            assertEquals("req-fixture", completed.provenance().requestId());
+            var messages = server.lastRequestJson().required("messages");
+            assertEquals(call.inputText(), messages.get(1).required("content").textValue());
+            String sent = messages.get(0).required("content").textValue();
+            assertTrue(prompts.add(sent));
+            assertTrue(sent.startsWith(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT));
+            try (var paths = Files.list(out)) {
+                Path path = paths.filter(p -> p.getFileName().toString().startsWith(who + "-")).findFirst().orElseThrow();
+                var row = JSON.readTree(path.toFile());
+                assertEquals("PREPARED_FOR_HTTP", row.required("stage").asText());
+                assertEquals(who, row.required("person").asText());
+                assertEquals(account.getValue(), row.required("accountId").asText());
+                assertEquals(call.actionId(), row.required("actionId").asText());
+                assertEquals(sent, row.required("systemText").asText());
+                assertEquals(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(sent.getBytes(StandardCharsets.UTF_8))), row.required("systemSha256").asText());
+                assertFalse(Files.readString(path).contains(KEYS.get("key-1")));
+                assertFalse(row.has("inputText"));
+            }
+            assertEquals("MARKET_PROMPT_DUPLICATE", focused.evaluate(call, 5000).failureCode());
+        }
+        assertEquals(3, server.requestCount());
+        try (var files = Files.list(out)) { assertEquals(3, files.count()); }
+    }
+
+    @Test void optionIsDormantOutsideOpenSessionAndMatchingPersonAccountContract(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), out);
+        var base = marketInput("nina", "HOUSE-NINA");
+        var closed = base.deepCopy();
+        closed.withObject("/engineering/exchangeSessions").put("sessionOpen", false);
+        var absentTool = base.deepCopy();
+        absentTool.putArray("tools");
+        var foreignAccount = base.deepCopy();
+        foreignAccount.withArray("/profile/accounts").removeAll().addObject().put("kind", "PERSONAL").put("accountId", "ACC-FUND");
+        var fakeAuthority = base.deepCopy();
+        fakeAuthority.withArray("/engineering/deliberation/objectives").removeAll();
+        fakeAuthority.withObject("/profile/document").set("engineering", base.get("engineering"));
+        List<String> tools = List.of("personal.order.limit");
+        for (var call : List.of(marketCall("nina", closed, tools), marketCall("omar", base, tools),
+                marketCall("nina", foreignAccount, tools), marketCall("nina", fakeAuthority, tools),
+                marketCall("nina", absentTool, tools), marketCall("nina", base, List.of("role.wait")),
+                marketCall("alice", marketInput("alice", "ACC-FUND"), tools))) {
+            server.enqueue(200, successBody("{}", 8, 2, 10));
+            assertTrue(focused.evaluate(call, 5000).businessReply());
+            assertEquals(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT,
+                    server.lastRequestJson().required("messages").get(0).required("content").asText());
+        }
+        server.enqueue(200, successBody("{}", 8, 2, 10));
+        assertTrue(provider.evaluate(marketCall("nina", base, tools), 5000).businessReply());
+        assertEquals(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT,
+                server.lastRequestJson().required("messages").get(0).required("content").asText());
+        try (var files = Files.list(out)) { assertEquals(0, files.count()); }
+    }
+
+    @Test void failedMandateAuditPreventsSendingAnUnrecordedRequest(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        Path occupied = Files.createFile(out.resolve("file"));
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), occupied);
+        var call = marketCall("investor", marketInput("investor","INV"), List.of("personal.order.limit"));
+        assertEquals("MARKET_PROMPT_AUDIT_UNAVAILABLE", focused.evaluate(call, 5000).failureCode());
+        assertEquals(0, server.requestCount());
+    }
+
+    private static com.fasterxml.jackson.databind.node.ObjectNode marketInput(String who, String account) {
+        var root = JSON.createObjectNode();
+        root.put("person", who);
+        root.withObject("/engineering/researchNotes").put("version", "v2");
+        root.withObject("/engineering").put("toolArgumentGuide", "declared-fields-v1");
+        root.withObject("/engineering/exchangeSessions").put("sessionOpen", true);
+        root.withArray("/profile/accounts").addObject().put("kind", "PERSONAL").put("accountId", account);
+        root.putArray("tools").addObject().put("name", "personal.order.limit");
+        var plan = root.withArray("/engineering/deliberation/objectives").addObject().put("id", "person:" + who).putObject("personalPlan");
+        plan.put("sourceId", "household-plans-v1/" + who);
+        plan.putArray("ownedAccounts").addObject().put("accountId", account);
+        return root;
+    }
+
+    private static DecisionRun.Call marketCall(String who, JsonNode input, List<String> tools) {
+        var call = call(input.toString(), route("key-1", "deepseek-flash", 512));
+        return new DecisionRun.Call(call.runId(), "person-decision:" + who + ":1", call.attemptId(), call.attemptNo(),
+                call.recoveryGeneration(), call.wakeReason(), tools, call.inputText(), call.plan());
+    }
 
     @Test void auditedEvaluationSendsOnceAndPreservesLegacyRequestAndCompletion() throws Exception {
         String content = "{\"tool\":\"role.wait\",\"decision\":{\"basis\":\"verbatim body\"}}";

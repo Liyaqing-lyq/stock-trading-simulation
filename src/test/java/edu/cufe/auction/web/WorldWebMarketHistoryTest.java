@@ -41,6 +41,41 @@ class WorldWebMarketHistoryTest {
     }
 
     @Test
+    void automaticSymbolAndOrderBookFollowActualQuotesAndTrades(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        host = new WorldWebHost(() -> {
+            world = edu.cufe.auction.world.composed.ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(dir.resolve("world.journal"));
+            return new WorldWebHost.Opened(world, world.profile().manifest().runId());
+        });
+        long open = 34_200_000L;
+        assertEquals("AGED", host.marketHistory("", "minute").selectedSymbol());
+        host.call(() -> {
+            world.advanceTo(open);
+            world.scheduleOrder("desk-ask", "desk-ask-task", open + 1, "nina", "HOUSE-NINA", "CUFE-A",
+                    Side.SELL, OrderType.LIMIT, new BigDecimal("9.00"), 5);
+            world.advanceTo(open + 1);
+            return null;
+        });
+        var quote = host.marketHistory("", "minute");
+        assertEquals("CUFE-A", quote.selectedSymbol());
+        assertTrue(quote.bars().isEmpty());
+        assertEquals(List.of(Map.of("side","SELL","price","9.00","quantity","5")), quote.orderBook());
+        host.call(() -> {
+            world.scheduleOrder("desk-buy", "desk-buy-task", open + 2, "investor", "INV", "CUFE-A",
+                    Side.BUY, OrderType.LIMIT, new BigDecimal("9.00"), 2);
+            world.advanceTo(open + 2);
+            return null;
+        });
+        var trade = host.marketHistory("", "minute");
+        assertEquals("CUFE-A", trade.selectedSymbol());
+        assertEquals("2", trade.bars().get(0).volume());
+        assertEquals("2", trade.totalTradeVolume());
+        assertEquals("1", trade.totalTrades());
+        assertEquals("9.00", trade.bars().get(0).close());
+        assertEquals("3", trade.orderBook().get(0).get("quantity"));
+        assertTrue(host.marketHistory("AGED", "minute").bars().isEmpty());
+    }
+
+    @Test
     void actualTradesAndGapRemainExactAfterJournalRecovery() throws Exception {
         start(); login();
         host.call(() -> {
@@ -165,6 +200,52 @@ class WorldWebMarketHistoryTest {
             throws Exception {
         world.scheduleOrder(id, id + "-task", due, owner, account, WorldWebScenario.SYMBOL,
                 side, OrderType.LIMIT, new BigDecimal(price), quantity);
+    }
+
+    @Test
+    void rawCourseExportsRemainAtTheDisplayedRankingPositionAfterAnotherTrade() throws Exception {
+        start();
+        login();
+        host.call(() -> {
+            order("resting", 1000, "investor", "INV", Side.SELL, "10.20", 5);
+            world.advanceTo(1000);
+            return null;
+        });
+        String displayed = JSON.readTree(courseGet("").body()).required("position").asText();
+        host.call(() -> {
+            order("crossing", 2000, "fund-a", "ACC-FUND", Side.BUY, "10.30", 5);
+            world.advanceTo(2000);
+            return null;
+        });
+        var beforeExport = host.adminSnapshot();
+        for (String table : List.of("orders", "trades", "receipts")) {
+            var old = courseGet("/" + table + "?position=" + displayed);
+            var live = courseGet("/" + table);
+            assertEquals(200, old.statusCode(), old.body());
+            assertEquals(200, live.statusCode(), live.body());
+            var fixed = JSON.readTree(old.body());
+            var latest = JSON.readTree(live.body());
+            assertEquals(displayed, fixed.required("position").asText());
+            assertNotEquals(displayed, latest.required("position").asText());
+            assertEquals(fixed.required("rows").size() + 1, latest.required("rows").size(), table);
+            if (table.equals("orders")) {
+                assertEquals("ACTIVE", fixed.required("rows").get(0).get(9).asText());
+                assertEquals("FILLED", latest.required("rows").get(0).get(9).asText());
+            }
+        }
+        for (String query : List.of("?position=0", "?position=99999999", "?position=abc", "?position=1&position=2")) {
+            assertEquals(400, courseGet("/orders" + query).statusCode(), query);
+        }
+        assertEquals(beforeExport, host.adminSnapshot());
+        var person = post("/api/session/person", "{\"personId\":\"alice\"}", base, true);
+        cookie = person.headers().firstValue("set-cookie").orElseThrow().split(";", 2)[0];
+        assertEquals(403, courseGet("/orders?position=" + displayed).statusCode());
+    }
+
+    private HttpResponse<String> courseGet(String suffix) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(base + "/api/admin/course" + suffix))
+                .timeout(Duration.ofSeconds(10)).header("Cookie", cookie).GET().build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private JsonNode query(String period) throws Exception {
