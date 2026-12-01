@@ -7,6 +7,8 @@ Java 程序设计课程项目（中央财经大学）：用多智能体模拟真
 
 在仓根运行 `mvnw.cmd compile exec:java`，打开 [本机世界工作台](http://127.0.0.1:18080/)。课程和研究共用这一网页。股票行情查看成交与价格，进入人物视角查看五档、持仓和委托。手工交易在标记的接管子档内办理。“课程竞赛”按当前确认帧查看五类排名，导出排名、委托、成交和办理回执 CSV。未配置模型凭据时仍可查看账本、进行本地操作。已启用部分及验收边界见[当前差距表](docs/2026-12-01-计划差距与分项验收.md)。
 
+原课程规格的桌面界面和样式保存在 [JavaFX 历史对照目录](reference/legacy-javafx/)。
+
 持续施工与接续见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)。世界基础调试夹具可运行 `mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldFoundationDemo`；同一路径重跑复用原付款回报，不重复发钱。它尚未接入股票、公司、银行或模型。
 
 世界交易、制造、治理及人物阅读实验另有独立入口，均为不调用模型的管理夹具：
@@ -25,7 +27,7 @@ mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleReadingDemo -D
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -Dexec.args="logs/my-role-trading prepare"
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -Dexec.args="logs/my-role-trading full"
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -Dexec.args="logs/my-role-trading full"
-# 原命令再跑一次不重复收付款。世界存档放logs，课程验收会清理data目录。
+# 重跑原命令会复用已确认的收付款。世界存档放在 logs，课程验收的对照 CSV 写入 logs/verify 下单独的测试目录。
 ```
 
 制造夹具连接同一世界交易和现金日志，治理夹具加入五席预算表决、经营承诺和固定期间复盘。schema6人物阅读夹具保存任职、固定版本、实际阅读和本人经历。schema7四岗交易夹具通过绑定人物会话依次提交研究、经理目标、风控审核、经理确认及真实子单，prepare保留部分成交后的活动单，full恢复到绝对目标60股，第三次启动逐条重发原计划并保持成交与位置不变。以上独立夹具采用model=none，其历史范围不代表最新十公司 Web 的能力；当前可用项和剩余任务见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)，实际证据见[运行记录](docs/05-运行与验证记录.md)。
@@ -118,13 +120,13 @@ docs/       需求拆解、架构设计（类图/时序图）、接口定义、�
 
 ## Web 实验工作台
 
-十公司内部调试版在本机启动（JDK 21）：
+标准十公司网页使用 JDK 21，在本机运行。
 
 ```powershell
-.\mvnw.cmd compile exec:java "-Dexec.mainClass=edu.cufe.auction.app.WorldWebApp" "-Dexec.args=logs/web-baseline C:/Users/JXGU/api-key/deepseek/java-stock-trade.txt 18088 world-baseline"
+.\mvnw.cmd compile exec:java
 ```
 
-打开启动窗口显示的本机网址，输入一次性管理员引导凭据。上例读取用户指定的外部五Key文件，不把 API Key 粘贴到登录框。引导凭据每次登录后轮换，返回管理员时使用控制台新值。重启使用同一工作目录恢复原世界；端口占用时明确报错，不会停止其他运行。省略参数仍保留旧 `live` 模式和 `logs/web-workbench`，不会把旧档改成十公司。
+打开启动窗口显示的本机网址即可进入管理员工作台。默认目录为 `logs/web-workbench`，端口为 18080。启动前可通过环境变量 `STOCK_STUDY_KEY_FILE` 指定自己的五槽模型配置文件。需要恢复历史档时，可用 `-Dexec.args="工作目录 凭据文件或- 端口 模式"` 指定原目录和原模式。
 
 新开局包含三制造、工程、银行、研发、资源、水电、数字服务和陈酿，共十家发行人。上帝可核对真实账目、治理、历史和分支，人物只能使用真实任职下的工具。经理和经营预算须经治理建立，不在开局预置。详细步骤与有限需求、实验参数和未开放能力见[十公司开局与调试边界](docs/design/十公司开局与调试边界.md)。
 
@@ -139,7 +141,7 @@ AI 决策间隔、LLM 端点与限流、输出目录。要点：
   首笔成交永远无法产生，见 `docs/01` 第 5.1 节）。
 - 每个标的可配置 `<SYMBOL>.limit.percent` 和 `<SYMBOL>.tick.size`；默认分别为 `10` 和 `0.01`。
 - `llm.api.key=${LLM_API_KEY}` 从环境变量注入，密钥不进仓库。
-- 需要 JDK 11 环境时：把 `pom.xml` 的 `javafx.version` 降到 `17.0.10`，并把 `maven.compiler.release` 改为 `11`。
+- 当前工程需要 JDK 17 或更高版本，推荐使用本项目验证过的 JDK 21。
 
 类型化资本流已接入新档案的同一现金账，管理端可用 `scheduleCapitalFlow`、`capitalFlows`、`performance` 查询真实出入资与逐帧投资表现。追加资金不计盈利，分红付款不重复计收益，减值回撤保留。42专项、858标准及独立复算见 `docs/05` 第27节。最终交付已确定为Web，上帝五key配置与内部工作台已接入，完整自主工作台继续按Plan施工。
 
