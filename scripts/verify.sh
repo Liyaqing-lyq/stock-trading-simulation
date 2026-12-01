@@ -23,10 +23,10 @@ gbk() { iconv -f GBK -t UTF-8 "$1" 2>/dev/null; }
 # 转义写法 //c 只在「转换已开启」时有效，在转换被关闭的环境里会退化回同样的交互启动。
 # 因此这里真跑一次探针，挑出本环境下确实可用的那一种。
 CMD_C=/c
-if ! cmd.exe /c 'echo __probe__' 2>/dev/null | tr -d '\r' | grep -q '__probe__'; then
+if ! cmd.exe /c 'echo __probe__' </dev/null 2>/dev/null | tr -d '\r' | grep -q '__probe__'; then
   CMD_C=//c
 fi
-if ! cmd.exe "$CMD_C" 'echo __probe__' 2>/dev/null | tr -d '\r' | grep -q '__probe__'; then
+if ! cmd.exe "$CMD_C" 'echo __probe__' </dev/null 2>/dev/null | tr -d '\r' | grep -q '__probe__'; then
   echo "无法通过 cmd.exe 执行命令（/c 与 //c 均失效），请检查 MSYS 路径转换设置。" >&2
   exit 2
 fi
