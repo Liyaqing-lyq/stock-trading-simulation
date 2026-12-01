@@ -16,12 +16,16 @@ window.WorldMarketChart = (() => {
     $("stock-book-empty").textContent = "";
     $("stock-chart-cut").textContent = "";
     $("stock-bar-values").textContent = "";
+    const quotes = $("stock-style").value === "quotes";
+    $("stock-chart-title").textContent = quotes ? "盘口报价走势" : "成交走势";
+    $("stock-period-label").hidden = quotes;
+    $("stock-quote-legend").hidden = !quotes;
     $("world-quote").hidden = false;
-    $("stock-chart-caption").textContent = "正在读取成交记录…";
+    $("stock-chart-caption").textContent = quotes ? "正在读取盘口报价…" : "正在读取成交记录…";
     $("stock-history-controls").hidden = true;
     $("stock-book").hidden = false;
     $("stock-mode").value = "live";
-    $("stock-period").disabled = false;
+    $("stock-period").disabled = quotes;
   }
 
   function book(view) {
@@ -45,16 +49,30 @@ window.WorldMarketChart = (() => {
   function render() {
     if (!cut) return;
     const history = $("stock-mode").value === "history";
-    $("stock-history-controls").hidden = !history || cut.bars.length === 0;
+    const style = $("stock-style").value;
+    const quotes = style === "quotes";
+    $("stock-chart-title").textContent = quotes ? "盘口报价走势" : "成交走势";
+    $("stock-period-label").hidden = quotes;
+    $("stock-quote-legend").hidden = !quotes;
+    $("stock-history-controls").hidden = quotes || !history || cut.bars.length === 0;
     $("stock-book").hidden = history;
     $("world-quote").hidden = history;
-    $("stock-period").disabled = history;
+    $("stock-period").disabled = quotes || history;
+    $("stock-chart-cut").textContent = (history ? "历史截面 " : "实时截面 ") + cut.position;
+    if (!history) book(cut);
+    if (quotes) {
+      const last = cut.quoteChanges?.at(-1);
+      $("stock-bar-values").textContent = cut.quoteChanges && cut.quoteHistoryComplete !== false ? marketAxisTime(cut.timeMillis, "minute") + " 截至第 " + cut.position
+        + " 帧　买一 " + (last?.bid == null ? "无报价" : last.bid + " 元")
+        + "　卖一 " + (last?.ask == null ? "无报价" : last.ask + " 元") : "";
+      api.drawQuotes(cut, $("stock-ohlcv"), $("stock-chart-caption"));
+      return;
+    }
     const slider = $("stock-history-end");
     slider.max = String(Math.max(1, cut.bars.length));
     if (!history) slider.value = slider.max;
     const end = history ? Math.min(cut.bars.length, Number(slider.value)) : cut.bars.length;
     const visible = cut.bars.slice(Math.max(0, end - 80), end);
-    $("stock-chart-cut").textContent = (history ? "历史截面 " : "实时截面 ") + cut.position;
     if (visible.length) {
       const last = visible[visible.length - 1];
       const clock = marketAxisTime(last.startMillis, cut.period);
@@ -62,7 +80,7 @@ window.WorldMarketChart = (() => {
       $("stock-bar-values").textContent = clock + "　开 " + last.open + "　高 " + last.high + "　低 " + last.low
         + "　收 " + last.close + "　成交 " + (last.volume ?? "未知") + " 股" + (last.complete ? "" : "　当前时段");
 
-      api.draw({...cut, bars: visible}, $("stock-ohlcv"), $("stock-chart-caption"), $("stock-style").value);
+      api.draw({...cut, bars: visible}, $("stock-ohlcv"), $("stock-chart-caption"), style);
     } else {
       $("stock-bar-values").textContent = "";
       $("stock-ohlcv").replaceChildren();
@@ -70,7 +88,6 @@ window.WorldMarketChart = (() => {
       $("stock-chart-caption").textContent = (cut.selectedSymbol || "所选证券") +
         (cut.available ? " 尚无实际成交，成交量为 0 股。" : " 尚未启用撮合。");
     }
-    if (!history) book(cut);
   }
 
   async function refresh() {
@@ -104,7 +121,7 @@ window.WorldMarketChart = (() => {
   }
 
   const api = {
-    load: null, draw: null, onDefault: null, onQuote: null,
+    load: null, draw: null, drawQuotes: null, onDefault: null, onQuote: null,
     snapshot() { return cut; },
     configure(nextRun, nextSymbol) {
       if (run === nextRun && symbol === nextSymbol) return;

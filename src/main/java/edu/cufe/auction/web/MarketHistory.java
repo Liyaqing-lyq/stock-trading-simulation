@@ -2,8 +2,10 @@ package edu.cufe.auction.web;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,6 +75,82 @@ public final class MarketHistory {
                     "side",side.name(),"price",e.getKey().toPlainString(),"quantity",e.getValue().toString())));
         }
         return book;
+    }
+
+    /**
+     * 确认帧最终有效的最优报价。空侧为 null。
+     * @param position 确认帧号
+     * @param timeMillis 执行世界毫秒
+     * @param bid 最高买价（元），或 null
+     * @param ask 最低卖价（元），或 null
+     */
+    public record QuoteChange(String position, String timeMillis, String bid, String ask) {}
+
+    record QuoteHistory(List<QuoteChange> changes, boolean complete, boolean truncated) {}
+    private record LevelChange(WorldExchange.OrderReport report, WorldExchange.Order order, int difference) {}
+
+    /** 从本证券实际入簿和退出的回执还原报价；部分成交或同价换单只在最优价变动时可见。 */
+    static QuoteHistory quoteHistory(WorldExchange.State exchange, String symbol) {
+        if (exchange == null || symbol == null) return new QuoteHistory(List.of(), true, false);
+        // 成交链按成交号排序。被动方最终全部成交时，最后一笔成交所在的帧为离簿时刻。
+        var lastFill = new HashMap<Long, Long>();
+        for (var trade : exchange.trades()) {
+            if (symbol.equals(trade.symbol())) {
+                lastFill.put(trade.buyOrderId(), trade.tradeId());
+                lastFill.put(trade.sellOrderId(), trade.tradeId());
+            }
+        }
+        var fills = new HashMap<Long, WorldExchange.OrderReport>();
+        var cancels = new HashMap<Long, WorldExchange.OrderReport>();
+        for (var report : exchange.reports().values()) {
+            if (!report.accepted()) continue;
+            for (long tradeId : report.tradeIds()) fills.put(tradeId, report);
+            for (long orderId : report.cancelledOrderIds()) cancels.put(orderId, report);
+        }
+        var levels = new ArrayList<LevelChange>();
+        for (var order : exchange.orders()) {
+            if (!symbol.equals(order.symbol()) || order.limitPrice() == null) continue;
+            var start = exchange.reports().get(order.taskId());
+            if (start == null || !Objects.equals(start.orderId(), order.orderId())) {
+                return new QuoteHistory(List.of(), false, false);
+            }
+            if (!WorldExchange.REASON_ACCEPTED.equals(start.reason())
+                    && !WorldExchange.REASON_PARTIALLY_FILLED.equals(start.reason())) continue;
+            levels.add(new LevelChange(start, order, 1));
+            if (order.live()) continue;
+            var end = order.status() == WorldExchange.OrderStatus.FILLED
+                    ? fills.get(lastFill.get(order.orderId())) : cancels.get(order.orderId());
+            // 旧任期结束、银行处置、除息超带等专用事件可能只记在原卷，并未记入订单回执。
+            if (end == null) return new QuoteHistory(List.of(), false, false);
+            levels.add(new LevelChange(end, order, -1));
+        }
+        levels.sort(Comparator.comparingLong(c -> c.report().position()));
+        var bids = new TreeMap<BigDecimal, Integer>(Comparator.reverseOrder());
+        var asks = new TreeMap<BigDecimal, Integer>();
+        var result = new ArrayDeque<QuoteChange>();
+        boolean truncated = false;
+        String previousBid = null, previousAsk = null;
+        for (int i = 0; i < levels.size();) {
+            var frame = levels.get(i).report();
+            do {
+                var level = levels.get(i++);
+                var book = level.order().side() == Side.BUY ? bids : asks;
+                BigDecimal price = level.order().limitPrice();
+                if (book.merge(price, level.difference(), Integer::sum) == 0) book.remove(price);
+            } while (i < levels.size() && levels.get(i).report().position() == frame.position());
+            String bid = bids.isEmpty() ? null : bids.firstKey().toPlainString();
+            String ask = asks.isEmpty() ? null : asks.firstKey().toPlainString();
+            if (!Objects.equals(previousBid, bid) || !Objects.equals(previousAsk, ask)) {
+                if (result.size() == MAX_BARS) {
+                    result.removeFirst();
+                    truncated = true;
+                }
+                result.addLast(new QuoteChange(Long.toString(frame.position()), Long.toString(frame.timeMillis()), bid, ask));
+                previousBid = bid;
+                previousAsk = ask;
+            }
+        }
+        return new QuoteHistory(List.copyOf(result), true, truncated);
     }
 
     /** 单次响应最多保留的 bar 数。 */

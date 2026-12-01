@@ -68,6 +68,40 @@ assert.ok(nodes.get('candle-chart').children.some(node =>
   node.attrs.class === 'chart-volume' && Number(node.attrs.height) === 70));
 console.log('MARKET_CHART_PASS precision, direction, seven flat prices, finite coordinates, volume and partial bars');
 
+function quoteDrawing(changes, end = '34010000', complete = true, truncated = false) {
+  const svg = element('svg'), caption = element();
+  Object.assign(context, {quoteView:{selectedSymbol:'A',timeMillis:end,quoteChanges:changes,quoteHistoryComplete:complete,quoteHistoryTruncated:truncated},quoteSvg:svg,quoteCaption:caption});
+  vm.runInContext('renderQuoteChart(quoteView,quoteSvg,quoteCaption)',context);
+  return {svg,caption};
+}
+const change = (position, timeMillis, bid, ask) => ({position:String(position),timeMillis:String(timeMillis),bid,ask});
+const changes = [change(1,34000000,'9.01',null), change(2,34002000,'9.01','9.05'),
+  change(3,34003000,'9.02','9.05'), change(4,34005000,null,'9.05'),
+  change(5,34007000,'9.03','9.05'), change(6,34008000,'9.03',null)];
+const {svg:quoteSvg,caption:quoteCaption} = quoteDrawing(changes);
+const quotePath = side => quoteSvg.children.find(n=>n.tag==='path' && n.attrs.class==='chart-quote-'+side).attrs.d;
+assert.equal((quotePath('bid').match(/M/g)||[]).length,2,'the bid restarts after a true empty interval');
+assert.equal((quotePath('bid').match(/V/g)||[]).length,1,'a new best bid makes a step');
+assert.ok(quotePath('bid').endsWith('H910'),'the outstanding bid continues to the observed time');
+assert.ok(quotePath('ask').endsWith('H744'),'the ask ends at its actual removal');
+assert.equal(quoteSvg.children.filter(n=>n.tag==='circle').length,4,'only true price starts/changes get markers');
+assert.ok(quoteSvg.children.filter(n=>n.tag==='circle').some(n=>n.children[0].textContent.includes('第 3 帧')));
+assert.ok(!quoteSvg.children.some(n=>String(n.attrs.class).includes('volume') || n.tag==='rect'));
+assert.ok(quoteCaption.textContent.includes('6 次盘口变化'));
+assert.equal('hidden' in quoteDrawing([]).svg.attrs,true,'no quotes produce no series');
+assert.ok(quoteDrawing(undefined).caption.textContent.includes('未提供盘口报价历史'));
+const partial = quoteDrawing(changes,'34010000',false);
+assert.equal('hidden' in partial.svg.attrs,true);
+assert.ok(partial.caption.textContent.includes('历史撤单时点记录不足'));
+assert.ok(quoteDrawing(changes,'34010000',true,true).caption.textContent.includes('仅显示最近 500 段'));
+const single = quoteDrawing([change(1,34000000,null,'92233720368547758.08')],'34000000').svg;
+assert.equal(single.children.filter(n=>n.tag==='path').length,1);
+assert.equal(single.children.find(n=>n.tag==='circle').attrs.cx,'490');
+assert.ok(single.children.some(n=>n.textContent==='92233720368547758.08'));
+const sameTime = quoteDrawing([change(1,34000000,'9.00',null),change(2,34000000,'9.01',null)],'34000000').svg;
+assert.equal(sameTime.children.filter(n=>n.tag==='circle').length,2,'different frames at the same millisecond keep their individual prices');
+console.log('MARKET_QUOTE_PASS two-sided steps, empty gaps, single-side and same-time states, exact axes, no trade marks');
+
 async function verifyWorkbenchChart() {
   const win = {};
   const timers = new Map();
@@ -80,10 +114,14 @@ async function verifyWorkbenchChart() {
   const calls = [];
   api.load = (symbol, period) => new Promise(resolve => calls.push({symbol, period, resolve}));
   api.draw = (payload, svg) => { svg.removeAttribute('hidden'); svg.drawn = payload.bars.length; };
+  api.drawQuotes = (payload, svg, caption) => {
+    Object.assign(context, {quoteView:payload,quoteSvg:svg,quoteCaption:caption});
+    vm.runInContext('renderQuoteChart(quoteView,quoteSvg,quoteCaption)',context);
+  };
   const period = document.getElementById('stock-period'), mode = document.getElementById('stock-mode');
   period.value = 'minute';
   const cut = (id, position, bars, levels = []) => ({runId: 'test', selectedSymbol: id, position, period: 'minute',
-    available:true, bars, orderBook:levels, totalBars:String(bars.length)});
+    available:true, bars, orderBook:levels, quoteChanges:changes, timeMillis:'34010000', totalBars:String(bars.length)});
   const a = {startMillis:'34200000',endMillis:'34260000',open:'9.00',high:'10.00',low:'9.00',close:'9.75',volume:'5',complete:true};
   api.configure('test','');
   api.setActive(true);
@@ -96,6 +134,15 @@ async function verifyWorkbenchChart() {
   assert.equal(document.getElementById('stock-book-rows').children.length,1);
   assert.ok(document.getElementById('stock-chart-caption').textContent.includes('尚无实际成交'));
   assert.equal('hidden' in document.getElementById('stock-ohlcv').attrs,true);
+  const style = document.getElementById('stock-style');
+  style.value='quotes'; style.handlers.change();
+  assert.equal('hidden' in document.getElementById('stock-ohlcv').attrs,false,'quotes plot without any executions');
+  assert.ok(document.getElementById('stock-bar-values').textContent.includes('买一 9.03 元'));
+  assert.ok(document.getElementById('stock-bar-values').textContent.includes('卖一 无报价'));
+  assert.equal(document.getElementById('stock-period-label').hidden,true);
+  style.value='candles'; style.handlers.change();
+  assert.equal('hidden' in document.getElementById('stock-ohlcv').attrs,true);
+  assert.equal(document.getElementById('stock-quote-legend').hidden,true);
   const tick = [...timers.values()][0];
   tick();
   calls[2].resolve(cut('B','3',[a,{...a,startMillis:'34260000'}]));
@@ -106,6 +153,13 @@ async function verifyWorkbenchChart() {
   assert.equal(document.getElementById('stock-ohlcv').drawn,1);
   assert.equal(document.getElementById('stock-book').hidden,true);
   assert.equal(timers.size,0);
+  style.value='quotes'; style.handlers.change();
+  assert.equal(document.getElementById('stock-history-controls').hidden,true);
+  assert.equal(document.getElementById('stock-book').hidden,true);
+  assert.equal(timers.size,0,'historical best quotes freeze the same confirmed cut');
+  style.value='line'; style.handlers.change();
+  assert.equal(document.getElementById('stock-history-controls').hidden,false);
+  assert.equal(document.getElementById('stock-ohlcv').drawn,1);
   mode.value='live'; mode.handlers.change();
   api.clear();
   calls.at(-1).resolve(cut('B','4',[a]));

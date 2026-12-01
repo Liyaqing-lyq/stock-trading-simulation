@@ -1581,6 +1581,79 @@ function marketAxisTime(millis, period) {
   return "第" + day + "日" + (period === "minute" ? " " + clock : "");
 }
 
+function renderQuoteChart(view, svg, caption) {
+  svg.replaceChildren();
+  svg.setAttribute("hidden", "");
+  const changes = view.quoteChanges;
+  if (view.quoteHistoryComplete === false) {
+    caption.textContent = "此标的的历史撤单时点记录不足，无法完整绘制盘口走势。当前五档仍可查看。";
+    return;
+  }
+  if (!changes) {
+    caption.textContent = "本次截面未提供盘口报价历史。";
+    return;
+  }
+  let low = null, high = null;
+  for (const change of changes) {
+    for (const raw of [change.bid, change.ask]) {
+      if (raw == null) continue;
+      const price = priceToHundredths(raw);
+      if (price === null) { caption.textContent = "本次截面含无法识别的报价。"; return; }
+      if (low === null || price < low) low = price;
+      if (high === null || price > high) high = price;
+    }
+  }
+  if (low === null) {
+    caption.textContent = (view.selectedSymbol || "证券") + " · 截至本帧尚无有效买一或卖一报价。";
+    return;
+  }
+  const padding = (high - low) / 8n || 1n;
+  low = low > padding ? low - padding : 0n;
+  high += padding;
+  const y = price => 340 - Number((price - low) * 300n / (high - low));
+  const start = BigInt(changes[0].timeMillis), end = BigInt(view.timeMillis), span = end - start;
+  const x = time => span === 0n ? 490 : 80 + Number((time - start) * 830n / span);
+  const ticks = new Set([low, low + (high - low) / 3n, low + (high - low) * 2n / 3n, high]);
+  for (const price of ticks) {
+    const py = y(price);
+    svg.appendChild(svgNode("line", {x1:76, y1:py, x2:920, y2:py, class:"chart-grid"}));
+    svg.appendChild(svgNode("text", {x:68, y:py+4, "text-anchor":"end", class:"chart-label"}, hundredthsToText(price)));
+  }
+  for (const side of ["bid", "ask"]) {
+    const kind = "chart-quote-" + side;
+    const label = side === "bid" ? "买一" : "卖一";
+    const path = [], markers = [];
+    let previous = null;
+    for (const change of changes) {
+      const price = priceToHundredths(change[side]), px = x(BigInt(change.timeMillis));
+      if (price === previous) continue;
+      if (previous !== null) path.push("H" + px);
+      if (price !== null) {
+        const py = y(price);
+        path.push(previous === null ? "M" + px + " " + py : "V" + py);
+        const marker = svgNode("circle", {cx:px, cy:py, r:3.5, class:kind});
+        marker.appendChild(svgNode("title", {}, "第 " + change.position + " 帧 · " + change.timeMillis + " 毫秒 · " + label + " " + change[side] + " 元"));
+        markers.push(marker);
+      }
+      previous = price;
+    }
+    if (previous !== null) path.push("H" + x(end));
+    if (path.length) svg.appendChild(svgNode("path", {d:path.join(" "), class:kind}));
+    for (const marker of markers) svg.appendChild(marker);
+  }
+  const times = span === 0n ? [start] : [start, start + span / 2n, end];
+  for (const time of new Set(times)) {
+    const seconds = String(time / 1000n % 60n).padStart(2, "0");
+    const clock = marketAxisTime(time, "minute") + ":" + seconds;
+    const anchor = span === 0n || (time !== start && time !== end) ? "middle" : time === start ? "start" : "end";
+    svg.appendChild(svgNode("text", {x:x(time), y:380, "text-anchor":anchor, class:"chart-label"}, clock));
+  }
+  svg.setAttribute("aria-label", (view.selectedSymbol || "证券") + " 买一/卖一报价 · 元");
+  svg.removeAttribute("hidden");
+  const coverage = view.quoteHistoryTruncated ? "仅显示最近 500 段盘口变化" : changes.length + " 次盘口变化";
+  caption.textContent = (view.selectedSymbol || "证券") + " · " + coverage + " · 横轴为世界时间，空档表示该侧无报价。";
+}
+
 function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-caption"), style = "candles") {
   const bars = view.bars || [];
   svg.replaceChildren();
@@ -4466,6 +4539,7 @@ if (globalThis.WorldHome) {
       return result.payload;
     };
     globalThis.WorldMarketChart.draw = renderCandleChart;
+    globalThis.WorldMarketChart.drawQuotes = renderQuoteChart;
     globalThis.WorldMarketChart.onDefault = symbol => globalThis.WorldHome.selectDefaultMarket(symbol);
     globalThis.WorldMarketChart.onQuote = cut => globalThis.WorldHome.renderMarketQuote(cut);
   }

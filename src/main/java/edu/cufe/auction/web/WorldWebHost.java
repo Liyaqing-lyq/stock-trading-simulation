@@ -1901,6 +1901,9 @@ public final class WorldWebHost implements AutoCloseable {
      * @param orderBook     所选证券在同一确认时点的有效五档买卖盘
      * @param totalTrades   所选证券截至该帧的实际成交笔数
      * @param totalTradeVolume 所选证券截至该帧的实际成交股数
+     * @param quoteChanges 本证券最近至多 500 次最优报价变化，均为确认帧的最终结果
+     * @param quoteHistoryComplete 本证券入簿和退出均有可核对的订单回执
+     * @param quoteHistoryTruncated 实际报价变化超出本次返回数量上限
      */
     public record MarketHistoryView(String runId, String position, String timeMillis,
                                     String lastPhase, boolean available, boolean marketClosed,
@@ -1911,13 +1914,28 @@ public final class WorldWebHost implements AutoCloseable {
                                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
                                     String selectedSessionStatus,
                                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                                    edu.cufe.auction.world.IssuerResolution.Status issuerResolution) {
+                                    edu.cufe.auction.world.IssuerResolution.Status issuerResolution,
+                                    List<MarketHistory.QuoteChange> quoteChanges,
+                                    boolean quoteHistoryComplete, boolean quoteHistoryTruncated) {
+        /** 保留已有调用方的构造形状；未提供历史盘口时仅显示真实当前盘口。 */
+        public MarketHistoryView(String runId, String position, String timeMillis, String lastPhase,
+                                 boolean available, boolean marketClosed, List<String> symbols, String selectedSymbol,
+                                 String period, String basis, List<MarketBarView> bars, List<MarketGapView> gaps,
+                                 boolean truncated, String totalBars, List<Map<String,String>> orderBook, String totalTrades,
+                                 String totalTradeVolume, String selectedSessionStatus,
+                                 edu.cufe.auction.world.IssuerResolution.Status issuerResolution) {
+            this(runId, position, timeMillis, lastPhase, available, marketClosed, symbols, selectedSymbol,
+                    period, basis, bars, gaps, truncated, totalBars, orderBook, totalTrades, totalTradeVolume,
+                    selectedSessionStatus, issuerResolution, List.of(), false, false);
+        }
+
         /** 冻结集合，避免调用方修改响应。 */
         public MarketHistoryView {
             symbols = List.copyOf(symbols);
             bars = List.copyOf(bars);
             gaps = List.copyOf(gaps);
             orderBook = List.copyOf(orderBook);
+            quoteChanges = List.copyOf(quoteChanges);
         }
     }
 
@@ -2010,12 +2028,14 @@ public final class WorldWebHost implements AutoCloseable {
                     tradedShares = tradedShares.add(java.math.BigInteger.valueOf(trade.quantity()));
                 }
             }
+            var quotes = MarketHistory.quoteHistory(snapshot.exchange().orElse(null), selected);
             return new MarketHistoryView(runId, Long.toString(snapshot.position()),
                     Long.toString(snapshot.timeMillis()), snapshot.lastPhase(), available,
                     marketClosed, List.copyOf(symbols), selected, period.id(),
                     "UNADJUSTED_EXPERIMENT", bars, gaps, result.truncated(),
                     Long.toString(result.totalBars()), MarketHistory.publicDepth(snapshot, selected),
-                    Long.toString(tradeCount), tradedShares.toString(), sessionStatus, resolution);
+                    Long.toString(tradeCount), tradedShares.toString(), sessionStatus, resolution,
+                    quotes.changes(), quotes.complete(), quotes.truncated());
         });
     }
 

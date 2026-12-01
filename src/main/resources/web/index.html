@@ -30,13 +30,14 @@
 <section class="card"><div class="world-toolbar"><label for="world-market-select">查看股票</label><select id="world-market-select"></select></div><div class="world-company-heading"><h2 id="world-market-name"></h2><p id="world-market-business"></p></div><div id="world-quote" class="world-metrics"></div><section class="stock-chart" aria-labelledby="stock-chart-title">
 <div class="section-head"><h3 id="stock-chart-title">成交走势</h3><span id="stock-chart-cut" class="count"></span></div>
 <div class="stock-controls">
-<label>周期 <select id="stock-period"><option value="minute">1 分钟</option><option value="day">日线</option><option value="week">周线</option></select></label>
-<label>图形 <select id="stock-style"><option value="candles">K 线</option><option value="line">收盘走势</option></select></label>
+<label id="stock-period-label">周期 <select id="stock-period"><option value="minute">1 分钟</option><option value="day">日线</option><option value="week">周线</option></select></label>
+<label>图形 <select id="stock-style"><option value="candles">K 线</option><option value="line">收盘走势</option><option value="quotes">买一 / 卖一走势</option></select></label>
 <label>查看 <select id="stock-mode"><option value="live">实时</option><option value="history">历史回看</option></select></label>
 <button id="world-market-candles" type="button" class="world-link">精确成交明细</button>
 </div>
 <div id="stock-history-controls" hidden><label for="stock-history-end">回看至</label> <input id="stock-history-end" type="range" min="1" max="1" value="1"><output id="stock-history-date" for="stock-history-end"></output></div>
 <p id="stock-bar-values" class="stock-bar-values"></p>
+<div id="stock-quote-legend" hidden><span class="stock-bid-key">买一</span><span class="stock-ask-key">卖一</span><span>报价 · 元</span></div>
 <div class="stock-chart-layout"><div class="stock-plot"><svg id="stock-ohlcv" viewBox="0 0 960 430" role="img" aria-label="真实成交价格和成交量" hidden></svg><p id="stock-chart-caption" class="hint" role="status">正在读取成交记录…</p></div>
 <div id="stock-book" class="stock-book"><h4>五档盘口</h4><p class="hint">当前未成交限价委托</p><table><thead><tr><th>档位</th><th>价格（元）</th><th>余量（股）</th></tr></thead><tbody id="stock-book-rows"></tbody></table><p class="hint" id="stock-book-empty"></p></div></div>
 </section><details class="stock-daily-detail"><summary>逐日成交记录</summary><div id="world-price-chart" class="world-chart"></div><p id="world-price-note" class="world-note"></p></details></section>

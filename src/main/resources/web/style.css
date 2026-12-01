@@ -145,6 +145,13 @@ td.preview{white-space:normal;min-width:240px;max-width:380px;color:#5c6a80}
 .stock-chart .chart-down { stroke: #267050; fill: #267050; }
 .stock-chart .chart-price-line { stroke: #315b91; stroke-width: 2; fill: none; }
 .stock-chart .chart-price-point { fill: #315b91; }
+#stock-quote-legend { display: flex; align-items: center; gap: 18px; font-size: 13px; color: #425269; }
+.stock-bid-key::before, .stock-ask-key::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid #27689a; }
+.stock-ask-key::before { border-top: 3px dashed #a95818; }
+.stock-chart path.chart-quote-bid, .stock-chart path.chart-quote-ask { fill: none; stroke-width: 2.5; }
+.stock-chart .chart-quote-bid { stroke: #27689a; fill: #27689a; }
+.stock-chart .chart-quote-ask { stroke: #a95818; fill: #a95818; }
+.stock-chart path.chart-quote-ask { stroke-dasharray: 7 4; }
 .stock-book { border-left: 1px solid var(--line); padding-left: 16px; }
 .stock-book h4, .stock-book p { margin: 5px 0; }
 .stock-book table { width: 100%; min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
