@@ -925,5 +925,271 @@
       "rankingRows": 7
     },
     "archiveSha256": "e142c821914ada3c2883e83ed0085a8cec157eecb63a45b3e61eb3b4b10a4421"
+  },
+  "combinedBeforeQuoteViewUpgrade": {
+    "fromPositionExclusive": 330,
+    "toPosition": 1688,
+    "timeMillis": 37440000,
+    "prefixSha256": "6701f4732cb72fe92f30bd844e1c701ee16e63d23e0f001005eb9e9f6566127d",
+    "nativeStopStatus": {
+      "available": true,
+      "running": false,
+      "reason": "STOPPED",
+      "position": "1688",
+      "timeMillis": "37440000",
+      "targetMillis": "54000000",
+      "cycles": 228,
+      "calls": 297,
+      "failures": 5,
+      "companies": 10,
+      "persons": 61
+    },
+    "physicalActionPhase": "IDLE",
+    "intervalTradesFromSettlement": {
+      "fills": 0,
+      "shares": 0,
+      "turnover": 0
+    },
+    "distinctPeopleDispatchedSinceOpening": 60,
+    "openingCash": "447500.00",
+    "endingCash": "447500.00",
+    "cashChangeFromOpening": "0.00",
+    "tradesBySymbolSinceOpening": {
+      "AGED": 2,
+      "HY1": 1,
+      "RESOURCE": 1,
+      "PH1": 1
+    },
+    "sharesBySymbolSinceOpening": {
+      "AGED": 25,
+      "HY1": 8,
+      "RESOURCE": 8,
+      "PH1": 5
+    },
+    "turnoverBySymbolSinceOpening": {
+      "AGED": "225.00",
+      "HY1": "72.00",
+      "RESOURCE": "72.00",
+      "PH1": "45.00"
+    },
+    "fundStageCountsForInterval": {
+      "RESEARCH": {},
+      "TARGET": {},
+      "REVIEW": {},
+      "CONFIRM": {},
+      "CHILD": {},
+      "CHILD_CANCEL": {},
+      "HALT": {},
+      "CANCEL": {}
+    },
+    "closingNonemptyBooks": {
+      "AGED": {
+        "bestBid": "9.00",
+        "bestBidQuantity": 43,
+        "bestAsk": null,
+        "bestAskQuantity": 0,
+        "totalBuyQuantity": 43,
+        "totalSellQuantity": 0
+      },
+      "CUFE-A": {
+        "bestBid": null,
+        "bestBidQuantity": 0,
+        "bestAsk": "10.00",
+        "bestAskQuantity": 20,
+        "totalBuyQuantity": 0,
+        "totalSellQuantity": 120
+      },
+      "PH1": {
+        "bestBid": "9.00",
+        "bestBidQuantity": 3,
+        "bestAsk": null,
+        "bestAskQuantity": 0,
+        "totalBuyQuantity": 3,
+        "totalSellQuantity": 0
+      }
+    },
+    "evidence": [
+      "audit_ten_company_run.py",
+      "audit_ten_company_market.py --after 330"
+    ],
+    "fundParticipation": {
+      "account": {
+        "owner": "fund-a",
+        "ownerKind": "PRODUCT",
+        "openingCash": "10000.00",
+        "ledgerCash": "10000.00",
+        "openBuyCash": "0.00",
+        "netOfOpenBids": "10000.00",
+        "shares": {
+          "AGED": 100,
+          "BNK1": 20,
+          "CUFE-A": 60,
+          "DIGITAL": 100,
+          "HY1": 100,
+          "MS1": 20,
+          "MT1": 30,
+          "MV1": 15,
+          "PH1": 20,
+          "RESOURCE": 100
+        },
+        "sellableFloatNetOfOrders": {
+          "AGED": 100,
+          "BNK1": 20,
+          "CUFE-A": 60,
+          "DIGITAL": 100,
+          "HY1": 100,
+          "MS1": 20,
+          "MT1": 30,
+          "MV1": 15,
+          "PH1": 20,
+          "RESOURCE": 100
+        },
+        "openSellShares": {}
+      },
+      "offices": {
+        "RESEARCHER": "alice",
+        "PORTFOLIO_MANAGER": "bob",
+        "RISK_OFFICER": "carol",
+        "EXECUTION_TRADER": "dave"
+      },
+      "decisionReceipts": {
+        "alice": [
+          {
+            "cutoffPosition": 469,
+            "dispatchPosition": 471,
+            "attemptId": "ATT-108",
+            "actualTool": "role.reading.start",
+            "inputDigest": "596aa9223efaf94f106971396b0ea8979954f091c8153d037a326ec9b52c4011",
+            "replyDigest": "909f46485561d06971b0ef42d7b6947f8c7ae659071d27f94dbafc5afacef476"
+          },
+          {
+            "cutoffPosition": 820,
+            "dispatchPosition": 822,
+            "attemptId": "ATT-174",
+            "actualTool": "role.reading.start",
+            "inputDigest": "1f8fa31480bbe844a4e05dc80813010a7a23dcd081e8bf53a081b858e034041e",
+            "replyDigest": "fcf0c3e3213a504cad3eadaacbaf9cb20de15f8b2292772284d4eb235492ac74"
+          },
+          {
+            "cutoffPosition": 1377,
+            "dispatchPosition": 1379,
+            "attemptId": "ATT-292",
+            "actualTool": "role.reading.start",
+            "inputDigest": "14c95fff9ebe8b665b325ced6015a7928a4f13c77b1ad50383cd004a6f33bf75",
+            "replyDigest": "efad8edd34531625a5ff2ba0169f316d40eb7a6824aa6970cca440094506f485"
+          },
+          {
+            "cutoffPosition": 1606,
+            "dispatchPosition": 1608,
+            "attemptId": "ATT-342",
+            "actualTool": "role.reading.start",
+            "inputDigest": "e49baa219972625b74c7807e651106456e719e1c65304c43e56c7fb8271b2300",
+            "replyDigest": "f204961bc068e2dce602fa2089be776d77670ae3578f1dcf0956920fa88b526e"
+          }
+        ],
+        "bob": [
+          {
+            "cutoffPosition": 477,
+            "dispatchPosition": 479,
+            "attemptId": "ATT-111",
+            "actualTool": "role.reading.start",
+            "inputDigest": "ac7d54910dad446913e8ceb3abdf81ee953bf1236f620b1a39e5427ac397a850",
+            "replyDigest": "8e64c34922d642c6d61937c5cc166114de5ab5be382b6a7081ae09316e6bbd9b"
+          },
+          {
+            "cutoffPosition": 828,
+            "dispatchPosition": 830,
+            "attemptId": "ATT-177",
+            "actualTool": "role.reading.start",
+            "inputDigest": "34e2cc7f95a4f45a70ce1d5f10fb0818da357e8e0028369c522fb90299239d67",
+            "replyDigest": "5cb7251f2c4985d832c5954fed00079fd31d49b541448cd51f4a73fefe49d58e"
+          },
+          {
+            "cutoffPosition": 1318,
+            "dispatchPosition": 1320,
+            "attemptId": "ATT-281",
+            "actualTool": "role.reading.start",
+            "inputDigest": "37fc0654597bccd836bf8a1fdcb6d17168e61648ae4b6cddd58f3d52d46bb4a6",
+            "replyDigest": "d19f91f0d4da35072c5e604299a176b66c20ef9994d87948274daced81cc9607"
+          }
+        ],
+        "carol": [
+          {
+            "cutoffPosition": 472,
+            "dispatchPosition": 474,
+            "attemptId": "ATT-109",
+            "actualTool": "role.reading.start",
+            "inputDigest": "3c94644f85c34a5d1ff1f90f1ff43246500473538bc9ec7f780cfb64a78c7eb0",
+            "replyDigest": "0ad275ef3a76729810ae59d4c473f4ff1ec47aae22364629a2206bda7b6b72bd"
+          },
+          {
+            "cutoffPosition": 823,
+            "dispatchPosition": 825,
+            "attemptId": "ATT-175",
+            "actualTool": "role.reading.start",
+            "inputDigest": "39b24042a36c1fc2998d0cf8ee8b02bc42a3652654fc9ed9e4c1db081c419958",
+            "replyDigest": "448f98c0e599b4a72829eb714752d3aad52b3b76fae3c275a8f222cf94f1c6de"
+          },
+          {
+            "cutoffPosition": 1380,
+            "dispatchPosition": 1382,
+            "attemptId": "ATT-293",
+            "actualTool": "role.reading.start",
+            "inputDigest": "2e644085e24840705eae619c0c2a52e679de14ff85faaec2e71683557d0df4f9",
+            "replyDigest": "94dcfd8a305b0e33c79d7fa2c3cbc7637011acb454e47b72f077bc88f300c5d0"
+          },
+          {
+            "cutoffPosition": 1609,
+            "dispatchPosition": 1611,
+            "attemptId": "ATT-343",
+            "actualTool": "role.reading.start",
+            "inputDigest": "f47846a9e8e3f698f7381d13f115f7cb31ddd7064ef043f5dbe2366dff310652",
+            "replyDigest": "7bc56bc7103652a4c6c4f4b850a511a9e52c6321ae7163b96c3ba9ebb5f749d2"
+          }
+        ],
+        "dave": [
+          {
+            "cutoffPosition": 474,
+            "dispatchPosition": 476,
+            "attemptId": "ATT-110",
+            "actualTool": "role.reading.start",
+            "inputDigest": "2bda21091abf9cd7f8352dd6d0f336b44147330bafff157b04d09e6ac2727caa",
+            "replyDigest": "3a4610fedc2ef4b9a22a8ac9792584dde6ee965e06c2431cf8f7daacc6f8b205"
+          },
+          {
+            "cutoffPosition": 825,
+            "dispatchPosition": 827,
+            "attemptId": "ATT-176",
+            "actualTool": "role.reading.start",
+            "inputDigest": "31de8553fb98ceb54043fc3786313cbcff49123805de635b6091abe78153ffd4",
+            "replyDigest": "8ee32243360a6a6ebd8ce49b5cd533a9cd0cabf74a91826c1660e7fb234a0b5d"
+          },
+          {
+            "cutoffPosition": 1316,
+            "dispatchPosition": 1318,
+            "attemptId": "ATT-280",
+            "actualTool": "role.reading.start",
+            "inputDigest": "08843f648987388c193b5cf9c332ece1a7fbeacb0f187ba816660706841c6873",
+            "replyDigest": "a82da82d04ff61cc56e208b4edff87c5557c29ba0e69440fc8d64f60818b6095"
+          }
+        ]
+      },
+      "registeredPeople": 61,
+      "personalAccounts": [
+        {
+          "accountId": "HOUSE-NINA",
+          "personPartyId": "nina"
+        },
+        {
+          "accountId": "HOUSE-OMAR",
+          "personPartyId": "omar"
+        },
+        {
+          "accountId": "INV",
+          "personPartyId": "investor"
+        }
+      ],
+      "numberOfLedgerAccounts": 64
+    }
   }
 }

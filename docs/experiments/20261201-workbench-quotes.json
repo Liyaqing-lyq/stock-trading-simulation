@@ -1,0 +1,183 @@
+{
+  "sourceVersion": "a8a759fd835b07e7a88ca1347bfbcc36381471a2",
+  "scenario": "现有十公司 V25 工作台，原址联测时只读观察已确认的交易和盘口",
+  "verifiedWith": "158.0.8127.38",
+  "runId": "web-ten-company-autonomy-v25",
+  "symbol": "CUFE-A",
+  "confirmedPosition": 1715,
+  "worldMillis": 37445600,
+  "sourceTablePositions": {
+    "orders": "1715",
+    "trades": "1715",
+    "receipts": "1715"
+  },
+  "quoteHistoryComplete": true,
+  "quoteHistoryTruncated": false,
+  "ordersForSymbol": [
+    {
+      "orderId": "1",
+      "taskId": "decT:22:person-decision:nina:1:22",
+      "account": "HOUSE-NINA",
+      "side": "SELL",
+      "type": "LIMIT",
+      "limitPrice": "9.00",
+      "quantity": "50"
+    },
+    {
+      "orderId": "4",
+      "taskId": "decT:26:person-decision:investor:6:26",
+      "account": "INV",
+      "side": "SELL",
+      "type": "LIMIT",
+      "limitPrice": "10.50",
+      "quantity": "100"
+    },
+    {
+      "orderId": "13",
+      "taskId": "decT:23:person-decision:omar:20:23",
+      "account": "HOUSE-OMAR",
+      "side": "SELL",
+      "type": "LIMIT",
+      "limitPrice": "10.00",
+      "quantity": "20"
+    }
+  ],
+  "receiptFrames": [
+    {
+      "position": "65",
+      "timeMillis": "34203000",
+      "receipts": [
+        {
+          "taskId": "decT:22:person-decision:nina:1:22",
+          "commandId": "dec:22:person-decision:nina:1:22",
+          "kind": "EXCHANGE_ORDER_V1",
+          "reason": "ACCEPTED",
+          "orderId": "1",
+          "tradeIds": [],
+          "cancelledOrderIds": []
+        }
+      ],
+      "bid": null,
+      "ask": "9.00",
+      "changed": true
+    },
+    {
+      "position": "117",
+      "timeMillis": "34466400",
+      "receipts": [
+        {
+          "taskId": "decT:26:person-decision:investor:6:26",
+          "commandId": "dec:26:person-decision:investor:6:26",
+          "kind": "EXCHANGE_ORDER_V1",
+          "reason": "ACCEPTED",
+          "orderId": "4",
+          "tradeIds": [],
+          "cancelledOrderIds": []
+        }
+      ],
+      "bid": null,
+      "ask": "9.00",
+      "changed": false
+    },
+    {
+      "position": "259",
+      "timeMillis": "35061000",
+      "receipts": [
+        {
+          "taskId": "decT:23:person-decision:nina:13:23",
+          "commandId": "dec:23:person-decision:nina:13:23",
+          "kind": "EXCHANGE_CANCEL_V1",
+          "reason": "CANCELLED",
+          "orderId": "1",
+          "tradeIds": [],
+          "cancelledOrderIds": [
+            "1"
+          ]
+        }
+      ],
+      "bid": null,
+      "ask": "10.50",
+      "changed": true
+    },
+    {
+      "position": "1009",
+      "timeMillis": "37332800",
+      "receipts": [
+        {
+          "taskId": "decT:23:person-decision:omar:20:23",
+          "commandId": "dec:23:person-decision:omar:20:23",
+          "kind": "EXCHANGE_ORDER_V1",
+          "reason": "ACCEPTED",
+          "orderId": "13",
+          "tradeIds": [],
+          "cancelledOrderIds": []
+        }
+      ],
+      "bid": null,
+      "ask": "10.00",
+      "changed": true
+    }
+  ],
+  "quoteChangesFromBrowser": [
+    {
+      "position": "65",
+      "timeMillis": "34203000",
+      "bid": null,
+      "ask": "9.00"
+    },
+    {
+      "position": "259",
+      "timeMillis": "35061000",
+      "bid": null,
+      "ask": "10.50"
+    },
+    {
+      "position": "1009",
+      "timeMillis": "37332800",
+      "bid": null,
+      "ask": "10.00"
+    }
+  ],
+  "independentlyMatchedQuoteChanges": true,
+  "executedTradesBySymbol": {
+    "AGED": {
+      "trades": 2,
+      "shares": 25,
+      "prices": [
+        "9.00"
+      ]
+    },
+    "HY1": {
+      "trades": 1,
+      "shares": 8,
+      "prices": [
+        "9.00"
+      ]
+    },
+    "PH1": {
+      "trades": 1,
+      "shares": 5,
+      "prices": [
+        "9.00"
+      ]
+    },
+    "RESOURCE": {
+      "trades": 1,
+      "shares": 8,
+      "prices": [
+        "9.00"
+      ]
+    }
+  },
+  "executedTradesCount": 5,
+  "executedShares": 46,
+  "executedAmount": "414.00",
+  "executedPriceRange": [
+    "9.00",
+    "9.00"
+  ],
+  "selectedSymbolHasTrades": false,
+  "quoteChartHasNoExecutionOrVolumeMarks": true,
+  "screenshot": "20261201-workbench-quotes.png",
+  "screenshotSha256": "76343ac569543a0adb4d2285c809dcaee897b3cb8843d505d03180a337c0c65b"
+}
