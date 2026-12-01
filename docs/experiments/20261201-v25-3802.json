@@ -106,5 +106,23 @@
     "readers": 23,
     "messages": 21,
     "messagesRead": 20
-  }
+  },
+  "browserExports": {
+    "ranking": 19,
+    "orders": 1,
+    "trades": 0,
+    "receipts": 1
+  },
+  "personSessionAdministrationStatus": [
+    403,
+    403,
+    403,
+    403
+  ],
+  "aiRankedPersons": [
+    "investor",
+    "nina",
+    "omar"
+  ],
+  "sameSha256AfterBrowser": true
 }

@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpServer;
 import edu.cufe.auction.world.DecisionModel;
 import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.LiveCompletionInbox;
+import edu.cufe.auction.world.RunManifest;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -498,6 +499,23 @@ class LiveDecisionProviderTest {
         assertEquals(0, server.requestCount());
     }
 
+    @Test void resumedV24HouseholdKeepsOriginalHttpPromptAndReceipt(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), out);
+        var qualified = marketCall("nina", marketInput("nina", "HOUSE-NINA"), List.of("personal.order.limit"));
+        var old = new DecisionRun.Call(RunManifest.EDITORIAL_SOURCE_RUN_ID, qualified.actionId(), qualified.attemptId(),
+                qualified.attemptNo(), qualified.recoveryGeneration(), qualified.wakeReason(),
+                qualified.allowedTools(), qualified.inputText(), qualified.plan());
+        server.enqueue(200, successBody("{\"tool\":\"role.wait\"}", 24, 5, 29));
+        var completion = focused.evaluate(old, 5000);
+        var messages = server.lastRequestJson().required("messages");
+        assertEquals(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT, messages.get(0).required("content").textValue());
+        assertEquals(old.inputText(), messages.get(1).required("content").textValue());
+        assertEquals(RunManifest.EDITORIAL_SOURCE_RUN_ID, completion.reply().runId());
+        assertTrue(completion.businessReply());
+        assertEquals(1, server.requestCount());
+        try (var files = Files.list(out)) { assertEquals(0, files.count()); }
+    }
+
     private static com.fasterxml.jackson.databind.node.ObjectNode marketInput(String who, String account) {
         var root = JSON.createObjectNode();
         root.put("person", who);
@@ -514,7 +532,7 @@ class LiveDecisionProviderTest {
 
     private static DecisionRun.Call marketCall(String who, JsonNode input, List<String> tools) {
         var call = call(input.toString(), route("key-1", "deepseek-flash", 512));
-        return new DecisionRun.Call(call.runId(), "person-decision:" + who + ":1", call.attemptId(), call.attemptNo(),
+        return new DecisionRun.Call(RunManifest.BOARD_AUDIENCE_RUN_ID, "person-decision:" + who + ":1", call.attemptId(), call.attemptNo(),
                 call.recoveryGeneration(), call.wakeReason(), tools, call.inputText(), call.plan());
     }
 

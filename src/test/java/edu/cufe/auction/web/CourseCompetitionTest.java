@@ -10,6 +10,23 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CourseCompetitionTest {
     @Test
+    void displayedBooksAreBoundedAndSeparatedByRunAndFrame() {
+        var cuts = new CourseCompetition.DisplayedCuts();
+        var first = edu.cufe.auction.world.WorldExchange.opening();
+        var second = edu.cufe.auction.world.WorldExchange.opening();
+        cuts.remember("parent", 1, first);
+        cuts.remember("child", 1, second);
+        assertSame(first, cuts.find("parent", 1));
+        assertSame(second, cuts.find("child", 1));
+        assertNull(cuts.find("child", 2));
+        for (long frame = 2; frame <= 3; frame++) cuts.remember("child", frame, second);
+        cuts.remember("parent", 1, first);
+        cuts.remember("parent", 4, second);
+        assertNull(cuts.find("child", 1));
+        assertSame(first, cuts.find("parent", 1));
+    }
+
+    @Test
     void ranksAllFiveMetricsWithTiesAndUnavailableValues() {
         var rows = CourseCompetition.standings(List.of(
                 entry("b", "0.03", "0.02", null, 11, true),

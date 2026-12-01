@@ -3009,12 +3009,28 @@ public final class WorldWebHost implements AutoCloseable {
         return performanceView(1);
     }
 
+    private final CourseCompetition.DisplayedCuts displayedCourseCuts = new CourseCompetition.DisplayedCuts();
+
     CourseCompetition.View courseCompetition() throws Exception {
-        return call(() -> CourseCompetition.read(readyNow()));
+        return call(() -> {
+            var current = readyNow();
+            var snapshot = current.snapshot();
+            var view = CourseCompetition.read(current, snapshot);
+            snapshot.exchange().ifPresent(exchange -> displayedCourseCuts.remember(view.runId(), snapshot.position(), exchange));
+            return view;
+        });
     }
 
     CourseCompetition.Export courseExport(String table, Long position) throws Exception {
-        return call(() -> CourseCompetition.export(readyNow(), table, position));
+        return call(() -> {
+            var current = readyNow();
+            String run = current.profile().manifest().runId();
+            if (position != null) {
+                var displayed = displayedCourseCuts.find(run, position);
+                if (displayed != null) return CourseCompetition.export(run, position, displayed, table);
+            }
+            return CourseCompetition.export(current, table, position);
+        });
     }
 
     /** 按登记主体的固定排序分页，查询同一确认帧的主体净值。

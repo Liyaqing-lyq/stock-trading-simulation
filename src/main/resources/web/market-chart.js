@@ -78,7 +78,7 @@ window.WorldMarketChart = (() => {
     if (!active || !run || !api.load || $("stock-mode").value === "history" || document.hidden) return;
     const own = ++revision;
     try {
-      const requested = symbol || (cut?.bars.length || cut?.orderBook?.length ? cut.selectedSymbol : "");
+      const requested = symbol || (cut?.bars.length ? cut.selectedSymbol : "");
       const next = await api.load(requested, $("stock-period").value);
       if (!next || own !== revision || next.runId !== run || (symbol && next.selectedSymbol !== symbol)) return;
       if (!cut || cut.position !== next.position || cut.period !== next.period || cut.selectedSymbol !== next.selectedSymbol) {

@@ -3,6 +3,7 @@ package edu.cufe.auction.web;
 import edu.cufe.auction.world.DecisionModel;
 import edu.cufe.auction.world.OpeningRegistry;
 import edu.cufe.auction.world.RunManifest;
+import edu.cufe.auction.world.WorldExchange;
 import edu.cufe.auction.world.WorldRuntime;
 
 import java.math.BigDecimal;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +29,23 @@ final class CourseCompetition {
 
     record Export(String runId, String position, List<String> columns, List<List<String>> rows) {}
 
+    /** 宿主单写线程保留最近展示的四份不可变撮合状态，供三个 CSV 使用。 */
+    static final class DisplayedCuts {
+        private record Key(String runId, long position) {}
+        private final LinkedHashMap<Key, WorldExchange.State> books = new LinkedHashMap<>();
+
+        void remember(String runId, long position, WorldExchange.State exchange) {
+            var key = new Key(runId, position);
+            books.remove(key);
+            books.put(key, exchange);
+            if (books.size() > 4) books.remove(books.keySet().iterator().next());
+        }
+
+        WorldExchange.State find(String runId, long position) {
+            return books.get(new Key(runId, position));
+        }
+    }
+
     static Export export(WorldRuntime world, String table) {
         return export(world, table, null);
     }
@@ -34,7 +53,10 @@ final class CourseCompetition {
     static Export export(WorldRuntime world, String table, Long position) {
         var latest = world.snapshot();
         var cut = position == null || position == latest.position() ? latest : world.historyFrame(position).snapshot();
-        var exchange = cut.exchange().orElseThrow();
+        return export(world.profile().manifest().runId(), cut.position(), cut.exchange().orElseThrow(), table);
+    }
+
+    static Export export(String runId, long position, WorldExchange.State exchange, String table) {
         List<List<String>> rows = new ArrayList<>();
         List<String> columns;
         switch (table) {
@@ -58,11 +80,14 @@ final class CourseCompetition {
             }
             default -> throw new IllegalArgumentException("未知课程报表");
         }
-        return new Export(world.profile().manifest().runId(),Long.toString(cut.position()),columns,rows);
+        return new Export(runId,Long.toString(position),columns,rows);
     }
 
     static View read(WorldRuntime world) {
-        var snapshot = world.snapshot();
+        return read(world, world.snapshot());
+    }
+
+    static View read(WorldRuntime world, WorldRuntime.Snapshot snapshot) {
         var manifest = world.profile().manifest();
         boolean available = manifest.hasDividend() && snapshot.exchange().isPresent();
         boolean performanceAvailable = available && (RunManifest.usesCurrentTenCompany(manifest.policyRunId())

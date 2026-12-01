@@ -112,6 +112,26 @@ async function verifyWorkbenchChart() {
   await new Promise(setImmediate);
   assert.equal(api.snapshot(),null,'identity changes discard a late quote');
   assert.equal(document.getElementById('stock-book-rows').children.length,0);
+  api.configure('test',''); api.setActive(true);
+  calls.at(-1).resolve(cut('A','5',[]));
+  await new Promise(setImmediate);
+  [...timers.values()][0]();
+  assert.equal(calls.at(-1).symbol,'','an empty market keeps searching all securities');
+  calls.at(-1).resolve(cut('A','6',[],[{side:'SELL',price:'9.00',quantity:'3'}]));
+  await new Promise(setImmediate);
+  [...timers.values()][0]();
+  assert.equal(calls.at(-1).symbol,'','an ask alone does not pin the automatic symbol');
+  calls.at(-1).resolve(cut('B','7',[a]));
+  await new Promise(setImmediate);
+  assert.equal(api.snapshot().selectedSymbol,'B','first executed trade outranks the first displayed quote');
+  [...timers.values()][0]();
+  assert.equal(calls.at(-1).symbol,'B','an automatic traded symbol remains stable');
+  api.configure('test','A');
+  calls.at(-1).resolve(cut('A','8',[],[{side:'SELL',price:'9.00',quantity:'3'}]));
+  await new Promise(setImmediate);
+  [...timers.values()][0]();
+  assert.equal(calls.at(-1).symbol,'A','a manual quote-only selection is preserved despite trading elsewhere');
+  api.clear();
   console.log('MARKET_WORKBENCH_PASS stale identity, live quotes, exact empty state, frozen history and polling teardown');
 }
 verifyWorkbenchChart().catch(error => { console.error(error); process.exitCode = 1; });

@@ -237,6 +237,14 @@ class WorldWebMarketHistoryTest {
             assertEquals(400, courseGet("/orders" + query).statusCode(), query);
         }
         assertEquals(beforeExport, host.adminSnapshot());
+        var firstOrders = courseGet("/orders?position=" + displayed).body();
+        for (int i = 1; i <= 4; i++) {
+            long next = 2000L + i;
+            host.call(() -> { world.advanceTo(next); return null; });
+            assertEquals(200, courseGet("").statusCode());
+        }
+        assertEquals(firstOrders, courseGet("/orders?position=" + displayed).body(),
+                "较早的展示帧从缓存淘汰后，仍返回相同历史成交状态");
         var person = post("/api/session/person", "{\"personId\":\"alice\"}", base, true);
         cookie = person.headers().firstValue("set-cookie").orElseThrow().split(";", 2)[0];
         assertEquals(403, courseGet("/orders?position=" + displayed).statusCode());

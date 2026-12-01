@@ -3,6 +3,7 @@ package edu.cufe.auction.web;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.cufe.auction.world.DecisionRun;
+import edu.cufe.auction.world.RunManifest;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -36,7 +37,7 @@ record PersonalMarketMandate(String person, String account, String preference) {
                     "先留住进修报名和教材预算，多余现金可作分散投资。用本人持仓市值比较行业集中度，按多个可见标的的估值、价差和流动性权衡小额再平衡；等待信息也有机会成本。"));
 
     static PersonalMarketMandate select(DecisionRun.Call call) {
-        if (!call.allowedTools().contains(LIMIT)) return null;
+        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(call.runId()) || !call.allowedTools().contains(LIMIT)) return null;
         JsonNode root;
         try {
             root = JSON.readTree(call.inputText());
