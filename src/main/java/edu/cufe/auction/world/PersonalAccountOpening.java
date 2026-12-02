@@ -15,12 +15,19 @@ final class PersonalAccountOpening {
     static final BigDecimal ZERO = new BigDecimal("0.00");
 
     static final String TASK = "PERSONAL_SECURITIES_ACCOUNT_APPLICATION_V1";
+    static final String MANUAL_TASK = "PERSONAL_SECURITIES_ACCOUNT_MANUAL_APPLICATION_V1";
 
     static Long duration(DecisionModel.Config config, String tool) {
         return config.actionMillisByTool().get(TOOL.equals(tool) ? PersonalMarket.SUBMIT : tool);
     }
 
     record Action(String actionId, String personPartyId) {}
+    record Manual(String personPartyId, String clientId, long observedMillis, Long observedPosition) {
+        String commandId() {
+            return (observedPosition == null ? PersonalOrderDesk.prefix(personPartyId)
+                    : "role-account-open:" + personPartyId.length() + ":" + personPartyId + ":") + clientId;
+        }
+    }
     record Receipt(String personPartyId, String ownerId, String accountId, long position, long timeMillis) {}
     record Request(String personPartyId, long expectedPosition) {}
 

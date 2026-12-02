@@ -5103,8 +5103,8 @@ public final class WorldWebHost implements AutoCloseable {
         return call(() -> edu.cufe.auction.world.PersonalOrderDesk.view(readyNow(), person));
     }
 
-    Map<String, String> openPersonalAccount(String person, long observed) throws Exception {
-        return call(() -> edu.cufe.auction.world.PersonalOrderDesk.openAccount(readyNow(), person, observed));
+    Map<String, String> openPersonalAccount(String person, long observed, String command) throws Exception {
+        return call(() -> edu.cufe.auction.world.PersonalOrderDesk.openAccount(readyNow(), person, observed, command));
     }
 
     private com.fasterxml.jackson.databind.node.ObjectNode newsletterPage(WorldRuntime world, String person) throws Exception {

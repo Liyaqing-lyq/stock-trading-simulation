@@ -351,6 +351,8 @@ public final class WorldRuntime implements AutoCloseable {
     private record DiscoveryAnchor(long position, long time, byte[] fingerprint, CatalogDiscovery.Index index) {}
     private final Map<String, DiscoveryAnchor> lastDiscoveryObservations = new HashMap<>();
     private final Map<String, DiscoveryAnchor> lastDiscoverySearches = new HashMap<>();
+    record ManualAccountResult(String commandId, long timeMillis, long position, String result) {}
+    private final Map<String, ManualAccountResult> lastTakeoverAccountResults = new HashMap<>();
     /** 每人最近一次已验证输入的本人历史索引；不保留整个世界快照。 */
     private record HistoryAnchor(long position, long time, byte[] fingerprint, RoleTradingView view,
                                  ParticipantHistory.InterviewIndex interviews, PublicationRoleHistory.Index publications) { }
@@ -17512,6 +17514,7 @@ public final class WorldRuntime implements AutoCloseable {
                     ? "COMMIT_FRAME_TOO_LARGE" : failure instanceof IOException ? "COMMIT_IO_FAILURE" : "COMMIT_VALIDATION_FAILURE";
             throw failure;
         }
+        rememberTakeoverAccountResult(committed, state);
         state = candidate;
         if (compactState()) deltaReadCursor = candidate;
         rememberVerifiedInformation(committed, candidate);
@@ -18044,7 +18047,7 @@ public final class WorldRuntime implements AutoCloseable {
                  PendingTask.MANUFACTURING_COLLECT_RECEIVABLE_V1,
                  PendingTask.MANUFACTURING_PAY_EXPENSE_BILL_V1,
                  PendingTask.SOCIAL_BLOCK_V1, PendingTask.SOCIAL_UNBLOCK_V1,
-                 PendingTask.SOCIAL_FINISH_V1 -> requireReplayedSchedule(commit, candidate,
+                 PendingTask.SOCIAL_FINISH_V1, PersonalAccountOpening.MANUAL_TASK -> requireReplayedSchedule(commit, candidate,
                     previous, task);
             case PendingTask.CASH_TRANSFER_V1 -> {
                 // 现金排程已由 validateCashSchedule 按原 ScheduleCommand 整批重建（含通知到期）
@@ -18469,6 +18472,8 @@ public final class WorldRuntime implements AutoCloseable {
     /** 按任务种类把原命令正文还原成参数，调用真实排程入口。 */
     private void dispatchScheduleReplay(WorldCommit commit, PendingTask task) throws IOException {
         switch (task.kind()) {
+            case PersonalAccountOpening.MANUAL_TASK -> schedulePersonalAccountOpening(
+                    readScheduleContent(commit, PersonalAccountOpening.Manual.class, "本人开户"));
             case PendingTask.EXCHANGE_ORDER_V1 -> {
                 OrderCommand command = readScheduleContent(commit, OrderCommand.class, "订单");
                 scheduleOrder(command.commandId(), command.taskId(), command.dueTimeMillis(),
@@ -20061,7 +20066,7 @@ public final class WorldRuntime implements AutoCloseable {
      */
     private void executeTask(PendingTask task) throws IOException {
         switch (task.kind()) {
-            case PersonalAccountOpening.TASK -> {
+            case PersonalAccountOpening.TASK, PersonalAccountOpening.MANUAL_TASK -> {
                 var frame = personalAccountTaskFrame(state, task);
                 commitAndApply(frame.commandId(), frame.content(), frame.result(), frame.events(), frame.state());
             }
@@ -22691,6 +22696,13 @@ public final class WorldRuntime implements AutoCloseable {
                                                       String excludeOrganization, long now,
                                                       String excludeTaskId) {
         List<InterviewModel.Interval> busy = new ArrayList<>();
+        for (PendingTask task : base.pending()) {
+            if (PersonalAccountOpening.MANUAL_TASK.equals(task.kind()) && !task.taskId().equals(excludeTaskId)) {
+                var manual = manualAccountApplication(task);
+                if (person.equals(manual.personPartyId()))
+                    busy.add(new InterviewModel.Interval(manual.observedMillis(), task.dueTimeMillis()));
+            }
+        }
         if (hasMediaSubscriptions()) {
             for (var task : base.pending()) {
                 if (MediaSubscriptions.TASKS.contains(task.kind()) && !task.taskId().equals(excludeTaskId)
@@ -26795,6 +26807,7 @@ public final class WorldRuntime implements AutoCloseable {
                             + initialDifference(expectedInitial, snapshot));
                 }
                 rememberVerifiedInformation(commit, snapshot);
+                rememberTakeoverAccountResult(commit, previous);
                 if (verifiedPosition != null) verifiedPosition.accept(commit.position());
                 previous = snapshot;
             }
@@ -26860,6 +26873,7 @@ public final class WorldRuntime implements AutoCloseable {
             validate(snapshot, commit, previous);
             validateAudits(commit, snapshot, previous);
             rememberVerifiedInformation(commit, snapshot);
+            rememberTakeoverAccountResult(commit, previous);
             if (verifiedPeriodPrefix != null) rememberPeriodAnchor(snapshot);
             if (mode.verifiedPosition() != null) mode.verifiedPosition().accept(commit.position());
             previous = snapshot;
@@ -39852,14 +39866,93 @@ public final class WorldRuntime implements AutoCloseable {
     private boolean personalAccountOffered(WorldState cut, String person, String policy) {
         return DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(policy) && personalAccountReceipt(cut, person) != null
                 && activeInterviewTurn(cut, person) == null
-                && cut.decisions().actionRefs().values().stream().noneMatch(ref -> PersonalAccountOpening.TOOL.equals(ref.tool())
-                        && cut.decisions().binding(ref.actionId()).personPartyId().equals(person) && pendingOf(cut, ref.taskId()) != null);
+                && pendingPersonalAccountOpening(cut, person) == null;
+    }
+
+    synchronized Long pendingPersonalAccountOpening(String person) {
+        return pendingPersonalAccountOpening(state, person);
+    }
+
+    synchronized ManualAccountResult lastTakeoverAccountResult(String person) {
+        return lastTakeoverAccountResults.get(person);
+    }
+
+    private void rememberTakeoverAccountResult(WorldCommit committed, WorldState previous) {
+        if (previous == null || branchOrigin == null || branchOrigin.kind() != BranchOrigin.Kind.GOD_TAKEOVER
+                || committed.position() <= branchOrigin.parentPosition() || !committed.commandId().startsWith("task:web-personal-order:")) return;
+        var task = pendingOf(previous, committed.commandId().substring("task:".length()));
+        if (task == null || !PersonalAccountOpening.MANUAL_TASK.equals(task.kind())) return;
+        var manual = manualAccountApplication(task);
+        lastTakeoverAccountResults.put(manual.personPartyId(), new ManualAccountResult(manual.clientId(),
+                task.dueTimeMillis(), committed.position(), committed.result()));
+    }
+
+    private Long pendingPersonalAccountOpening(WorldState cut, String person) {
+        for (var task : cut.pending()) {
+            if (PersonalAccountOpening.MANUAL_TASK.equals(task.kind()) && person.equals(manualAccountApplication(task).personPartyId()))
+                return task.dueTimeMillis();
+            if (PersonalAccountOpening.TASK.equals(task.kind()) && cut.decisions().actionRefs().values().stream().anyMatch(ref ->
+                    task.taskId().equals(ref.taskId()) && person.equals(cut.decisions().binding(ref.actionId()).personPartyId())))
+                return task.dueTimeMillis();
+        }
+        return null;
+    }
+
+    private PersonalAccountOpening.Manual manualAccountApplication(PendingTask task) {
+        try { return mapper.readValue(task.payload(), PersonalAccountOpening.Manual.class); }
+        catch (IOException invalid) { throw new IllegalArgumentException("本人开户待办正文不合法", invalid); }
+    }
+
+    private boolean accountFocusAvailable(WorldState base, String person, long start, long due, String ownTask) {
+        var required = new InterviewModel.Interval(start, due);
+        return activeInterviewTurn(base, person) == null && runtimeBusy(base, person, null, base.timeMillis(), ownTask)
+                .stream().noneMatch(required::overlaps);
+    }
+
+    synchronized boolean canSchedulePersonalAccountOpening(String person) {
+        return mayOpenPersonalSecuritiesAccount(person) && pendingPersonalAccountOpening(state, person) == null
+                && accountFocusAvailable(state, person, state.timeMillis(), personalAccountDue(state.timeMillis()), null);
+    }
+
+    private long personalAccountDue(long observed) {
+        return Math.addExact(observed, PersonalAccountOpening.duration(state.decisions().state().config(), PersonalAccountOpening.TOOL));
+    }
+
+    synchronized Map<String,String> schedulePersonalAccountOpening(PersonalAccountOpening.Manual manual) throws IOException {
+        requireOpen(); requireWriter(); requireNotPaused();
+        String person = manual.personPartyId();
+        requireText(person, "开户人物");
+        if (manual.clientId() == null || manual.clientId().isBlank() || manual.clientId().length() > 128)
+            throw new IllegalArgumentException("命令标识不合法");
+        if (manual.observedPosition() == null && (branchOrigin == null || branchOrigin.kind() != BranchOrigin.Kind.GOD_TAKEOVER
+                || !RunManifest.MARKED_TAKEOVER_BRANCH.equals(manifest.dataVersions().get(RunManifest.PERSON_TAKEOVER_POLICY))
+                || !PersonalMarket.VERSION.equals(manifest.dataVersions().get(PersonalMarket.POLICY))))
+            throw new IllegalArgumentException("需要人工接管分支");
+        String command = manual.commandId(), taskId = command + ":task";
+        String content = mapper.writeValueAsString(manual);
+        long due = personalAccountDue(manual.observedMillis());
+        String receipt = state.commandOutcomes().get(command);
+        if (receipt != null) {
+            requireSameSchedule(command, taskId, due, WorldScheduler.Phase.COMPLETION, PersonalAccountOpening.MANUAL_TASK, content);
+        } else {
+            if (manual.observedMillis() != state.timeMillis() ||
+                    (manual.observedPosition() != null && manual.observedPosition() != state.position()))
+                throw new IllegalStateException("本人开户观察时点已变化");
+            if (personalAccountReceipt(state, person) == null) throw new IllegalArgumentException("当前没有可办理的本人证券开户");
+            if (pendingPersonalAccountOpening(state, person) != null) throw new IllegalArgumentException("本人开户已在办理");
+            if (!accountFocusAvailable(state, person, manual.observedMillis(), due, null)) throw new IllegalArgumentException("本人开户与已占用的工时冲突");
+            requireSchedulable(due, taskId);
+            var task = new PendingTask(taskId, due, WorldScheduler.Phase.COMPLETION, PersonalAccountOpening.MANUAL_TASK, content);
+            receipt = scheduleCompletionTask(task, command, content);
+        }
+        return Map.of("receipt", receipt, "dueTimeMillis", Long.toString(due));
     }
 
     synchronized long openPersonalSecuritiesAccount(WorldRoleSession session) throws IOException {
         requireOpen(); requireWriter(); requireNotPaused();
         if (session.runtime() != this || session.observedPosition() == null) throw new IllegalArgumentException("开户须由有确认位置的本人会话申请");
-        String id = PersonalAccountOpening.COMMAND + session.personPartyId();
+        String person = session.personPartyId();
+        String id = PersonalAccountOpening.COMMAND + person;
         var registered = commitSource.nonSnapshotByCommand(id);
         if (registered.isPresent()) return registered.orElseThrow().position();
         var opened = state.accounts().get("PERSON-SEC-" + session.personPartyId());
@@ -39870,24 +39963,41 @@ public final class WorldRuntime implements AutoCloseable {
                 if (task.isPresent() && task.get().events().stream().anyMatch(e -> id.equals(e.eventId()) && PersonalAccountOpening.EVENT.equals(e.type())))
                     return task.get().position();
             }
+            for (String command : state.commandContents().keySet()) {
+                if (!command.startsWith(PersonalOrderDesk.prefix(person)) && !command.startsWith("role-account-open:" + person.length() + ":" + person + ":")) continue;
+                var task = commitSource.nonSnapshotByCommand("task:" + command + ":task");
+                if (task.isPresent() && task.get().events().stream().anyMatch(e -> id.equals(e.eventId()) && PersonalAccountOpening.EVENT.equals(e.type())))
+                    return task.get().position();
+            }
             throw new IOException("已开个人账户缺少本人原始确认记录");
         }
-        var request = new PersonalAccountOpening.Request(session.personPartyId(), session.observedPosition());
-        var frame = personalAccountFrame(state, request);
-        commitAndApply(frame.commandId(), frame.content(), frame.result(), frame.events(), frame.state());
-        return frame.state().position();
+        var manual = new PersonalAccountOpening.Manual(person, session.observedPosition().toString(), session.observedAt(), session.observedPosition());
+        schedulePersonalAccountOpening(manual);
+        return commitSource.nonSnapshotByCommand("cmd:" + manual.commandId()).orElseThrow().position();
     }
 
     private ReplayedFrame personalAccountTaskFrame(WorldState base, PendingTask task) throws IOException {
-        var action = mapper.readValue(task.payload(), PersonalAccountOpening.Action.class);
-        var ref = base.decisions().actionRef(action.actionId());
-        var binding = base.decisions().binding(action.actionId());
-        if (ref == null || binding == null || !ref.taskId().equals(task.taskId()) || !ref.tool().equals(PersonalAccountOpening.TOOL)
-                || !binding.personPartyId().equals(action.personPartyId()) || !DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
-            throw new IllegalArgumentException("开户待办没有本人决定的原始授权");
         long now = task.dueTimeMillis();
+        String person;
+        boolean focused = true;
+        if (PersonalAccountOpening.MANUAL_TASK.equals(task.kind())) {
+            var manual = manualAccountApplication(task);
+            person = manual.personPartyId();
+            if (!task.taskId().equals(manual.commandId() + ":task") || !task.payload().equals(base.commandContents().get(manual.commandId())))
+                throw new IllegalArgumentException("本人开户待办缺少原始申请");
+            focused = accountFocusAvailable(base, person, manual.observedMillis(), now, task.taskId());
+        } else {
+            var action = mapper.readValue(task.payload(), PersonalAccountOpening.Action.class);
+            var ref = base.decisions().actionRef(action.actionId());
+            var binding = base.decisions().binding(action.actionId());
+            if (ref == null || binding == null || !ref.taskId().equals(task.taskId()) || !ref.tool().equals(PersonalAccountOpening.TOOL)
+                    || !binding.personPartyId().equals(action.personPartyId()) || !DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
+                throw new IllegalArgumentException("开户待办没有本人决定的原始授权");
+            person = action.personPartyId();
+        }
         var receipt = PersonalAccountOpening.eligible(manifest.policyRunId(), registry, base.roles().access(), base.accounts(),
-                action.personPartyId(), base.position()+1, now);
+                person, base.position()+1, now);
+        if (!focused) receipt = null;
         var pending = new ArrayList<>(base.pending());
         if (!pending.remove(task)) throw new IllegalStateException("没有当期待办");
         var events = new ArrayList<WorldEvent>();
@@ -39905,7 +40015,8 @@ public final class WorldRuntime implements AutoCloseable {
                 base.manufacturing(), base.governance(), roles, base.information(), base.trading(), base.decisions(), base.dividends(), base.beliefs(),
                 base.media(), base.interviews(), base.evidence(), base.social(), base.engineering(), base.bank(), base.bankActions(), base.companyGovernance(),
                 base.groups(), base.research(), base.companyOperations());
-        return new ReplayedFrame(candidate, "task:" + task.taskId(), task.payload(), receipt == null ? "REJECTED:ACCOUNT_INELIGIBLE" : PersonalAccountOpening.RESULT,
+        String result = !focused ? "REJECTED:FOCUS_CONFLICT" : receipt == null ? "REJECTED:ACCOUNT_INELIGIBLE" : PersonalAccountOpening.RESULT;
+        return new ReplayedFrame(candidate, "task:" + task.taskId(), task.payload(), result,
                 List.copyOf(events), 1);
     }
 

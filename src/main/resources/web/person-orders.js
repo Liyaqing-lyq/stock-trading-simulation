@@ -9,6 +9,8 @@ globalThis.PersonOrders = (() => {
     submission = null;
     $("person-stock-orders").hidden = true;
     $("stock-account-opening").hidden = true;
+    $("stock-account-pending").hidden = true;
+    $("stock-account-outcome").hidden = true;
     $("stock-limit-form").reset();
     $("stock-order-result").textContent = "";
     $("stock-open-orders").replaceChildren();
@@ -40,23 +42,19 @@ globalThis.PersonOrders = (() => {
     $("stock-account-opening").hidden = !acting || !view.canOpenAccount;
     const openAccount = $("stock-open-account");
     openAccount.disabled = false;
-    openAccount.onclick = async () => {
-      if (!acting || !current() || !view.canOpenAccount || openAccount.disabled) return;
-      openAccount.disabled = true;
-      try {
-        const response = await request("POST", "/api/me/orders", {action: "OPEN_ACCOUNT", observedMillis: String(view.observedMillis)});
-        if (!current()) return;
-        $("stock-order-result").textContent = response.status === 200
-          ? "本人证券账户已登记，账号 " + response.payload.accountId + "。"
-          : response.payload?.message || "开户请求未完成。";
-        if (response.status === 200) await refreshPerson();
-        else await load(mode, generation);
-      } catch {
-        if (current()) $("stock-order-result").textContent = "请求中断，请刷新查看本人证券账户。";
-      } finally {
-        if (current()) openAccount.disabled = false;
-      }
-    };
+    openAccount.onclick = () => { if (view.canOpenAccount) void submit({action:"OPEN_ACCOUNT"}, openAccount); };
+    const pending = $("stock-account-pending");
+    pending.hidden = view.pendingAccountOpeningDueMillis == null;
+    pending.textContent = pending.hidden ? "" : "开户申请待办理。管理员可在停时子档推进到世界时刻 "
+      + view.pendingAccountOpeningDueMillis + " 毫秒，再刷新查看本人账户。";
+    const outcome = $("stock-account-outcome"), last = view.latestAccountOpeningResult;
+    outcome.hidden = !last;
+    if (last) {
+      const label = {"PERSONAL_SECURITIES_ACCOUNT_OPENED":"已登记本人证券账户",
+        "REJECTED:FOCUS_CONFLICT":"办理时间与本人的其他任务重叠，开户未完成",
+        "REJECTED:ACCOUNT_INELIGIBLE":"办理时开户资格已变化，开户未完成"}[last.result] || last.result;
+      outcome.textContent = "最近的本人开户申请于世界时刻 " + last.timeMillis + " 毫秒办结。" + label + "。";
+    }
     const form = $("stock-limit-form");
     options($("stock-order-account"), view.accounts);
     options($("stock-order-symbol"), view.symbols);

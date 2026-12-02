@@ -18,7 +18,7 @@ public final class PersonalOrderDesk {
     public record Instruction(String action, String accountId, String symbol, Side side,
                               BigDecimal limitPrice, long quantity, String orderRef) { }
 
-    private static String prefix(String who) {
+    static String prefix(String who) {
         return "web-personal-order:" + who.length() + ":" + who + ":";
     }
 
@@ -39,9 +39,18 @@ public final class PersonalOrderDesk {
         out.put("enabled", false).put("observedMillis", Long.toString(snap.timeMillis()));
         if (!enabled(w)) return out;
         var profile = w.roleView(who);
+        var accountResult = w.lastTakeoverAccountResult(who);
+        if (accountResult != null) {
+            out.put("enabled", true);
+            out.putObject("latestAccountOpeningResult").put("commandId", accountResult.commandId())
+                    .put("timeMillis", Long.toString(accountResult.timeMillis()))
+                    .put("result", accountResult.result());
+        }
         var owned = profile.accounts().stream().filter(a -> a.kind() == RoleView.AccountKind.PERSONAL).toList();
         if (owned.isEmpty()) {
-            if (w.mayOpenPersonalSecuritiesAccount(who)) out.put("enabled", true).put("canOpenAccount", true);
+            Long pendingDue = w.pendingPersonalAccountOpening(who);
+            if (pendingDue != null) out.put("enabled", true).put("pendingAccountOpeningDueMillis", pendingDue.toString());
+            else if (w.canSchedulePersonalAccountOpening(who)) out.put("enabled", true).put("canOpenAccount", true);
             return out;
         }
         out.put("enabled", true);
@@ -83,20 +92,11 @@ public final class PersonalOrderDesk {
         return out;
     }
 
-    /** 在已标记的人工接管分支中，按本人观察的世界时点登记一个空证券账户。 */
-    public static Map<String,String> openAccount(WorldRuntime w, String who, long observed) throws IOException {
+    /** 在已标记的人工接管分支中排程本人开户，返回持久排程回执及到期世界毫秒。 */
+    public static Map<String,String> openAccount(WorldRuntime w, String who, long observed, String commandId) throws IOException {
         if (!enabled(w) || w.branchOrigin().filter(o -> o.kind() == BranchOrigin.Kind.GOD_TAKEOVER).isEmpty())
             throw new IllegalArgumentException("需要人工接管分支");
-        var snapshot = w.snapshot();
-        if (w.mayOpenPersonalSecuritiesAccount(who)) {
-            if (observed != snapshot.timeMillis()) throw new IllegalStateException("本人开户观察时点已变化");
-            w.openRoleSession(who, snapshot.position()).openPersonalSecuritiesAccount();
-        }
-        var accounts = w.snapshot().accounts();
-        var registered = w.roleView(who).accounts().stream().filter(a -> a.kind() == RoleView.AccountKind.PERSONAL
-                && PersonalAccountOpening.SOURCE.equals(accounts.get(a.accountId()).source())).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("当前没有可办理的本人证券开户"));
-        return Map.of("accountId", registered.accountId());
+        return w.schedulePersonalAccountOpening(new PersonalAccountOpening.Manual(who, commandId, observed, null));
     }
 
     /** 在调用方的单一写入线程上，按冻结的工具耗时排程本人自有账户的真实订单或撤销。 */

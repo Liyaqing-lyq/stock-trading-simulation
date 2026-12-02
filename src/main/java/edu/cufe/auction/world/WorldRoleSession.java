@@ -59,7 +59,7 @@ public record WorldRoleSession(WorldRuntime runtime, String personPartyId, long 
     }
 
     /** 本人自愿申请首个证券账户，初始现金与持股均为零。
-     * @return 首次原生登记的确认位置
+     * @return 已开户时为开户确认位置，否则为本人申请排程的确认位置
      * @throws IOException 日志读写失败 */
     public long openPersonalSecuritiesAccount() throws IOException {
         return runtime.openPersonalSecuritiesAccount(this);

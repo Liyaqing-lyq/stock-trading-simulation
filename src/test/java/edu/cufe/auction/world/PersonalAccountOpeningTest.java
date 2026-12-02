@@ -72,8 +72,10 @@ class PersonalAccountOpeningTest {
             assertTrue(child.autonomyRoleObservation("alice", null, null, null, DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1)
                     .at("/tools").toString().contains("personal.account.open"));
             child.openRoleSession("alice").openPersonalSecuritiesAccount();
+            assertFalse(child.snapshot().accounts().containsKey("PERSON-SEC-alice"));
         }
         try (var child = WorldRuntime.openBranch(branch.childFile(), id -> branch.sealedPrefix(), profile, branch.profileDigest())) {
+            child.advanceTo(child.pendingPersonalAccountOpening("alice"));
             assertEquals(new BigDecimal("0.00"), child.snapshot().accounts().get("PERSON-SEC-alice").cash());
         }
         try (var parent = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(parentFile)) {
@@ -106,6 +108,9 @@ class PersonalAccountOpeningTest {
             assertTrue(turn.at("/tools").toString().contains("interview.end"), turn.at("/interview").toString());
             assertTrue(world.mayOpenPersonalSecuritiesAccount("sam"));
             assertFalse(turn.at("/tools").toString().contains(PersonalAccountOpening.TOOL));
+            assertFalse(world.canSchedulePersonalAccountOpening("sam"));
+            assertThrows(IllegalArgumentException.class, () -> world.openRoleSession("sam").openPersonalSecuritiesAccount());
+            assertNull(world.pendingPersonalAccountOpening("sam"));
         }
     }
 
@@ -113,6 +118,7 @@ class PersonalAccountOpeningTest {
         Path original = dir.resolve("original.journal");
         try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(original)) {
             world.openRoleSession("alice").openPersonalSecuritiesAccount();
+            world.advanceTo(world.pendingPersonalAccountOpening("alice"));
         }
         Path forged = dir.resolve("forged.journal");
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
@@ -133,6 +139,49 @@ class PersonalAccountOpeningTest {
         assertThrows(java.io.IOException.class, () -> ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(forged));
         try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(original)) {
             assertEquals("alice", world.snapshot().accounts().get("PERSON-SEC-alice").ownerId());
+        }
+    }
+
+    @Test void completedConflictKeepsTheFirstReceiptAndAFreshApplicationCanSucceedAfterReading() throws Exception {
+        Path file = dir.resolve("busy-application.journal");
+        long firstDue, observed;
+        BranchProfile profile;
+        WorldRuntime.BranchReceipt branch;
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            world.advanceTo(9 * 3_600_000L);
+            profile = world.profile();
+            branch = world.createBranch("opening-focus", world.snapshot().position(), BranchOrigin.Kind.GOD_TAKEOVER, "检查开户正工时");
+        }
+        try (var world = WorldRuntime.openBranch(branch.childFile(), id -> branch.sealedPrefix(), profile, branch.profileDigest())) {
+            observed = world.snapshot().timeMillis();
+            firstDue = Long.parseLong(PersonalOrderDesk.openAccount(world, "sam", observed, "first").get("dueTimeMillis"));
+            assertTrue(world.autonomyRoleBusy("sam"));
+            assertThrows(IllegalArgumentException.class, () -> PersonalOrderDesk.openAccount(world, "sam", observed, "duplicate"));
+            world.scheduleStartReading("actual-read", "reading-start", observed + 1, "sam", "contact:investor-public", 1);
+            world.advanceTo(firstDue);
+            assertEquals("REJECTED:FOCUS_CONFLICT", world.taskCommitResult(PersonalOrderDesk.prefix("sam") + "first:task"));
+            assertFalse(world.snapshot().accounts().containsKey("PERSON-SEC-sam"));
+        }
+        try (var world = WorldRuntime.openBranch(branch.childFile(), id -> branch.sealedPrefix(), profile, branch.profileDigest())) {
+            long previous = world.snapshot().position();
+            assertEquals(Long.toString(firstDue), PersonalOrderDesk.openAccount(world, "sam", observed, "first").get("dueTimeMillis"));
+            assertEquals(previous, world.snapshot().position());
+            assertNull(world.pendingPersonalAccountOpening("sam"));
+            assertFalse(world.canSchedulePersonalAccountOpening("sam"));
+            var rejected = PersonalOrderDesk.view(world, "sam").required("latestAccountOpeningResult");
+            assertEquals("first", rejected.required("commandId").asText());
+            assertEquals("REJECTED:FOCUS_CONFLICT", rejected.required("result").asText());
+            assertEquals(firstDue, rejected.required("timeMillis").asLong());
+            assertFalse(PersonalOrderDesk.view(world, "alice").has("latestAccountOpeningResult"));
+            world.advanceTo(world.roleView("sam").readings().get(0).dueAt());
+            PersonalOrderDesk.openAccount(world, "sam", world.snapshot().timeMillis(), "second");
+            world.advanceTo(world.pendingPersonalAccountOpening("sam"));
+            assertEquals(new BigDecimal("0.00"), world.snapshot().accounts().get("PERSON-SEC-sam").cash());
+            var completed = PersonalOrderDesk.view(world, "sam").required("latestAccountOpeningResult");
+            assertEquals("second", completed.required("commandId").asText());
+            assertEquals(PersonalAccountOpening.RESULT, completed.required("result").asText());
+            assertTrue(completed.required("timeMillis").asLong() > rejected.required("timeMillis").asLong());
+            assertFalse(completed.has("position"));
         }
     }
 
@@ -179,6 +228,14 @@ class PersonalAccountOpeningTest {
             assertThrows(IllegalStateException.class, oldRita::openPersonalSecuritiesAccount);
             assertThrows(IllegalArgumentException.class, () -> world.openRoleSession("judy").openPersonalSecuritiesAccount());
             assertEquals(registered, world.snapshot().position());
+            long due = world.pendingPersonalAccountOpening("alice");
+            assertEquals(before.timeMillis() + before.decisions().orElseThrow().state().config().actionMillisByTool().get(PersonalMarket.SUBMIT), due);
+            assertFalse(world.snapshot().accounts().containsKey("PERSON-SEC-alice"));
+            assertFalse(world.autonomyRoleObservation("alice", null, null, null, DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1)
+                    .at("/tools").toString().contains(PersonalAccountOpening.TOOL));
+            world.advanceTo(due);
+            registered = world.openRoleSession("alice").openPersonalSecuritiesAccount();
+            assertNull(world.pendingPersonalAccountOpening("alice"));
             var account = world.snapshot().accounts().get("PERSON-SEC-alice");
             assertEquals("alice", account.ownerId());
             assertEquals(new BigDecimal("0.00"), account.cash());
@@ -191,7 +248,7 @@ class PersonalAccountOpeningTest {
         try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
             assertEquals(registered, world.openRoleSession("alice").openPersonalSecuritiesAccount());
             assertThrows(IllegalArgumentException.class, () -> world.openRoleSession("nina").openPersonalSecuritiesAccount());
-            assertEquals(registered, world.snapshot().position());
+            assertTrue(registered <= world.snapshot().position());
         }
     }
 }

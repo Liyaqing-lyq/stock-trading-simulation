@@ -71,7 +71,7 @@ class PersonalOrderHttpTest {
             var view = page();
             assertTrue(view.path("canOpenAccount").asBoolean(), view.toString());
             assertTrue(view.required("accounts").isEmpty());
-            var body = JSON.createObjectNode().put("action", "OPEN_ACCOUNT")
+            var body = JSON.createObjectNode().put("action", "OPEN_ACCOUNT").put("commandId", "alice-opens")
                     .put("observedMillis", view.required("observedMillis").asText());
             long before = host.adminSnapshot().position();
             assertEquals(400, post(PATH, body.deepCopy().put("accountId", "INV").toString()).statusCode());
@@ -80,17 +80,35 @@ class PersonalOrderHttpTest {
             assertEquals(before, host.adminSnapshot().position());
             var response = post(PATH, body.toString());
             assertEquals(200, response.statusCode(), response.body());
-            assertEquals(JSON.createObjectNode().put("accountId", "PERSON-SEC-alice"), JSON.readTree(response.body()));
+            var result = JSON.readTree(response.body());
+            assertFalse(result.required("receipt").asText().isBlank());
+            long due = result.required("dueTimeMillis").asLong();
+            assertTrue(due > view.required("observedMillis").asLong());
             assertEquals(before + 1, host.adminSnapshot().position());
             assertEquals(response.body(), post(PATH, body.toString()).body());
             assertEquals(before + 1, host.adminSnapshot().position());
-            assertEquals("PERSON-SEC-alice", page().at("/accounts/0").asText());
+            assertEquals(due, page().required("pendingAccountOpeningDueMillis").asLong());
             assertFalse(page().path("canOpenAccount").asBoolean());
+            assertTrue(page().required("accounts").isEmpty());
+            host.advance(host.adminSnapshot().position(), due - 1);
+            assertTrue(page().required("accounts").isEmpty());
+            host.advance(host.adminSnapshot().position(), due);
+            var opened = page();
+            assertEquals("PERSON-SEC-alice", opened.at("/accounts/0").asText());
+            assertFalse(opened.path("canOpenAccount").asBoolean());
+            assertEquals("PERSONAL_SECURITIES_ACCOUNT_OPENED", opened.at("/latestAccountOpeningResult/result").asText());
+            assertEquals(due, opened.at("/latestAccountOpeningResult/timeMillis").asLong());
+            assertFalse(opened.required("latestAccountOpeningResult").has("position"));
+            var applied = host.adminSnapshot().position();
+            assertEquals(result, JSON.readTree(post(PATH, body.toString()).body()));
+            assertEquals(applied, host.adminSnapshot().position());
             as("judy");
-            assertFalse(page().path("canOpenAccount").asBoolean());
-            assertEquals(400, post(PATH, body.toString()).statusCode());
+            var judy = page();
+            assertFalse(judy.path("canOpenAccount").asBoolean());
+            assertEquals(400, post(PATH, body.deepCopy().put("observedMillis", judy.required("observedMillis").asText()).toString()).statusCode());
             as("rita");
             assertTrue(page().at("/accounts").isEmpty());
+            assertFalse(page().has("latestAccountOpeningResult"));
             assertFalse(page().toString().contains("PERSON-SEC-alice"));
         } finally { cookie = null; }
         assertArrayEquals(source, Files.readAllBytes(parent));

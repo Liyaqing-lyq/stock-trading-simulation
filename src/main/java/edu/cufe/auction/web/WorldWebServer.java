@@ -2208,8 +2208,9 @@ public final class WorldWebServer implements AutoCloseable {
             var body = jsonBody(exchange, Set.of("action", "commandId", "observedMillis", "accountId",
                     "symbol", "side", "limitPrice", "quantity", "orderRef"));
             String action = requiredText(body, "action");
-            if ("OPEN_ACCOUNT".equals(action) && body.size() == 2) {
-                var result = host.openPersonalAccount(session.personId(), researchInteger(body, "observedMillis"));
+            if ("OPEN_ACCOUNT".equals(action) && body.size() == 3) {
+                var result = host.openPersonalAccount(session.personId(), researchInteger(body, "observedMillis"),
+                        requiredText(body, "commandId"));
                 send(exchange, 200, mapper.writeValueAsString(result));
                 return;
             }

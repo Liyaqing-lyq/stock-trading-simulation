@@ -30,6 +30,9 @@ class CourseLedgerIntegrationTest {
         try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(journal)) {
             assertTrue(CourseCompetition.read(world).rows().stream().noneMatch(r -> r.owner().equals("alice")));
             world.openRoleSession("alice", world.snapshot().position()).openPersonalSecuritiesAccount();
+            assertFalse(world.snapshot().accounts().containsKey(account));
+            long due = PersonalOrderDesk.view(world, "alice").required("pendingAccountOpeningDueMillis").asLong();
+            world.advanceTo(due);
             assertEquals(new BigDecimal("0.00"), world.snapshot().accounts().get(account).cash());
             assertTrue(world.roleView("alice").accounts().stream().anyMatch(a -> a.accountId().equals(account)));
             assertTrue(world.roleView("bob").accounts().stream().noneMatch(a -> a.accountId().equals(account)));
