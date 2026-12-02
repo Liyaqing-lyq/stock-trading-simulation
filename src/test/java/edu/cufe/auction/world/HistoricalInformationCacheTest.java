@@ -1,9 +1,12 @@
 package edu.cufe.auction.world;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.cufe.auction.world.composed.ComposedIndustryScenario;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import java.io.*;
 import java.lang.reflect.*;
+import java.nio.file.Path;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static edu.cufe.auction.world.MediaEvidenceFixtures.*;
@@ -138,6 +141,30 @@ class HistoricalInformationCacheTest {
         assertNull(cache.findTime(source, commit(1)), "no projection means no retained time side table");
         assertEquals(2, entries(cache));
         cache.clear(); assertNull(cache.findTime(source, commit(2)));
+    }
+
+    @Test void sealedChildAtSamePositionCannotUseParentTimeProof(@TempDir Path dir) throws Exception {
+        try (var parent = ComposedIndustryScenario.openTenCompanyAutonomy(dir.resolve("parent"))) {
+            long cut = parent.snapshot().position(), at = parent.snapshot().timeMillis();
+            var branch = parent.createBranch("time-child", cut, BranchOrigin.Kind.OPERATOR_BRANCH, "同位置不同运行");
+            parent.advanceTo(at + 1);
+            try (var child = WorldRuntime.openBranch(branch.childFile(), id -> branch.sealedPrefix(), parent.profile())) {
+                long p = child.snapshot().position();
+                assertEquals(cut + 1, p);
+                assertEquals(at, child.snapshot().timeMillis());
+                var original = (CommitSource) WorldRuntimeHistoricalInformationCacheTest.field("commitSource").get(parent);
+                var fork = (CommitSource) WorldRuntimeHistoricalInformationCacheTest.field("commitSource").get(child);
+                var parentFrame = original.commitAt(p).orElseThrow();
+                var childFrame = fork.commitAt(p).orElseThrow();
+                var cache = WorldRuntimeHistoricalInformationCacheTest.projectionCache(parent);
+                Object source = WorldRuntimeHistoricalInformationCacheTest.field("historicalInformationSource").get(parent);
+                assertEquals(at + 1, cache.verifiedTime(source, parentFrame));
+                assertNull(cache.verifiedTime(source, childFrame));
+                assertNull(cache.verifiedTime(new Object(), parentFrame));
+                cache.clear();
+                assertNull(cache.verifiedTime(source, parentFrame));
+            }
+        }
     }
 
 }

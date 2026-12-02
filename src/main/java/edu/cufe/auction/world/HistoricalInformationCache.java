@@ -11,7 +11,10 @@ final class HistoricalInformationCache {
     static final int MAX_BYTES = 8 * 1024 * 1024;
     private record Key(Object sourceIdentity, String runId, long position) { }
     private record Entry(byte[] commitDigest, byte[] information, long frameTimeMillis) { }
+    private record FrameTime(byte[] commitDigest, long millis) { }
     private final LinkedHashMap<Key, Entry> entries = new LinkedHashMap<>(16, .75f, true);
+    // 采访排程只需时刻。即使近期的资料被字节上限淘汰，也保留最近确认的时刻和指纹。
+    private final LinkedHashMap<Key, FrameTime> recentTimes = new LinkedHashMap<>();
     private final ObjectMapper writer;
     private final ObjectMapper reader;
     private int bytes;
@@ -26,12 +29,17 @@ final class HistoricalInformationCache {
     void remember(Object sourceIdentity, WorldCommit commit, InformationModel.State information, long frameTimeMillis) {
         Key key = new Key(sourceIdentity, commit.runId(), commit.position());
         remove(key);
+        recentTimes.remove(key);
         if (information == null) return;
         try {
+            byte[] identity = fingerprint(commit);
+            if (recentTimes.size() == MAX_ENTRIES) {
+                recentTimes.remove(recentTimes.keySet().iterator().next());
+            }
+            recentTimes.put(key, new FrameTime(identity, frameTimeMillis));
             LimitedBytes output = new LimitedBytes();
             writer.writeValue(output, information);
             byte[] payload = output.toByteArray();
-            byte[] identity = fingerprint(commit);
             while (!entries.isEmpty() && (entries.size() >= MAX_ENTRIES || bytes + payload.length > MAX_BYTES)) {
                 remove(entries.keySet().iterator().next());
             }
@@ -81,8 +89,19 @@ final class HistoricalInformationCache {
         if (removed != null) bytes -= removed.information().length;
     }
 
+    /** 只查时刻。最近确认的身份或仍可读取的完整投影均可作为依据。 */
+    Long verifiedTime(Object sourceIdentity, WorldCommit commit) {
+        var time = recentTimes.get(new Key(sourceIdentity, commit.runId(), commit.position()));
+        if (time == null) return findTime(sourceIdentity, commit);
+        try {
+            return MessageDigest.isEqual(time.commitDigest(), fingerprint(commit)) ? time.millis() : null;
+        } catch (IOException | RuntimeException unavailable) {
+            return null;
+        }
+    }
+
     /** 释放全部可丢弃投影；不影响任何权威世界状态。 */
-    void clear() { entries.clear(); bytes = 0; }
+    void clear() { entries.clear(); recentTimes.clear(); bytes = 0; }
 
     /** 同一确认源已核验的精确目标身份；未保留时调用方须从原历史取得依据。 */
     byte[] confirmedFingerprint(Object sourceIdentity, String runId, long position) {

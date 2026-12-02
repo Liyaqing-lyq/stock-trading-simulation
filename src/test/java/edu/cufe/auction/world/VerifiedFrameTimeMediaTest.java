@@ -66,6 +66,70 @@ class VerifiedFrameTimeMediaTest {
         method.setAccessible(true); return (Long) method.invoke(world, position);
     }
 
+    @Test void recentInterviewObservationSurvivesInformationByteEviction() throws Exception {
+        Path file = journal();
+        String saved;
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            long readAt = world.snapshot().timeMillis() + 1;
+            world.openRoleSession("rita").startReading("read-contact", "read-contact", readAt, "contact:investor-public", 1);
+            world.advanceTo(readAt);
+            world.advanceTo(world.roleView("rita").readings().get(0).dueAt());
+            // 只给缓存的 JSON 增加合法空白。真实存档、人物所见资料和缓存的读取结果不变。
+            var paddedWriter = new ObjectMapper() {
+                private final byte[] padding = " ".repeat(HistoricalInformationCache.MAX_BYTES / 2)
+                        .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+                @Override public void writeValue(java.io.OutputStream output, Object value) throws java.io.IOException {
+                    output.write(padding);
+                    super.writeValue(output, value);
+                }
+            };
+            var cache = new HistoricalInformationCache(paddedWriter, new ObjectMapper());
+            field("historicalInformationCache").set(world, cache);
+            long observedAt = world.snapshot().timeMillis() + 1;
+            world.advanceTo(observedAt);
+            long p = world.snapshot().position();
+            var reporter = world.openRoleSession("rita");
+            var original = (CommitSource) field("commitSource").get(world);
+            var target = original.commitAt(p).orElseThrow();
+            Object identity = field("historicalInformationSource").get(world);
+            assertNotNull(cache.find(identity, target));
+            world.advanceTo(observedAt + 1);
+            assertNull(cache.find(identity, target), "后续一帧即因字节上限淘汰旧资料");
+            assertTrue(world.snapshot().position() - p < HistoricalInformationCache.MAX_ENTRIES);
+            CountingSource source = new CountingSource(original);
+            field("commitSource").set(world, source);
+            Object cursor = field("deltaReadCursor").get(world);
+            assertEquals(observedAt, verifiedTime(world, p));
+            assertEquals(List.of(p), source.reads, "只查实际目标，不应重读此前市场或经营帧");
+            assertSame(cursor, field("deltaReadCursor").get(world));
+            source.reads.clear();
+            long due = world.snapshot().timeMillis() + world.interviewRun().config().inviteMillis();
+            reporter.inviteInterview("old-cut", "old-cut", due, new WorldRoleSession.InterviewInviteDraft(
+                    "old-cut", "investor", "核实公开说明", due + 300_000, due + 310_000, 5_000));
+            assertTrue(source.reads.contains(p));
+            assertTrue(source.reads.stream().noneMatch(i -> i < p), source.reads.toString());
+            world.advanceTo(due);
+            assertTrue(world.interviewRun().coordinations().get(WorldRuntime.roleTaskId("rita", "old-cut")).accepted());
+            saved = stateJson(world);
+        }
+        try (var restored = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            assertEquals(saved, stateJson(restored));
+        }
+    }
+
+    @Test void oldTimeOutsideTheBoundedWindowStillUsesHistoricalValidation() throws Exception {
+        try (var world = ComposedIndustryScenario.openCompactAccountableAutonomous(journal())) {
+            world.advanceTo(4);
+            long p = world.snapshot().position();
+            for (int i = 1; i <= HistoricalInformationCache.MAX_ENTRIES + 1; i++) world.advanceTo(4L + i);
+            CountingSource source = new CountingSource((CommitSource) field("commitSource").get(world));
+            field("commitSource").set(world, source);
+            assertEquals(4L, verifiedTime(world, p));
+            assertEquals(p, source.reads.size(), "超出有界时点记录的旧帧仍走历史核验");
+            assertTrue(source.reads.contains(1L));
+        }
+    }
+
     @Test void missingChangedUnverifiedAndCapturedFramesCannotAcquireTimeProof() throws Exception {
         try (WorldRuntime world = ComposedIndustryScenario.openCompactAccountableAutonomous(journal())) {
             world.advanceTo(4); long p = world.snapshot().position();

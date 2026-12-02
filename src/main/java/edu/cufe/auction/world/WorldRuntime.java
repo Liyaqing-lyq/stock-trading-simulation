@@ -21992,7 +21992,7 @@ public final class WorldRuntime implements AutoCloseable {
                     MediaObservation observation = activeMediaObservation(commit);
                     if (observation != null) return observation.timeMillis();
                     if (reserveMediaCut) return reserveMediaObservationTime(commit);
-                    Long cached = historicalInformationCache.findTime(historicalInformationSource, commit);
+                    Long cached = historicalInformationCache.verifiedTime(historicalInformationSource, commit);
                     if (cached != null) return cached;
                 }
                 // 实际目标身份可能已改变；同位置旧游标不能替代本次完整核验。
