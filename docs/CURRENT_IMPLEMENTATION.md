@@ -1,6 +1,6 @@
 # 当前实施看板
 
-候选版 `978224e` 的 14 组、25 项冻结分测、本人产权及三户分包的真实浏览器操作、第 2,322 帧严格恢复均已通过。旧源 `c266ff2` 的完整课程门禁通过 3,028 项 Java 测试、CSV、网页与 JavaDoc。候选版使用自己的完整门禁和原网址接续记录。[冻结版分项与上线状态](../logs/operating-cycle/20261202-workbench-upgrade-978224e/qualification-status.json)
+冻结版 `978224e` 已通过 14 组 25 项分测、本人产权及三户分包的真实浏览器操作，以及 504 个测试类共 3,037 项完整测试。CSV 黑盒复算、十公司账本、统一网页两种身份及 JavaDoc 均通过。原盘首日 11:41:44.810 在第 5,843 帧排空请求并封存。12 月 3 日 02:47，原网址从相同字节和 9 份原股东授权恢复，61 人、10 家公司继续向本日 15:00 运行。首批真实回复中，已具产权的 Erin 和具备登记资格的资源公司经理都选择等待。[冻结版完整验收](../logs/operating-cycle/20261127-verification-978224e/serial-verified-environment/verify.log) · [恢复前后请求核对](../logs/operating-cycle/20261202-founder-full-978224e/confirmed-request-continuity.json)
 
 原盘首日上午从已确认盘口和逐笔委托回执交叉复算，1,170 个可交易股票分钟末有 836 个空簿、204 个只有买方、130 个只有卖方。新版中 0 元与实收 10 元的 Alice 均先选董事会材料，具备零资产登记资格的董事首次也选了阅读。[盘口覆盖](experiments/20261203-morning-quote-coverage.json) · [三份实际回复](../logs/operating-cycle/20261203-v7-first-role-choices/results.json)
 
