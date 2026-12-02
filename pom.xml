@@ -50,6 +50,17 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.2.5</version>
+        <configuration>
+          <!-- 临时测试卷和测试派生的子进程随本次构建存储。正式存档在 logs 下。 -->
+          <systemPropertyVariables>
+            <java.io.tmpdir>${project.build.directory}</java.io.tmpdir>
+          </systemPropertyVariables>
+          <environmentVariables>
+            <TMP>${project.build.directory}</TMP>
+            <TEMP>${project.build.directory}</TEMP>
+            <TMPDIR>${project.build.directory}</TMPDIR>
+          </environmentVariables>
+        </configuration>
       </plugin>
 
       <!-- mvn javadoc:javadoc -> target/site/apidocs（交付物之一） -->
