@@ -885,6 +885,11 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 parameter.put("name", field[0]);
                 parameter.put("type", field[1]);
             }
+            if (RoleTradingView.TOOL_BOARD_ATTEND.equals(tool) && engineering != null
+                    && BOARD_ATTENDANCE_V1.equals(engineering.path("boardAttendancePolicy").textValue())) {
+                parameters.addObject().put("name", "recused").put("type", "boolean (optional)");
+                node.put("attendance", "省略或 false 表示本人到会；true 表示本人到会并登记回避。已到会者仍可在开会前登记回避。再次填 false 不会撤销已登记的回避。不能代其他席位登记。");
+            }
             if (RoleTradingView.TOOL_INTERVIEW_SPEAK.equals(tool) && interview != null
                     && interview.at("/activeTurn/sourceBasisEnabled").asBoolean()) {
                 parameters.addObject().put("name","sourceBasis").put("type","object (optional)");
@@ -953,11 +958,21 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 本人同帧的证券交易与持仓观察版本。 */
     public static final String MARKET_OBSERVATION_V1 = "role-market-minute-cost-v1";
 
+    /** 具名董事会议参与及任命席位回避条件观察。 */
+    public static final String BOARD_ATTENDANCE_V1 = "role-board-self-recusal-v1";
+
     /** 一次开决定的请求；字段全部由可信宿主填充，模型不可见。 */
     public record Request(String personPartyId, String actionId, String wakeReason,
                           @JsonInclude(JsonInclude.Include.NON_NULL)
                           DecisionModel.Route route,
-                          @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy) {
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy) {
+
+        /** 沿用旧档的董事会工具合同。 */
+        public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route,
+                       String marketObservationPolicy) {
+            this(personPartyId, actionId, wakeReason, route, marketObservationPolicy, null);
+        }
 
         /** 既有决定请求沿用其原始观察字段。 */
         public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route) {
@@ -977,6 +992,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             if (marketObservationPolicy != null && !MARKET_OBSERVATION_V1.equals(marketObservationPolicy)) {
                 throw new IllegalArgumentException("未知证券观察版本");
             }
+            if (boardAttendancePolicy != null && !BOARD_ATTENDANCE_V1.equals(boardAttendancePolicy))
+                throw new IllegalArgumentException("未知董事会参与版本");
         }
     }
 
@@ -1459,7 +1476,14 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 决定打开时冻结的人物与观察任职。 */
     public record Binding(String actionId, String personPartyId, String wakeReason,
                           Map<String, String> appointments,
-                          @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy) {
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy) {
+
+        /** 沿用已持久化的旧工具合同和证券观察版本。 */
+        public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments,
+                       String marketObservationPolicy) {
+            this(actionId, personPartyId, wakeReason, appointments, marketObservationPolicy, null);
+        }
 
         /** 旧记录按其原有任职与观察内容恢复。 */
         public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments) {

@@ -136,6 +136,12 @@ public final class RolePlanningContext {
                         before(finish,m.path("materialDeadline"),true,"MATERIAL_DEADLINE",blockers,unknown);
                         if (tool.equals("board.proposeAppointment") && !"MANAGER_APPOINTMENT".equals(m.path("topic").asText())) blockers.add("WRONG_TOPIC");
                         if (tool.equals("board.proposeAppointment") && m.has("appointmentRequest")) blockers.add("PROPOSAL_EXISTS");
+                        if (tool.equals("board.proposeAppointment") && m.has("appointmentCandidateAttendance")) {
+                            unknown.add("NOMINEE_ATTENDANCE_DEPENDS_ON_SELECTED_PERSON");
+                            row.put("nomineeCondition", "核对本会 appointmentCandidateAttendance。ATTENDED_NEEDS_SELF_RECUSAL 表示候选席位已到会，"
+                                    + "须由该席本人在开会前登记回避，完成后才能提出对该人的任命。其他董事陈述其将回避不能代办。"
+                                    + "RECUSED 或 NOT_ATTENDED 只说明这项条件未阻断，UNKNOWN_TO_THIS_SEAT 需先核对。");
+                        }
                         if (tool.equals("board.proposeBudget") && !"BUDGET".equals(m.path("topic").asText())) blockers.add("WRONG_TOPIC");
                         if (RoleDeliberation.CONTEXTUAL_VERSION.equals(eng.path("roleContextVersion").asText())
                                 && tool.equals("board.proposeBudget") && "BUDGET".equals(m.path("topic").asText())

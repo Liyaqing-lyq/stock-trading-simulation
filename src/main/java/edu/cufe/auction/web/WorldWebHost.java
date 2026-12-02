@@ -472,13 +472,18 @@ public final class WorldWebHost implements AutoCloseable {
                 ? DecisionRun.MARKET_OBSERVATION_V1 : null;
     }
 
+    private String boardAttendancePolicy(WorldRuntime current) {
+        return provider instanceof LiveDecisionProvider && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
+                ? DecisionRun.BOARD_ATTENDANCE_V1 : null;
+    }
+
     private boolean inputBlocked(String person) throws IOException {
         // 输入仅取当前state及本Host冻结的manifest/decisionConfig；付费wakeFacts会剥离影响尺寸的提示，不能用于免费检查缓存。
         var snapshot = runtime.snapshot();
         var previous = blockedInputs.get(person);
         if (previous != null && previous.position() == snapshot.position()
                 && previous.timeMillis() == snapshot.timeMillis()) return true;
-        var violation = runtime.autonomyInputLimitViolation(person, marketObservationPolicy(runtime, person));
+        var violation = runtime.autonomyInputLimitViolation(person, marketObservationPolicy(runtime, person), boardAttendancePolicy(runtime));
         if (violation.isPresent()) {
             setInputBlock(person, new BlockedInput(snapshot.position(), snapshot.timeMillis(), inputSize(violation.get())),null);
             return true;
@@ -511,7 +516,7 @@ public final class WorldWebHost implements AutoCloseable {
                 autonomy.busy.add(person);
                 continue;
             }
-            var input = runtime.autonomyRoleObservation(person);
+            var input = runtime.autonomyRoleObservation(person, null, boardAttendancePolicy(runtime));
             if (!input.path("pendingActions").isEmpty()) {
                 autonomy.busy.add(person);
                 continue;
@@ -739,7 +744,7 @@ public final class WorldWebHost implements AutoCloseable {
         autonomy.decisionStart = decisions.size();
         try {
             if (eventAutonomy()) for (String person : pendingPeople) {
-                autonomy.observed.put(person, wakeFacts(runtime.autonomyRoleObservation(person)));
+                autonomy.observed.put(person, wakeFacts(runtime.autonomyRoleObservation(person, null, boardAttendancePolicy(runtime))));
                 autonomy.lastWake.put(person, runtime.snapshot().timeMillis());
             }
             startLiveRoundOnWriter(runtime.snapshot().position(), autonomy.revision,
@@ -6855,7 +6860,7 @@ public final class WorldWebHost implements AutoCloseable {
             try {
                 openResult = current.openDecisions(commandId,
                         List.of(new DecisionRun.Request(person, actionId, "wake",
-                                decisionRoute(route, snapshot.revision()), marketObservationPolicy(current, person))));
+                                decisionRoute(route, snapshot.revision()), marketObservationPolicy(current, person), boardAttendancePolicy(current))));
             } catch (WorldRuntime.DecisionInputTooLargeException tooLarge) {
                 round.skipped.put(person, "INPUT_TOO_LARGE");
                 round.inputSizes.put(person, inputSize(tooLarge));

@@ -1,0 +1,24 @@
+{
+  "browser": "158.0.8127.38",
+  "classification": "CONTROLLED_GOD_TAKEOVER",
+  "person": "bob",
+  "parentFrame": "62",
+  "company": "eng-a",
+  "meetingId": "engineering-board-recusal",
+  "recused": true,
+  "commandId": "web-eng-1796183340080-1",
+  "confirmedFrame": "67",
+  "personMeetingRole": "RECUSED",
+  "parentUnaffected": true,
+  "nativeReceipt": {
+    "taskId": "web-eng-1796183340080-1-task:finish",
+    "commandId": "web-eng-1796183340080-1",
+    "kind": "ENGINEERING_BOARD_V1",
+    "companyPartyId": "eng-a",
+    "accepted": true,
+    "reason": "OK",
+    "timeMillis": 34202020,
+    "position": 66
+  },
+  "parentSha256BeforeAndAfter": "0367c4c51a05d239ba08a4130b6a800af0e67cf8298a01450ceb401d0cba3422"
+}
