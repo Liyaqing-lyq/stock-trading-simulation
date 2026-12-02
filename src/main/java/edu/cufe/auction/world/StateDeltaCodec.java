@@ -109,14 +109,26 @@ final class StateDeltaCodec {
 
     /** 已逐项校验的结果树可直接供强类型快照读取，避免再次转成整份文本。 */
     static JsonNode checkedTree(String runId, long position, String previous, String payload) throws IOException {
+        JsonNode record = JSON.readTree(payload);
+        JsonNode before = previous == null ? NullNode.instance : canonical(JSON.readTree(previous));
+        return checkedTree(runId, position, before, previous == null, record);
+    }
+
+    /** 用本档的规范 writer 读取强类型前态，逐项核对与文本路径相同的差量和摘要。 */
+    static JsonNode checkedStateTree(String runId, long position, ObjectMapper writer, Object previous, String payload)
+            throws IOException {
+        JsonNode record = JSON.readTree(payload);
+        return checkedTree(runId, position, stateTree(writer, previous), previous == null, record);
+    }
+
+    private static JsonNode checkedTree(String runId, long position, JsonNode before, boolean first, JsonNode record)
+            throws IOException {
         try {
-            JsonNode record = JSON.readTree(payload);
-            JsonNode before = previous == null ? NullNode.instance : canonical(JSON.readTree(previous));
             String baseDigest = digest(before);
             if (!VERSION.equals(record.path("version").asText()) || !runId.equals(record.path("runId").asText())
                     || !record.path("position").isIntegralNumber() || record.path("position").longValue() != position
                     || !record.path("basePosition").isIntegralNumber() || record.path("basePosition").longValue() != position - 1
-                    || (previous == null && position != 1)
+                    || (first && position != 1)
                     || !baseDigest.equals(record.path("baseDigest").asText()))
                 throw new IOException("状态差量版本、运行或基准不匹配");
             JsonNode after = patch(before, record.get("patch"));
@@ -209,6 +221,11 @@ final class StateDeltaCodec {
             for (String name : names) result.set(name, canonical(node.get(name))); return result;
         }
         if (node.isArray()) { ArrayNode result = JSON.createArrayNode(); for (JsonNode item : node) result.add(canonical(item)); return result; }
+        // 文本解析按数值范围选整数节点；TokenBuffer 会保留 Java long 或 BigInteger 的声明类型。
+        if (node.isIntegralNumber() && !node.isInt()) {
+            if (node.canConvertToInt()) return IntNode.valueOf(node.intValue());
+            if (node.isBigInteger() && node.canConvertToLong()) return LongNode.valueOf(node.longValue());
+        }
         return node;
     }
     private static String digest(JsonNode value) throws IOException {

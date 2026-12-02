@@ -6,6 +6,31 @@ import java.nio.file.*;
 import edu.cufe.auction.world.composed.ComposedIndustryScenario;
 import static org.junit.jupiter.api.Assertions.*;
 class StateDeltaCodecTest {
+ @Test void typedReplayPreservesTextNodeTypesDigestsAndValidation() throws Exception {
+  var writer = new com.fasterxml.jackson.databind.ObjectMapper();
+  var before = java.util.Map.of("原文", "中文🐟\n", "金额", new java.math.BigDecimal("0.000"),
+          "数量", java.util.List.of(7L, java.math.BigInteger.valueOf(10), (long) Integer.MAX_VALUE + 1,
+                  java.math.BigInteger.valueOf(Long.MAX_VALUE), java.math.BigInteger.TEN.pow(22)));
+  String text = writer.writeValueAsString(before);
+  String first = StateDeltaCodec.encode("r",1,null,text);
+  assertEquals(StateDeltaCodec.checkedTree("r",1,null,first), StateDeltaCodec.checkedStateTree("r",1,writer,null,first));
+  String delta = StateDeltaCodec.encode("r",2,text,text);
+  var expected = StateDeltaCodec.checkedTree("r",2,text,delta);
+  var actual = StateDeltaCodec.checkedStateTree("r",2,writer,before,delta);
+  assertEquals(expected,actual);
+  assertEquals(expected.toString(),actual.toString());
+  assertTrue(actual.at("/数量/0").isInt());
+  assertTrue(actual.at("/数量/3").isLong());
+  for (String bad : java.util.List.of(delta.replace("baseDigest\":\"", "baseDigest\":\"x"),
+          delta.replace("resultDigest\":\"", "resultDigest\":\"x"), delta.replace("\"version\":", "\"extra\":1,\"version\":"),
+          delta.replace("\"changes\":{}", "\"changes\":{\"原文\":{\"kind\":\"same\"}}"),
+          delta.replace("\"position\":2", "\"position\":2,\"position\":2"))) {
+   var oldError = assertThrows(IOException.class, () -> StateDeltaCodec.checkedTree("r",2,text,bad));
+   var newError = assertThrows(IOException.class, () -> StateDeltaCodec.checkedStateTree("r",2,writer,before,bad));
+   assertEquals(oldError.getClass(),newError.getClass());
+   assertEquals(oldError.getMessage(),newError.getMessage());
+  }
+ }
  @Test void typedStateProducesTheSameArchiveBytesAsTheFrozenTextEncoding() throws Exception {
   var writer = new com.fasterxml.jackson.databind.ObjectMapper();
   var previous = new java.util.LinkedHashMap<String,Object>();

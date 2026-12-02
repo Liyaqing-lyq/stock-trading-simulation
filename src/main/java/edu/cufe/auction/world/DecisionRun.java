@@ -992,8 +992,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 具名劳务与本人证券操作使用同一段工时的决定合同。 */
     public static final String NAMED_LABOR_GUIDE_V2 = "role-decision-field-guide-labor-v4";
 
+    /** 工程劳务邀请名单仅列出本人可联系且已登记自然人财产主体的工人。 */
+    public static final String NAMED_LABOR_GUIDE_V3 = "role-decision-field-guide-labor-v5";
+
+    static boolean includesLaborOrderFocus(String guide) {
+        return NAMED_LABOR_GUIDE_V2.equals(guide) || NAMED_LABOR_GUIDE_V3.equals(guide);
+    }
+
     static boolean includesNamedLabor(String guide) {
-        return NAMED_LABOR_GUIDE_V1.equals(guide) || NAMED_LABOR_GUIDE_V2.equals(guide);
+        return NAMED_LABOR_GUIDE_V1.equals(guide) || includesLaborOrderFocus(guide);
     }
 
     static boolean includesPersonalAccount(String guide) {

@@ -9196,7 +9196,7 @@ public final class WorldRuntime implements AutoCloseable {
         if (personalAccountOffered(snapshot, view.personPartyId(), fieldGuidePolicy))
             tools.add(PersonalAccountOpening.TOOL);
         if (DecisionRun.includesNamedLabor(fieldGuidePolicy))
-            namedLaborView(snapshot, view.personPartyId()).path("tools").forEach(t -> tools.add(t.asText()));
+            namedLaborView(snapshot, view.personPartyId(), fieldGuidePolicy).path("tools").forEach(t -> tools.add(t.asText()));
         if (onsiteDecisionClock() && tools.contains(OnsiteVisit.TOOL)
                 && decisionSiteVisits(snapshot, view.personPartyId(), view.timeMillis(), wake).appointments().stream()
                 .noneMatch(row -> !row.actions().isEmpty())) tools.remove(OnsiteVisit.TOOL);
@@ -9338,7 +9338,7 @@ public final class WorldRuntime implements AutoCloseable {
                 String task = forcedTaskId == null ? freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
                 long due = DecisionModel.actionDueMillis(model, recorded.actionId());
                 if (forcedTaskId == null && (!accountFocusAvailable(base, binding.personPartyId(), recorded.barrierAtMillis(), due, null)
-                        || (DecisionRun.NAMED_LABOR_GUIDE_V2.equals(binding.decisionFieldGuidePolicy())
+                        || (DecisionRun.includesLaborOrderFocus(binding.decisionFieldGuidePolicy())
                             && personalOrderInProgress(base, binding.personPartyId(), recorded.barrierAtMillis()))))
                     return focusRejection(recorded, args, "FOCUS_CONFLICT");
                 var request = new NamedLabor.Task(binding.personPartyId(), tool, recorded.actionId(), recorded.barrierAtMillis(),
@@ -9407,7 +9407,7 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 String taskId = forcedTaskId != null ? forcedTaskId : freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId()));
                 long due = DecisionModel.actionDueMillis(model, recorded.actionId());
-                if (forcedTaskId == null && DecisionRun.NAMED_LABOR_GUIDE_V2.equals(binding.decisionFieldGuidePolicy())
+                if (forcedTaskId == null && DecisionRun.includesLaborOrderFocus(binding.decisionFieldGuidePolicy())
                         && laborOverlaps(base, binding.personPartyId(), recorded.barrierAtMillis(), due))
                     return focusRejection(recorded, args, "FOCUS_CONFLICT");
                 return new PlacedAction(recorded.actionId(), tool, kind, taskId, command, due, mapper.writeValueAsString(body), null, null);
@@ -28176,8 +28176,8 @@ public final class WorldRuntime implements AutoCloseable {
                     if (!expectedRun.equals(commit.runId()) || previous != null &&
                             (previous.position() != commit.position() - 1 || !expectedBaseRun.equals(previous.runId())))
                         throw new IOException("状态差量基准位置或运行不符");
-                    JsonNode checked = StateDeltaCodec.checkedTree(expectedRun, commit.position(),
-                            previous == null ? null : stateCanonical().writeValueAsString(previous), payload);
+                    JsonNode checked = StateDeltaCodec.checkedStateTree(expectedRun, commit.position(),
+                            stateCanonical(), previous, payload);
                     found = snapshotMapper.treeToValue(checked, WorldState.class);
                 } else {
                     found = snapshotMapper.readValue(payload, WorldState.class);
@@ -32052,8 +32052,8 @@ public final class WorldRuntime implements AutoCloseable {
             PersonalContactHistory.describeReferenceTools(history);
             RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
             if (laborGuide) {
-                var labor = namedLaborView(cut, view.personPartyId()).put("version", fieldGuidePolicy);
-                if (DecisionRun.NAMED_LABOR_GUIDE_V2.equals(fieldGuidePolicy))
+                var labor = namedLaborView(cut, view.personPartyId(), fieldGuidePolicy);
+                if (DecisionRun.includesLaborOrderFocus(fieldGuidePolicy))
                     labor.put("focusRule","签约、交付、付款与本人发单或撤单各自占用工时，前一动作到期后才能开始重叠的另一项。");
                 if (!labor.path("companies").isEmpty() || !labor.path("contracts").isEmpty() || labor.has("lastResult") || !labor.path("pending").isEmpty())
                     ((com.fasterxml.jackson.databind.node.ObjectNode) input).set("namedLabor", labor);
@@ -39940,12 +39940,12 @@ public final class WorldRuntime implements AutoCloseable {
     /** 具名工程核验合同的本人视图，仅本公司经理和被邀请的自然人可看相应合同。 */
     public synchronized com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(String person) {
         requireOpen();
-        return namedLaborView(state, person);
+        return namedLaborView(state, person, DecisionRun.NAMED_LABOR_GUIDE_V3);
     }
 
-    private com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(WorldState base, String person) {
+    private com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(WorldState base, String person, String guide) {
         long now = base.timeMillis();
-        var result = mapper.createObjectNode().put("version", DecisionRun.NAMED_LABOR_GUIDE_V1)
+        var result = mapper.createObjectNode().put("version", guide)
                 .put("personPartyId", person).put("observedMillis", Long.toString(now));
         var companies = result.putArray("companies"); var contracts = result.putArray("contracts"); var tools = result.putArray("tools");
         if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) || base.engineering() == null) return result;
@@ -39960,7 +39960,10 @@ public final class WorldRuntime implements AutoCloseable {
             var view = companies.addObject().put("companyPartyId",company.companyPartyId())
                     .put("availableLaborBudget",budget.toPlainString()).put("availableCash",cash.toPlainString())
                     .put("periodEndMillis",Long.toString(Math.multiplyExact(period + 1, PeriodicModel.PERIOD_MILLIS)));
-            var people = view.putArray("contacts"); laborContacts(base,person,now).forEach(people::add);
+            var people = view.putArray("contacts");
+            for (String target : laborContacts(base, person, now))
+                if (!DecisionRun.NAMED_LABOR_GUIDE_V3.equals(guide) || laborWorkerOwner(target) != null)
+                    people.add(target);
             var rows = view.putArray("opportunities");
             for (var plan : company.contracts()) {
                 if (!laborSource(base,plan.contractId(),now) || claimedLaborScope(base,company.companyPartyId(),plan.contractId(),null)) continue;
@@ -40040,6 +40043,12 @@ public final class WorldRuntime implements AutoCloseable {
                 && ownerId.equals(base.accounts().get(id).ownerId())).sorted().findFirst().orElse(null);
     }
 
+    private OpeningRegistry.PropertyOwner laborWorkerOwner(String person) {
+        if ("research-system".equals(person)) return null;
+        return registry.owners().stream().filter(owner -> owner.kind() == OpeningRegistry.OwnerKind.PERSON
+                && person.equals(owner.partyId())).findFirst().orElse(null);
+    }
+
     private Object laborDraft(String tool, JsonNode args) throws IOException {
         if (!args.isObject()) throw new IllegalArgumentException("劳务参数必须是对象");
         return switch(tool) {
@@ -40112,7 +40121,8 @@ public final class WorldRuntime implements AutoCloseable {
             if (request.focusPolicy()!=null && personalOrderInProgress(state,request.person(),request.observedMillis()))
                 throw new IllegalArgumentException("本人劳务与已排交易工时冲突");
             boolean offered=false;
-            for(var allowed:namedLaborView(state,request.person()).path("tools")) if(request.tool().equals(allowed.asText())) offered=true;
+            // 既有手工排程用原始受理条件；具体工人的资格仍由到期执行器独立核对。
+            for(var allowed:namedLaborView(state,request.person(),DecisionRun.NAMED_LABOR_GUIDE_V1).path("tools")) if(request.tool().equals(allowed.asText())) offered=true;
             if(!offered) throw new IllegalArgumentException("当前本人没有此项可用劳务动作");
             if(!accountFocusAvailable(state,request.person(),state.timeMillis(),due,null)) throw new IllegalArgumentException("本人劳务动作与既有工时冲突");
             requireSchedulable(due,taskId);
@@ -40141,8 +40151,8 @@ public final class WorldRuntime implements AutoCloseable {
         var company=base.engineering().config().specOf(draft.companyPartyId());
         requireLabor(company!=null && activeManager(base.roles(),request.person(),draft.companyPartyId(),now),"NOT_AUTHORIZED");
         requireLabor(!request.person().equals(draft.workerPartyId()) && laborContacts(base,request.person(),now).contains(draft.workerPartyId()),"WORKER_NOT_REACHABLE");
-        var owner=registry.owners().stream().filter(o -> o.kind()==OpeningRegistry.OwnerKind.PERSON && draft.workerPartyId().equals(o.partyId())).findFirst().orElse(null);
-        requireLabor(owner!=null && !"research-system".equals(draft.workerPartyId()),"WORKER_NOT_ELIGIBLE");
+        var owner=laborWorkerOwner(draft.workerPartyId());
+        requireLabor(owner!=null,"WORKER_NOT_ELIGIBLE");
         requireLabor(!base.engineering().namedLabor().contracts().containsKey(draft.offerId()),"OFFER_ID_ALREADY_USED");
         requireLabor(company.contracts().stream().anyMatch(p -> p.contractId().equals(draft.opportunityId()))
                 && laborSource(base,draft.opportunityId(),now),"OPPORTUNITY_UNAVAILABLE");
