@@ -140,7 +140,9 @@ class NamedLaborLifecycleTest {
             assertEquals("work-1",w.namedLaborView("bob").at("/companies/0/completedWorkOrders/0/workId").asText());
             var ops=w.snapshot().accounts().get("ENG-A-OPS");
             var args=offer(w,"first-work-review","nina","A1").put("workId","work-1");
-            perform(w,"bob","work-propose","labor.propose",args);
+            w.beginDecisionSession("work-review");
+            String offered=decide(w,"bob","work-propose","labor.propose",args);
+            assertEquals("work-1",JSON.readTree(offered).at("/engineering/namedLabor/companies/0/completedWorkOrders/0/workId").asText());
             String doc=w.namedLaborView("nina").at("/contracts/0/docId").asText();
             assertEquals("labor-work-order:first-work-review",doc);
             assertTrue(w.roleView("nina").catalog().stream().anyMatch(d -> doc.equals(d.docId())));
@@ -150,7 +152,7 @@ class NamedLaborLifecycleTest {
             assertFalse(w.namedLaborView("nina").path("tools").toString().contains("labor.perform"));
             NamedLaborFixture.read(w,"nina",doc);
             var report=delivery(w,"first-work-review","A1").put("totalUnits",2);
-            perform(w,"nina","work-report","labor.perform",report);
+            decide(w,"nina","work-report","labor.perform",report);
             assertEquals("PAID",w.namedLaborView("nina").at("/contracts/0/status").asText());
             assertEquals(2,w.namedLaborView("nina").at("/contracts/0/report/totalUnits").asLong());
             assertEquals(ops,w.snapshot().accounts().get("ENG-A-OPS"));
@@ -180,5 +182,21 @@ class NamedLaborLifecycleTest {
             assertEquals(original,w.snapshot().decisions().orElseThrow().state().decisions().stream().filter(d->"open-offer".equals(d.actionId())).findFirst().orElseThrow().inputText());
             assertEquals("DECLINED",w.namedLaborView("nina").at("/lastResult/result").asText());
         }
+        Path forged=dir.resolve("changed-payee.journal");
+        try(var source=new WorldJournal(fixture.parent(),RunManifest.BOARD_AUDIENCE_RUN_ID);
+            var target=new WorldJournal(forged,RunManifest.BOARD_AUDIENCE_RUN_ID)) {
+            for(var commit:source.commits()) {
+                var events=new java.util.ArrayList<WorldEvent>();
+                for(var event:commit.events()) {
+                    if("NAMED_LABOR_CONTRACT_V1".equals(event.type())) {
+                        var changed=(ObjectNode)JSON.readTree(event.payload());
+                        changed.put("workerPartyId","omar");
+                        events.add(new WorldEvent(event.eventId(),event.type(),changed.toString()));
+                    } else events.add(event);
+                }
+                target.commit(commit.commandId(),commit.commandContent(),commit.result(),events);
+            }
+        }
+        assertThrows(java.io.IOException.class,()->ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(forged));
     }
 }
