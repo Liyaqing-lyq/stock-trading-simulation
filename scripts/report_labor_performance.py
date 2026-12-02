@@ -14,18 +14,33 @@ def add_labor(report, evidence):
     contracts = evidence.get("namedLaborContracts", [])
     if not contracts:
         return report
-    companies, people = {}, {}
+    companies, people, operators = {}, {}, {}
     for contract in contracts:
+        operator = None
+        if contract.get("opsMandateId") is not None:
+            operator = operators.setdefault(contract["companyPartyId"], {
+                "contractsAwaitingReview": 0, "acceptedExpense": Decimal("0.00"),
+                "payable": Decimal("0.00"), "paidCash": Decimal("0.00")})
+            if contract["status"] == "SUBMITTED":
+                operator["contractsAwaitingReview"] += 1
         if contract["status"] not in ("COMPLETED", "PAID"):
             continue
         delivery = contract.get("report") or {}
         if (not delivery.get("reportId") or delivery.get("authorPartyId") != contract["workerPartyId"]
                 or delivery.get("docId") != contract["docId"] or delivery.get("version") != contract["version"]):
             raise ValueError("已确认劳务费用缺少签名报告或相符的原始资料版本")
-        company = companies.setdefault(contract["companyPartyId"], {"expense": Decimal("0.00"), "payable": Decimal("0.00")})
         worker = people.setdefault(contract["workerOwnerId"], {"earned": Decimal("0.00"), "receivable": Decimal("0.00"), "paidCash": Decimal("0.00")})
         wage = contract["wage"]
-        company["expense"] += wage
+        if operator is None:
+            company = companies.setdefault(contract["companyPartyId"], {"expense": Decimal("0.00"), "payable": Decimal("0.00")})
+            company["expense"] += wage
+        else:
+            if not contract.get("opsAcceptance"):
+                raise ValueError("运营户分包费用缺少已确认验收")
+            company = operator
+            operator["acceptedExpense"] += wage
+            if contract["status"] == "PAID":
+                operator["paidCash"] += wage
         worker["earned"] += wage
         if contract["status"] == "COMPLETED":
             company["payable"] += wage
@@ -70,6 +85,19 @@ def add_labor(report, evidence):
     report["namedLabor"] = {"companies": companies, "people": people,
                             "basis": "已确认未付工资计入本人净资产。实付后由工资应收转为现金。"
                                      "investmentNetWorth 和 performance 按投资权益计算，实际到账的劳动报酬列资本流。"}
+    if operators:
+        sources = evidence["manufacturingLaborPayments"]
+        for owner, values in operators.items():
+            batches = [b for b in sources if b["operatorOwner"] == owner]
+            if not batches:
+                raise ValueError("运营户分包费用缺少制造公司原批次人工")
+            values["manufacturer"] = batches[0]["manufacturer"]
+            values["operatorAccount"] = batches[0]["operatorAccount"]
+            values["factoryBatchLaborReceived"] = sum((b["originalFactoryLaborPayment"] for b in batches), Decimal("0.00"))
+            for key, value in list(values.items()):
+                if isinstance(value, Decimal):
+                    values[key] = str(value)
+        report["namedLabor"]["manufacturingOperators"] = operators
     return report
 
 

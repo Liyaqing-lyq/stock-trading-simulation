@@ -184,6 +184,7 @@ function clearSecrets() {
 
 function clearAdminDom() {
   clearFounderMandates();
+  globalThis.OpsLaborMandatesPanel?.clear();
   globalThis.WorldExposure?.clear();
   globalThis.WorldHome?.clear();
   state.capabilities = null;

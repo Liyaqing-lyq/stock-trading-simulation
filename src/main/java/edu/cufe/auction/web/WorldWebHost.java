@@ -310,6 +310,10 @@ public final class WorldWebHost implements AutoCloseable {
         return Set.copyOf(people);
     }
 
+    Map<String,Object> opsLaborMandates(com.fasterxml.jackson.databind.JsonNode body, long expected, Long end) throws Exception {
+        return call(() -> OpsMandateAdministration.visit(readyNow(),body,expected,end));
+    }
+
     Map<String,Object> founderMandates() throws Exception {
         return call(() -> FounderMandateAdministration.view(readyNow()));
     }
@@ -486,7 +490,7 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
         return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.NAMED_LABOR_GUIDE_V3 : null;
+                ? DecisionRun.NAMED_LABOR_GUIDE_V4 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {

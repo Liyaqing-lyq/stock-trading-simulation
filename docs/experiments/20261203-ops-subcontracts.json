@@ -1,0 +1,183 @@
+{
+  "title": "三家制造运营户具名分包、原工厂人工与个人工资逐笔核对",
+  "originalWorld": {
+    "runId": "web-ten-company-autonomy-v25",
+    "position": 5641,
+    "journal": "logs/operating-cycle/20261202-morning-market/after-lunch-5641.journal",
+    "sha256": "fa01db242bb6926dbc5ba682c9737c456054ce24047f43313421b35a4ff9daef",
+    "role": "原盘旧报表兼容检查",
+    "subcontractPayments": 0
+  },
+  "controlledWorld": {
+    "runId": "web-ten-company-autonomy-v25",
+    "journal": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-one.journal",
+    "position": 500,
+    "sha256": "120e48a67c7bfe1595dc750cac61f88e0709b267cc1752faf293c9b3b3ecb414",
+    "baselineJournal": "logs/operating-cycle/20261203-ops-subcontract-factories/prepared-three.journal",
+    "baselineSha256": "3b5b0214dfefbd1aede9e64f1ff44950a0940e740742b1b72a5da0cadda0489b",
+    "baselinePosition": 393,
+    "first393FramesByteIdentical": true,
+    "method": "独立普通V25受控样本。测试代码指定董事会、投产、具名授权、签约、验收和兑付动作，经本人原生菜单、工时和账本执行。外部模型请求0次。"
+  },
+  "factories": [
+    {
+      "company": "mfg-tech",
+      "batch": "mfg-tech-START_BATCH:batch",
+      "product": "P1",
+      "quantity": 2,
+      "unitLabor": "4.00",
+      "originalFactoryPayment": "8.00",
+      "originalPaymentPosition": 373,
+      "finishedPosition": 389,
+      "operator": "mfg-tech-ops",
+      "acceptingRepresentative": "bob",
+      "approvalGrant": "mandate-mfg-tech",
+      "worker": "nina",
+      "payee": "HOUSE-NINA",
+      "wagePaid": "2.00",
+      "wagePosition": 440
+    },
+    {
+      "company": "mfg-struct",
+      "batch": "mfg-struct-START_BATCH:batch",
+      "product": "P1",
+      "quantity": 2,
+      "unitLabor": "6.00",
+      "originalFactoryPayment": "12.00",
+      "originalPaymentPosition": 376,
+      "finishedPosition": 393,
+      "operator": "mfg-struct-ops",
+      "acceptingRepresentative": "bob",
+      "approvalGrant": "mandate-mfg-struct-successor",
+      "worker": "omar",
+      "payee": "HOUSE-OMAR",
+      "wagePaid": "2.00",
+      "wagePosition": 468
+    },
+    {
+      "company": "mfg-versa",
+      "batch": "mfg-versa-START_BATCH:batch",
+      "product": "MAT-P",
+      "quantity": 2,
+      "unitLabor": "3.00",
+      "originalFactoryPayment": "6.00",
+      "originalPaymentPosition": 379,
+      "finishedPosition": 385,
+      "operator": "mfg-versa-ops",
+      "acceptingRepresentative": "carol",
+      "approvalGrant": "mandate-mfg-versa",
+      "worker": "alice",
+      "payee": "PERSON-SEC-alice",
+      "wagePaid": "2.00",
+      "wagePosition": 500
+    }
+  ],
+  "reconciliation": {
+    "manufacturerProductionLaborPaid": "26.00",
+    "operatorSubcontractPayrollPaid": "6.00",
+    "unchangedManufacturerCashFrom393Through500": {
+      "MFG-TECH-CASH": "11944.00",
+      "MFG-STRUCT-CASH": "8908.00",
+      "MFG-VERSA-CASH": "6964.00"
+    },
+    "cashTotalAtAllNineCuts": "447500.00",
+    "operatorNetWorth": "三家运营户的机构估值均保留空值。工厂支付原人工与运营户后续支付个人工资分别列账。"
+  },
+  "cutoffColumns": [
+    "position",
+    "confirmedEvent",
+    "OPS工资累计实付笔数",
+    "OPS工资累计实付金额",
+    "科技运营现金",
+    "结构运营现金",
+    "通用运营现金",
+    "Alice证券账户现金（未开户为null）"
+  ],
+  "cutoffs": [
+    [393, "三厂均已完工，尚无具名分包", 0, "0.00", "8.00", "12.00", "6.00", null],
+    [435, "科技工人提交报告", 0, "0.00", "8.00", "12.00", "6.00", null],
+    [440, "科技代表验收并付Nina", 1, "2.00", "6.00", "12.00", "6.00", null],
+    [459, "结构工人提交报告", 1, "2.00", "6.00", "12.00", "6.00", null],
+    [468, "结构继任代表Bob验收并付Omar", 2, "4.00", "6.00", "10.00", "6.00", null],
+    [486, "通用工人Alice提交报告", 2, "4.00", "6.00", "10.00", "6.00", null],
+    [491, "通用代表验收，尚无本人收款账户", 2, "4.00", "6.00", "10.00", "6.00", null],
+    [495, "Alice本人开户", 2, "4.00", "6.00", "10.00", "6.00", "0.00"],
+    [500, "通用代表付Alice", 3, "6.00", "6.00", "10.00", "4.00", "2.00"]
+  ],
+  "aliceWealthColumns": [
+    "position",
+    "个人总净资产",
+    "投资权益",
+    "劳务应收",
+    "已开户",
+    "证券收益状态",
+    "收益率"
+  ],
+  "aliceWealth": [
+    [486, "0.00", "0.00", "0.00", false, "NON_POSITIVE_EQUITY", null],
+    [491, "2.00", "0.00", "2.00", false, "NON_POSITIVE_EQUITY", null],
+    [495, "2.00", "0.00", "2.00", true, "NON_POSITIVE_EQUITY", null],
+    [500, "2.00", "2.00", "0.00", true, "NON_POSITIVE_EQUITY", null]
+  ],
+  "finalSecuritiesReturns": {
+    "nina": "0.000000000000",
+    "omar": "0.000000000000",
+    "alice": null,
+    "basis": "实付工资列本人的外来资本流。Alice开局权益为零，区间证券收益率无定义。"
+  },
+  "historicalCompatibility": {
+    "oldSource": "0aa29a37a269bda8d7fb4492fc159a54bd25b90e",
+    "auditByteIdentical": [
+      {
+        "sample": "original-5641",
+        "position": 5641,
+        "sha256": "8044a149093f66332382d7241d5de74d76df6f448c8e5ce02e9d3dbb2a5d03c6"
+      },
+      {
+        "sample": "engineering-receivable",
+        "position": 196,
+        "sha256": "2d7900087cd311f7460228abb2806d2250abf86acb71ea20155efebc289f067b"
+      },
+      {
+        "sample": "engineering-paid",
+        "position": 205,
+        "sha256": "8af00e9c84ea9cb5abd8208c237374550a7ce7885c4047aaf15771271be5c9a5"
+      },
+      {
+        "sample": "engineering-work-order",
+        "position": 211,
+        "sha256": "57377510b38acdf4e2916112380dba1b35ae9d5017ea6eb493a9b8be57881fc0"
+      },
+      {
+        "sample": "manufacturing-without-subcontract",
+        "position": 393,
+        "sha256": "97396909e1e1298a60a3fe9b1c72ea3aef9d6de07d4bb37a0258ad789d72bb05"
+      }
+    ],
+    "ownerReportsByteIdentical": [
+      {
+        "position": 196,
+        "sha256": "8da8ba97e200260caed68c5017621617e441778f22e8126b1be39bf225b022d6"
+      },
+      {
+        "position": 205,
+        "sha256": "aca66d384a8fa8eea3bb534b9e7f00b3f80b090a78898e3afb90e0bc32f366e5"
+      },
+      {
+        "position": 211,
+        "sha256": "947efc533d1f7666ec757a3f7cf48a1ea3c3276c7bb2ce066c69a150abeb83f4"
+      }
+    ],
+    "encoding": "UTF8 LF json indent2"
+  },
+  "evidence": {
+    "independentNinePrefixes": "logs/operating-cycle/20261203-ops-labor-accounting/native-prefix-comparison.json",
+    "strictOwnerExports": "logs/operating-cycle/20261203-ops-labor-accounting/owner-export-comparison.json",
+    "legacyComparison": "logs/operating-cycle/20261203-ops-labor-accounting/legacy-byte-comparison.json",
+    "strictNativeReopen": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-one.log",
+    "nativeScenario": "src/test/java/edu/cufe/auction/world/composed/OpsSubcontractWorldTest.java",
+    "independentRegression": "scripts/test_ten_company_ops_labor.py",
+    "auditTestLog": "logs/operating-cycle/20261203-ops-labor-accounting/ten-company-unit.log",
+    "engineeringTestLog": "logs/operating-cycle/20261203-ops-labor-accounting/engineering-unit.log"
+  }
+}

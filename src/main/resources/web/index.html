@@ -15,6 +15,17 @@
 <details id="founder-panel" class="card" hidden><summary>创始股东交易代理</summary><p>按股东逐户授权。代理只能操作所列账户和证券的限价买入、限价卖出与撤单。登记当日计作第一日，在第 90 个自然日 15:00 到期。</p>
 <div class="inline-form"><label for="founder-seat">股东与代理人</label><select id="founder-seat"></select><button id="founder-refresh" type="button">刷新登记</button><button id="founder-register" type="button" disabled>登记所选代理</button><button id="founder-revoke" type="button" disabled>撤销所选授权</button></div>
 <p id="founder-detail" class="world-note"></p><p id="founder-result" role="status"></p></details>
+<details id="ops-mandates-panel" class="card" hidden><summary>制造运营户分包授权</summary>
+<p>逐户登记受托人和自有资金上限。授权从当前世界时点生效，受托人自行决定是否提出劳务合同。</p>
+<form id="ops-mandates-form"><fieldset id="ops-mandates-fields" disabled><div class="inline-form">
+<label>运营户 <select id="ops-mandates-owner"></select></label>
+<label>具名受托人 <select id="ops-mandates-person" required></select></label>
+<label>授权上限（元） <input id="ops-mandates-budget" type="text" inputmode="decimal" required></label>
+<label>到期世界毫秒 <input id="ops-mandates-end" type="text" inputmode="numeric" pattern="[0-9]+" required></label>
+<button type="submit">登记分包授权</button></div></fieldset></form>
+<button type="button" id="ops-mandates-refresh">刷新登记</button><p id="ops-mandates-clock" class="hint"></p>
+<div id="ops-mandates-history"></div><p id="ops-mandates-status" role="status"></p></details>
+<script defer src="/ops-mandates.js"></script>
 <section id="world-connected" hidden>
 <div class="card world-live-control"><div><h2>让世界继续发生</h2><p>每一步推进一个实验日，等待经营、阅读与交易的实际结果后再继续。</p><p id="world-connected-status" class="world-note" role="status" aria-live="polite"></p></div><div class="world-run-buttons"><button id="world-connected-toggle" class="primary" type="button">开始运行</button><button id="world-connected-day" type="button">运行一天</button></div></div>
 <div id="world-connections" class="world-connections" aria-label="本世界实际活动统计"></div>

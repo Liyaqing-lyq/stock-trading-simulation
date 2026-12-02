@@ -684,19 +684,164 @@ def checked_dividend(frame, now, book, previous_cash, cash, issuer_symbol, previ
     return {**row, "cashPaid": proof["total"], "recipients": legs}
 
 
-def checked_labor_payments(frame, now, engineering, access, accounts, previous_cash, seen):
+MANUFACTURING_OPERATORS = {name: name + "-ops" for name in ("mfg-tech", "mfg-struct", "mfg-versa")}
+RESERVED_OPS_CONTRACTS = {"OFFERED", "ACCEPTED", "SUBMITTED", "COMPLETED", "PAID"}
+
+
+def record_batch_source(frame, now, operations, governance, accounts, before_cash, sources):
+    if not operations or not frame["commandId"].startswith("task:"):
+        return
+    task = frame["commandId"][5:]
+    report = operations["reports"].get(task)
+    if not report or not report["accepted"] or report["companyPartyId"] not in MANUFACTURING_OPERATORS:
+        return
+    company, batch_id = report["companyPartyId"], report["businessId"]
+    if report["action"] not in ("START_BATCH", "COMPLETE_BATCH"):
+        return
+    ledger = next(c["ledger"] for c in operations["companies"] if c["companyPartyId"] == company)
+    batch = ledger["batches"][batch_id]
+    owner = MANUFACTURING_OPERATORS[company]
+    key = (owner, batch_id)
+    if (report["position"] != frame["position"] or report["timeMillis"] != now or report["taskId"] != task
+            or batch["batchId"] != batch_id):
+        raise ValueError("制造批次与原生任务回报不同")
+    if report["action"] == "COMPLETE_BATCH":
+        if key not in sources or batch["status"] != "FINISHED" or batch["completesAt"] > now:
+            raise ValueError("完工批次没有对应的真实投产回报")
+        sources[key].update(finishedPosition=frame["position"], finishedAtMillis=now)
+        return
+    payer, payee = ledger["accounts"]["companyAccountId"], ledger["accounts"]["opsAccountId"]
+    product, = [p for p in ledger["spec"]["products"] if p["productId"] == batch["productId"] and p["generation"] == batch["generation"]]
+    amount = product["laborPerUnit"] * batch["quantity"]
+    if (key in sources or batch["status"] != "IN_PROGRESS" or batch["startedAt"] != now or batch["quantity"] <= 0
+            or batch["laborCost"] != amount or report["amount"] != amount or accounts[payee]["ownerId"] != owner
+            or accounts[payer]["ownerId"] != ledger["accounts"]["companyOwnerId"]
+            or before_cash[payer] - accounts[payer]["cash"] != amount or accounts[payee]["cash"] - before_cash[payee] != amount):
+        raise ValueError("制造批次原人工与产品单耗、公司付款及运营户收款不同")
+    if amount:
+        commitment, = [x for x in governance["boards"][company]["board"]["commitments"]
+                       if x["commitmentId"] == "ops-labor:" + batch_id]
+        if (commitment["category"] != "PRODUCTION_LABOR" or commitment["reserved"] != amount
+                or commitment["spent"] != amount or commitment["released"] != 0):
+            raise ValueError("原生产人工与制造公司预算承诺不同")
+    sources[key] = dict(manufacturer=company, manufacturerAccount=payer, operatorOwner=owner, operatorAccount=payee,
+                        batchId=batch_id, productId=product["productId"], quantity=batch["quantity"], generation=batch["generation"],
+                        productionLaborPerUnit=product["laborPerUnit"], originalFactoryLaborPayment=amount,
+                        startPosition=frame["position"], finishedPosition=None, finishedAtMillis=None)
+
+
+def check_grant(grants, grant_id, owner, who, when, first_seen):
+    grant = grants.get(grant_id)
+    if (not grant or grant["grantId"] != grant_id or grant["ownerId"] != owner or grant["personPartyId"] != who
+            or not grant["startsAt"] <= when < grant["endsAt"]):
+        raise ValueError("运营户具名代表、授权编号或期限与合同原件不同")
+    # 同一世界毫秒可以有多笔确认。已核实的验收可先于该毫秒稍后确认的撤权。
+    revoked = grant.get("revokedAt")
+    if revoked is not None and (revoked < when or (revoked == when and first_seen)):
+        raise ValueError("办理时运营授权已撤销")
+
+
+def check_subcontracts(frame, contracts, grants, sources, accounts, now, prior_status):
+    transitions = {None: {"OFFERED"}, "OFFERED": {"ACCEPTED", "EXPIRED", "DECLINED"},
+                   "ACCEPTED": {"SUBMITTED", "EXPIRED"}, "SUBMITTED": {"COMPLETED", "PAID"}, "COMPLETED": {"PAID"}}
+    stamped = {}
+    for event in frame["events"]:
+        if event["type"] == "NAMED_LABOR_CONTRACT_V1":
+            c = decode(event["payload"])
+            if c.get("opsMandateId") is not None:
+                key = c["offerId"]
+                if (key in stamped or contracts.get(key) != c or not frame["commandId"].startswith("task:")
+                        or event["eventId"] != "named-labor:" + frame["commandId"][5:]):
+                    raise ValueError("分包合同与同一任务的唯一原生回执不同")
+                stamped[key] = c
+    commitments, outstanding, open_scopes, new_offers = Counter(), Counter(), set(), set()
+    statuses = {}
+    for key, contract in contracts.items():
+        issuing = contract.get("opsMandateId")
+        if issuing is None:
+            continue
+        owner, status, wage = contract["companyPartyId"], contract["status"], contract["wage"]
+        scope = (owner, contract.get("workId"))
+        batch = sources.get(scope)
+        before = prior_status.get(key)
+        if ((before != status) != (key in stamped) or (before != status and status not in transitions.get(before, set()))):
+            raise ValueError("分包合同进度缺少真实的本人任务回执或不遵守先后次序")
+        statuses[key] = status
+        if (not batch or batch["finishedAtMillis"] is None or batch["originalFactoryLaborPayment"] <= 0
+                or not batch["finishedAtMillis"] <= contract["confirmedAtMillis"] <= now or key != contract["offerId"] or wage <= 0
+                or contract["opportunityId"] != batch["productId"] or contract["docId"] != "ops-labor-batch:" + key
+                or contract["version"] != 1 or contract["managerPartyId"] == contract["workerPartyId"]):
+            raise ValueError("运营户分包不属于本户真实完工批次或本人专用摘录")
+        check_grant(grants, issuing, owner, contract["managerPartyId"], contract["confirmedAtMillis"], before is None)
+        if before is None:
+            new_offers.add(batch["operatorAccount"])
+        if status in RESERVED_OPS_CONTRACTS:
+            if scope in open_scopes:
+                raise ValueError("同一原制造批次有重复有效的具名工资合同")
+            open_scopes.add(scope)
+            commitments[issuing] += wage
+            if status != "PAID":
+                outstanding[batch["operatorAccount"]] += wage
+        report = contract.get("report")
+        if bool(report) != (status in {"SUBMITTED", "COMPLETED", "PAID"}) or (report and (
+                report.get("reportId") != "labor-report:" + key or report.get("authorPartyId") != contract["workerPartyId"]
+                or report.get("docId") != contract["docId"] or report.get("version") != contract["version"]
+                or report.get("totalUnits") != batch["quantity"] or report.get("unitPrice") != batch["productionLaborPerUnit"]
+                or not contract["confirmedAtMillis"] <= report["completedAtMillis"] <= now
+                or report["completedAtMillis"] >= contract["deliverByMillis"])):
+            raise ValueError("分包工人的署名报告、交付时点或原批次单位人工与数量不符")
+        accepted = contract.get("opsAcceptance")
+        if bool(accepted) != (status in {"COMPLETED", "PAID"}):
+            raise ValueError("分包工资须有有效验收，提交报告本身不能确认工资")
+        if accepted:
+            at = accepted["atMillis"]
+            if (accepted["offerId"] != key or accepted["personPartyId"] == contract["workerPartyId"]
+                    or not report["completedAtMillis"] <= at <= now
+                    or (status == "PAID" and not at <= contract["paidAtMillis"] <= now)):
+                raise ValueError("运营户验收时间或签署人不符")
+            check_grant(grants, accepted["grantId"], owner, accepted["personPartyId"], at, before not in {"COMPLETED", "PAID"})
+        if key in stamped and status != "EXPIRED":
+            command = decode(frame["commandContent"])
+            args = decode(command["args"])
+            tool = {"OFFERED": "labor.subcontract", "ACCEPTED": "labor.accept", "DECLINED": "labor.decline",
+                    "SUBMITTED": "labor.perform", "COMPLETED": "labor.approve",
+                    "PAID": "labor.opsPay" if before == "COMPLETED" else "labor.approve"}[status]
+            if command["tool"] != tool or args["offerId"] != key:
+                raise ValueError("分包回执与原办理工具或合同编号不同")
+            if tool in {"labor.subcontract", "labor.approve", "labor.opsPay"}:
+                check_grant(grants, args["grantId"], owner, command["person"], now, True)
+                if (command["person"] == contract["workerPartyId"] or (tool == "labor.subcontract" and args["grantId"] != issuing)
+                        or (tool == "labor.approve" and args["grantId"] != accepted["grantId"])):
+                    raise ValueError("出约、验收及付款须由当时的本户代表办理")
+            elif command["person"] != contract["workerPartyId"]:
+                raise ValueError("签约、拒绝或交付须由工人本人办理")
+    if prior_status.keys() - statuses.keys():
+        raise ValueError("已确认的运营户合同从记录中消失")
+    if any(amount > grants[grant]["budget"] for grant, amount in commitments.items()):
+        raise ValueError("运营户已承诺的分包工资超过原授权累计额度")
+    if any(outstanding[account] > accounts[account]["cash"] for account in new_offers):
+        raise ValueError("新增分包超出运营户自有现金")
+    return statuses
+
+
+def checked_labor_payments(frame, now, engineering, access, accounts, previous_cash, seen,
+                           manufacturing_sources=None, ops_status=None):
     """同一确认帧须有具名报告、已付合同、已用的既有预算及一进一出的实际现金。"""
     contracts = ((engineering or {}).get("labor") or {}).get("contracts", {})
     receipts = [event for event in frame["events"] if event["type"] == LABOR_PERSONAL_CAPITAL_FLOW]
-    if not contracts and not receipts and not seen:
+    if not contracts and not receipts and not seen and not ops_status:
         return []
     paid = {key for key, contract in contracts.items() if contract["status"] == "PAID"}
     if not seen <= paid:
         raise ValueError("已实付的劳务合同在后续确认点消失")
     employers = {c["companyPartyId"]: c for c in engineering["config"]["companies"]}
     bindings = {(b["personPartyId"], b["accountId"]) for b in access["personAccounts"]}
+    next_ops_status = None
+    if ops_status or any(c.get("opsMandateId") is not None for c in contracts.values()):
+        next_ops_status = check_subcontracts(frame, contracts, engineering["labor"].get("opsMandates", {}), manufacturing_sources or {},
+                                             accounts, now, ops_status or {})
     for key, contract in contracts.items():
-        if contract["status"] not in ("COMPLETED", "PAID"):
+        if contract.get("opsMandateId") is not None or contract["status"] not in ("COMPLETED", "PAID"):
             continue
         report = contract.get("report") or {}
         company = employers[contract["companyPartyId"]]
@@ -724,8 +869,10 @@ def checked_labor_payments(frame, now, engineering, access, accounts, previous_c
                 or commitment["released"] != 0 or commitment["spent"] != (contract["wage"] if is_paid else 0)
                 or commitment["status"] != ("CLOSED" if is_paid else "ACTIVE")):
             raise ValueError("劳务费用、应付或实付与同一人工预算承诺不符")
-    if frame.get("result") == "COMPLETED_UNPAID" and (receipts or previous_cash != {k: v["cash"] for k,v in accounts.items()}):
-        raise ValueError("已履约欠付的同一确认帧发生现金转移")
+    unpaid = frame.get("result") == "COMPLETED_UNPAID"
+    submitted = frame.get("result") == "SUBMITTED" and any(e["type"] == "NAMED_LABOR_CONTRACT_V1" for e in frame["events"])
+    if (unpaid or submitted) and (receipts or previous_cash != {k: v["cash"] for k,v in accounts.items()}):
+        raise ValueError("交付待验收或已验收欠付的同一劳务帧发生现金转移")
     current, moves, rows = set(), Counter(), []
     for event in receipts:
         flow = decode(event["payload"])
@@ -737,12 +884,19 @@ def checked_labor_payments(frame, now, engineering, access, accounts, previous_c
                 or flow["position"] != frame["position"] or flow["atMillis"] != now or contract["paidAtMillis"] != now):
             raise ValueError("劳务付款重复或缺少同一位置的已付合同")
         report = contract.get("report") or {}
-        company = employers[contract["companyPartyId"]]
         employer_account, personal_account = flow["fromAccountId"], flow["toAccountId"]
+        if contract.get("opsMandateId") is not None:
+            source = manufacturing_sources[(contract["companyPartyId"], contract["workId"])]
+            paying_owner, paying_account = source["operatorOwner"], source["operatorAccount"]
+        else:
+            company = employers[contract["companyPartyId"]]
+            if personal_account == company["opsAccountId"]:
+                raise ValueError("工程劳务不得支付到原聚合人工账户")
+            paying_owner, paying_account = company["companyOwnerId"], company["companyAccountId"]
         amount = flow["amount"]
         if (report["reportId"] != flow["evidenceRef"] or amount != contract["wage"]
-                or flow["actorOwnerId"] != flow["fromOwnerId"] or flow["fromOwnerId"] != company["companyOwnerId"]
-                or employer_account != company["companyAccountId"] or personal_account == company["opsAccountId"]
+                or flow["actorOwnerId"] != flow["fromOwnerId"] or flow["fromOwnerId"] != paying_owner
+                or employer_account != paying_account or personal_account == paying_account
                 or flow["toOwnerId"] != contract["workerOwnerId"] or personal_account != contract["workerAccountId"]
                 or (contract["workerPartyId"], personal_account) not in bindings
                 or accounts[personal_account]["ownerId"] != flow["toOwnerId"] or accounts[employer_account]["ownerId"] != flow["fromOwnerId"]):
@@ -757,6 +911,8 @@ def checked_labor_payments(frame, now, engineering, access, accounts, previous_c
             accounts[key]["cash"] - previous_cash[key] != moves[key] for key in accounts)):
         raise ValueError("具名劳务实付与本帧现金逐户变动不符")
     seen.update(current)
+    if next_ops_status is not None and ops_status is not None:
+        ops_status.update(next_ops_status)
     return rows
 
 
@@ -769,7 +925,7 @@ def audit(source, target_days=None):
     prior_time, run_id, opening_total = 0, None, None
     opening, previous_cash, gaps = None, None, []
     decision_owners = {}
-    read_ids = {}
+    read_ids, ops_worker_reads = {}, {}
     confirmed_trade_ids, filled_by_order = set(), Counter()
     orders, symbols = [], []
     dividends, issuer_symbol = None, None
@@ -777,6 +933,7 @@ def audit(source, target_days=None):
     loan_profile, fields = None, FIELDS
     loan_requests = {}
     paid_labor = set()
+    manufacturing_sources, ops_status = {}, {}
     dividend_meetings = set()
     for frame in checked_frames(source, file_digest):
         position = frame["position"]
@@ -813,7 +970,7 @@ def audit(source, target_days=None):
                 fields = (*FIELDS, "bank", "bankActions")
                 loan_profile = decode(patch["value"]["bank"]["configJson"])["profile"]
             if run_id == "web-ten-company-autonomy-v25":
-                fields = (*fields, "roles", "engineering")
+                fields = (*fields, "roles", "engineering", "companyOperations", "companyGovernance")
             state = {name: patch["value"].get(name) for name in fields}
             if "issuer-decisions" in OPENING_POLICIES[run_id]:
                 dividends = patch["value"]["dividends"]
@@ -861,10 +1018,13 @@ def audit(source, target_days=None):
                 if dividend_followup is not None:
                     dividend_followup["holders"][receipt["accountId"]] = (receipt["ownerId"], receipt["personPartyId"])
         capital_legs = Counter()
+        if position > 1 and "companyOperations" in state and "companyOperations" in patch["changes"]:
+            record_batch_source(frame, now, state["companyOperations"], state["companyGovernance"], state["accounts"],
+                                previous_cash, manufacturing_sources)
         if "engineering" in state and (position == 1 or "engineering" in patch["changes"]
                 or any(e["type"] == LABOR_PERSONAL_CAPITAL_FLOW for e in events)):
             row["capitalFlows"].extend(checked_labor_payments(frame, now, state["engineering"], state["roles"]["access"],
-                    state["accounts"], previous_cash, paid_labor))
+                    state["accounts"], previous_cash, paid_labor, manufacturing_sources, ops_status))
         trades, order_reports = [], []
         for event in events:
             kind = event["type"]
@@ -890,8 +1050,21 @@ def audit(source, target_days=None):
                     raise ValueError("订单回报时点或位置与确认帧不符")
                 order_reports.append(report)
                 row["orderOutcomes"][f"{report['kind']}/{report['accepted']}/{report['reason']}"] += 1
+            elif kind == "NAMED_LABOR_CONTRACT_V1":
+                contract = decode(event["payload"])
+                if contract.get("opsMandateId") is not None:
+                    if (contract["workerOwnerId"], contract["workerPartyId"]) not in personal_owners:
+                        raise ValueError("分包工人与开局实名财产主体不同")
+                    if contract["status"] == "SUBMITTED":
+                        ref = (contract["workerPartyId"], contract["docId"], contract["version"])
+                        completed = ops_worker_reads.get(ref)
+                        if completed is None or not contract["confirmedAtMillis"] <= completed <= contract["report"]["completedAtMillis"]:
+                            raise ValueError("工人提交的具名报告缺少此前本人完成指定版本的实际阅读")
             elif kind == READ:
                 observed = decode(event["payload"])
+                if observed["docId"].startswith("ops-labor-batch:"):
+                    ref = (observed["personPartyId"], observed["docId"], observed["version"])
+                    ops_worker_reads.setdefault(ref, observed["completedAt"])
                 if checked_reread(frame, event["payload"], observed, now, read_ids):
                     row["completedRereads"] = row.get("completedRereads", 0) + 1
                 row["readsByPerson"][observed["personPartyId"]] += 1
@@ -963,6 +1136,7 @@ def audit(source, target_days=None):
         if opening_total is None:
             opening_total = total
             registry = registries[0]
+            personal_owners = {(o["ownerId"], o["partyId"]) for o in registry["owners"] if o["kind"] == "PERSON"}
             opening = {"position": position, "timeMillis": now, "stateDigest": prior_digest,
                        "cashByAccount": cash, **opening_people(registry, state["accounts"], patch["value"]["securities"]["lots"])}
         if position == row["firstPosition"]:
@@ -985,6 +1159,10 @@ def audit(source, target_days=None):
     labor = ((state.get("engineering") or {}).get("labor") or {}).get("contracts", {})
     if labor:
         result["namedLaborContracts"] = [labor[k] for k in sorted(labor)]
+    operators = {c["companyPartyId"] for c in labor.values() if c.get("opsMandateId") is not None}
+    if operators:
+        result["manufacturingLaborPayments"] = [receipt for (owner, _), receipt in sorted(manufacturing_sources.items())
+                                               if owner in operators]
     return result
 
 

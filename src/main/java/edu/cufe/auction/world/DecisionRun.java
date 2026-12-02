@@ -810,6 +810,13 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 node.put("procedure", "从本人 namedLabor.companies 选择公司、可委托事项和联系人，自定报酬。核验机会选 opportunities 中的 opportunityId；核验已完工工单选 completedWorkOrders 中的 opportunityId 和 workId。要约占用本期人工预算。答复截止须早于交付截止，两者使用绝对模拟毫秒，交付截至 periodEndMillis。");
             if (NamedLabor.PERFORM.equals(tool))
                 node.put("procedure", "从本人已接受的合同中选择 offerId。读完指定文号与版次后，提交核得的单位价格、总工作量和本人意见。实际交付后才确认报酬。");
+            if (NamedLabor.PERFORM.equals(tool) && engineering != null
+                    && NAMED_LABOR_GUIDE_V4.equals(engineering.path("namedLabor").path("version").asText()))
+                node.put("procedure", "读完合同指定文号与版次，再填写单位价格、总工作量和本人意见。制造批次填单位人工和实际数量，提交后由运营户验收。");
+            if (NamedLabor.SUBCONTRACT.equals(tool))
+                node.put("procedure", "在本人运营户授权下，从 completedWorkOrders 与 contacts 选真实完工批次和联系人。选择报酬、答复和交付截止世界毫秒。验收后从本户付款。");
+            if (NamedLabor.APPROVE.equals(tool) || NamedLabor.OPS_PAY.equals(tool))
+                node.put("procedure", "选择本人可办理的合同，用 currentGrantId 填 grantId。验收须核对签名报告、实际数量与单位人工，已验收欠款可补付。");
             Long millis = toolDuration(config, tool);
             node.put("actionMillis", millis == null ? 0L : millis);
             if (RoleTradingView.TOOL_ISSUER_DIVIDEND_AMEND.equals(tool)
@@ -994,9 +1001,14 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
 
     /** 工程劳务邀请名单仅列出本人可联系且已登记自然人财产主体的工人。 */
     public static final String NAMED_LABOR_GUIDE_V3 = "role-decision-field-guide-labor-v5";
+    /** 在人物本人观察中增加真实制造运营户分包。 */
+    public static final String NAMED_LABOR_GUIDE_V4 = "role-decision-field-guide-labor-v6";
 
     static boolean includesLaborOrderFocus(String guide) {
-        return NAMED_LABOR_GUIDE_V2.equals(guide) || NAMED_LABOR_GUIDE_V3.equals(guide);
+        return NAMED_LABOR_GUIDE_V2.equals(guide) || includesEligibleLaborContacts(guide);
+    }
+    static boolean includesEligibleLaborContacts(String guide) {
+        return NAMED_LABOR_GUIDE_V3.equals(guide) || NAMED_LABOR_GUIDE_V4.equals(guide);
     }
 
     static boolean includesNamedLabor(String guide) {
@@ -1159,6 +1171,14 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 }
                 case "labor.accept", "labor.decline", "labor.pay" -> {
                     return List.<String[]>of(new String[]{"offerId","string"});
+                }
+                case NamedLabor.SUBCONTRACT -> {
+                    return List.of(new String[]{"grantId","string"},new String[]{"offerId","string"},
+                            new String[]{"workerPartyId","string"},new String[]{"workId","string"},new String[]{"wage","decimal"},
+                            new String[]{"acceptByMillis","long"},new String[]{"deliverByMillis","long"});
+                }
+                case NamedLabor.APPROVE, NamedLabor.OPS_PAY -> {
+                    return List.of(new String[]{"offerId","string"},new String[]{"grantId","string"});
                 }
                 case "labor.perform" -> {
                     return List.of(new String[]{"offerId","string"}, new String[]{"unitPrice","decimal"},

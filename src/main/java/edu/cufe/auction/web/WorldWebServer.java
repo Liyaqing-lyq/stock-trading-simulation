@@ -493,6 +493,10 @@ public final class WorldWebServer implements AutoCloseable {
                 requireAdmin(exchange, session.get(), () -> founderMandates(exchange, method));
                 return;
             }
+            if ("/api/admin/ops-labor-mandates".equals(path) && ("GET".equals(method) || "POST".equals(method))) {
+                requireAdmin(exchange, session.get(), () -> opsLaborMandates(exchange, method));
+                return;
+            }
             if (LIVE_ACTIONS.contains(path) && "POST".equals(method)) {
                 requireAdmin(exchange, session.get(), () -> liveAction(exchange, path));
                 return;
@@ -819,6 +823,7 @@ public final class WorldWebServer implements AutoCloseable {
         }
         if ("/api/admin/autonomy".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/admin/founder-mandates".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
+        if ("/api/admin/ops-labor-mandates".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/admin/advance".equals(path) && "POST".equals(method)) {
             return true;
         }
@@ -1935,6 +1940,26 @@ public final class WorldWebServer implements AutoCloseable {
     private WorldWebHost.LiveStatus liveState() throws IOException, WorldWebHost.BusyException {
         try {
             return host.liveStatus();
+        } catch (WorldWebHost.BusyException busy) {
+            throw busy;
+        } catch (Exception failure) {
+            throw new WorldIoFailure();
+        }
+    }
+
+    private void opsLaborMandates(HttpExchange exchange, String method) throws IOException, WorldWebHost.BusyException {
+        try {
+            var body = "POST".equals(method) ? jsonBody(exchange, Set.of("action","expectedPosition","ownerId","personPartyId","grantId","budget","endsAt","permissions")) : null;
+            Long expected = body == null ? Long.valueOf(0) : strictLong(body.get("expectedPosition"));
+            if (expected == null || body != null && expected <= 0) throw new IllegalArgumentException("需要有效的确认帧");
+            var view = host.opsLaborMandates(body, expected, body == null ? null : strictLong(body.get("endsAt")));
+            send(exchange,200,mapper.writeValueAsString(view));
+        } catch (WorldWebHost.PositionMismatch stale) {
+            send(exchange,409,error("VERSION_MISMATCH","账本已有新帧，请刷新再办理"));
+        } catch (IllegalArgumentException invalid) {
+            send(exchange,400,error("INVALID",invalid.getMessage()));
+        } catch (IllegalStateException conflict) {
+            send(exchange,409,error("UNAVAILABLE",conflict.getMessage()));
         } catch (WorldWebHost.BusyException busy) {
             throw busy;
         } catch (Exception failure) {
@@ -3574,6 +3599,7 @@ public final class WorldWebServer implements AutoCloseable {
             case "/person-takeover.js" -> "person-takeover.js";
             case "/person-orders.js" -> "person-orders.js";
             case "/named-labor.js" -> "named-labor.js";
+            case "/ops-mandates.js" -> "ops-mandates.js";
             case "/newsletters.js" -> "newsletters.js";
             case "/person-library.js" -> "person-library.js";
             case "/groups.js" -> "groups.js";

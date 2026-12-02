@@ -2,9 +2,10 @@
 
 globalThis.NamedLaborDesk = (() => {
   const status = {OFFERED:"待本人答复", ACCEPTED:"已接受，待交报告", DECLINED:"已拒绝",
-    EXPIRED:"已到期", COMPLETED:"已交付，尚待付款", COMPLETED_UNPAID:"已交付，尚待付款", PAID:"已实付"};
+    EXPIRED:"已到期", SUBMITTED:"已交报告，待运营户验收", COMPLETED:"已确认，尚待付款", COMPLETED_UNPAID:"已确认，尚待付款", PAID:"已实付"};
   const labels = {"labor.propose":"发出劳务要约", "labor.accept":"接受合同", "labor.decline":"拒绝合同",
-    "labor.perform":"交付核验报告", "labor.pay":"支付欠款"};
+    "labor.perform":"交付核验报告", "labor.pay":"支付欠款", "labor.subcontract":"发出分包要约",
+    "labor.approve":"验收并办理付款", "labor.opsPay":"补付已验收工资"};
   let revision = 0;
   const requests = new Map();
 
@@ -67,7 +68,7 @@ globalThis.NamedLaborDesk = (() => {
       const key = JSON.stringify([view.personPartyId, view.observedMillis, tool, args]);
       if (!requests.has(key)) requests.set(key, crypto.randomUUID());
       const commandId = requests.get(key);
-      if (tool === "labor.propose") args = {...args, offerId:"report-" + commandId};
+      if (tool === "labor.propose" || tool === "labor.subcontract") args = {...args, offerId:"report-" + commandId};
       button.disabled = true;
       try {
         const result = await request("POST", "/api/me/labor", {observedMillis:view.observedMillis, commandId, tool, args});
@@ -85,17 +86,18 @@ globalThis.NamedLaborDesk = (() => {
 
     for (const company of view.companies) {
       const row = append($("labor-companies"), "article", "");
-      append(row, "h3", company.companyPartyId + " · 委托工程资料核验");
+      const tool = company.grantId ? "labor.subcontract" : "labor.propose";
+      append(row, "h3", company.companyPartyId + (company.grantId ? " · 批次人工结算分包" : " · 委托工程资料核验"));
       append(row, "p", "本期剩余人工预算 " + company.availableLaborBudget + " 元，可用现金 " + company.availableCash + " 元。");
       const scopes = [
         ...company.opportunities.map(o => ({opportunityId:o.opportunityId, label:o.docId + " v" + o.version})),
         ...(company.completedWorkOrders || []).map(o => ({opportunityId:o.opportunityId, workId:o.workId,
           label:"完工单 " + o.workId + " · " + o.units + " 单位"}))
       ];
-      if (acting && view.tools.includes("labor.propose") && scopes.length && company.contacts.length) {
+      if (acting && company.canOffer !== false && view.tools.includes(tool) && scopes.length && company.contacts.length) {
         append(row, "p", "当前世界时点为 " + worldTimeText(view.observedMillis) +
-          "，本期预算截止 " + worldTimeText(company.periodEndMillis) + "。请为答复、阅读和撰写报告留出时间。");
-        actionForm(row, "labor.propose", form => {
+          (company.grantId ? "，代表授权截止 " : "，本期预算截止 ") + worldTimeText(company.periodEndMillis) + "。请为答复、阅读和撰写报告留出时间。");
+        actionForm(row, tool, form => {
           field(form, "委托事项", "scope", scopes.map((o, index) => [String(index), o.label]));
           field(form, "受邀联系人", "workerPartyId", company.contacts.map(p => [p, p]));
           field(form, "约定报酬（元）", "wage", null, "decimal");
@@ -103,9 +105,9 @@ globalThis.NamedLaborDesk = (() => {
           field(form, "交付截止（世界毫秒）", "deliverByMillis", null, "numeric");
         }, (button, {scope, ...terms}) => {
           const selected = scopes[scope];
-          const args = {...terms, companyPartyId:company.companyPartyId, opportunityId:selected.opportunityId};
+          const args = company.grantId ? {...terms, grantId:company.grantId} : {...terms, companyPartyId:company.companyPartyId, opportunityId:selected.opportunityId};
           if (selected.workId) args.workId = selected.workId;
-          return submit(button, "labor.propose", args);
+          return submit(button, tool, args);
         });
       }
     }
@@ -122,12 +124,14 @@ globalThis.NamedLaborDesk = (() => {
       } else if (contract.status === "ACCEPTED" && view.personPartyId === contract.workerPartyId && !contract.actions.includes("labor.perform")) {
         append(row, "p", "请在本人的资料库中阅读这份资料，取得引用资格后再提交报告。");
       }
+      if (contract.opsAcceptance) append(row, "p", "验收人 " + contract.opsAcceptance.personPartyId + "，验收时点 " + worldTimeText(contract.opsAcceptance.atMillis) + "。");
       if (acting) for (const tool of contract.actions) actionForm(row, tool, form => {
         if (tool !== "labor.perform") return;
-        field(form, "核得单位价格（元）", "unitPrice", null, "decimal");
+        field(form, contract.opsMandateId ? "批次单位人工（元）" : "核得单位价格（元）", "unitPrice", null, "decimal");
         field(form, contract.workId ? "本单实际工作量" : "分段工作量合计", "totalUnits", null, "numeric");
         field(form, "本人核验意见", "findings");
-      }, (button, args) => submit(button, tool, {...args, offerId:contract.offerId}));
+      }, (button, args) => submit(button, tool, tool === "labor.approve" || tool === "labor.opsPay"
+        ? {...args, offerId:contract.offerId, grantId:contract.currentGrantId} : {...args, offerId:contract.offerId}));
     }
     const notices = (view.pending || []).map(p => labels[p.tool] + "待办理，到期 " + worldTimeText(p.dueTimeMillis));
     if (view.lastResult) {
