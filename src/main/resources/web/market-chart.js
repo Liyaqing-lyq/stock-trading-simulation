@@ -62,7 +62,7 @@ window.WorldMarketChart = (() => {
     const millis = time % 1000n;
     const clock = marketAxisTime(time, "minute") + ":" + String(time / 1000n % 60n).padStart(2, "0")
       + (millis ? "." + String(millis).padStart(3, "0") : "");
-    const summary = [(history ? "历史数据截止" : "实时截止") + " " + clock + "（第 " + cut.position + " 帧）"];
+    const summary = [(history ? "载入快照" : "实时截止") + " " + clock + "（第 " + cut.position + " 帧）"];
     if (!history || quotes) summary.push(marketSessionText(cut));
     if (!quotes) summary.push(basisLabel(cut.basis));
     $("stock-chart-cut").textContent = summary.join(" · ");
@@ -79,7 +79,16 @@ window.WorldMarketChart = (() => {
     slider.max = String(Math.max(1, cut.bars.length));
     if (!history) slider.value = slider.max;
     const end = history ? Math.min(cut.bars.length, Number(slider.value)) : cut.bars.length;
-    const visible = cut.bars.slice(Math.max(0, end - 80), end);
+    let start = Math.max(0, end - 80);
+    const lastBar = cut.bars[end - 1];
+    const lastDay = lastBar && BigInt(lastBar.startMillis) / 86400000n;
+    const selectedEnd = history && lastBar ? BigInt(lastBar.endMillis ?? cut.timeMillis) : time;
+    const chartCutMillis = String(selectedEnd < time ? selectedEnd : time);
+    if (lastBar && cut.minuteTradingDays?.[lastDay.toString()] && BigInt(chartCutMillis) / 86400000n === lastDay
+      && BigInt(cut.bars[start].startMillis) / 86400000n === lastDay) {
+      while (start > 0 && BigInt(cut.bars[start - 1].startMillis) / 86400000n === lastDay) start--;
+    }
+    const visible = cut.bars.slice(start, end);
     if (visible.length) {
       const last = visible[visible.length - 1];
       const clock = marketAxisTime(last.startMillis, cut.period);
@@ -87,10 +96,14 @@ window.WorldMarketChart = (() => {
       $("stock-bar-values").textContent = clock + "　开 " + last.open + "　高 " + last.high + "　低 " + last.low
         + "　收 " + last.close + "　成交 " + (last.volume ?? "未知") + " 股" + (last.complete ? "" : "　当前时段");
 
-      api.draw({...cut, bars: visible}, $("stock-ohlcv"), $("stock-chart-caption"), style,
+      api.draw({...cut, bars: visible, chartCutMillis, history}, $("stock-ohlcv"), $("stock-chart-caption"), style,
         !history && cut.period === "minute" ? cut.timeMillis : null);
     } else {
       $("stock-bar-values").textContent = "";
+      if (cut.minuteTradingDays?.[(time / 86400000n).toString()]) {
+        api.draw(cut, $("stock-ohlcv"), $("stock-chart-caption"), style, cut.timeMillis);
+        return;
+      }
       $("stock-ohlcv").replaceChildren();
       $("stock-ohlcv").setAttribute("hidden", "");
       $("stock-chart-caption").textContent = (cut.selectedSymbol || "所选证券") +

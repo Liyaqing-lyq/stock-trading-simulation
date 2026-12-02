@@ -1,0 +1,111 @@
+{
+  "base": "e1554023715faabb07303a6857ec90c3c2ffbe24",
+  "type": "只读历史盘口网页回归",
+  "sourceSHA256": {
+    "scripts/test-market-chart.cjs": "89a5b72e99c1e5a1f59f5305a9fbfb1f7fe5bfa618e6c74ff6a421e0e26dd151",
+    "src/main/java/edu/cufe/auction/web/MarketHistory.java": "e7e78a944e27d8f1069eef67eb357471cc23c85128b5bd881ee0a052337097b3",
+    "src/main/java/edu/cufe/auction/web/MinuteTradingDay.java": "97fc4f07b121ae4720f94c5c541cf0bd065b9f536fbf19a46d10708af5add295",
+    "src/main/java/edu/cufe/auction/web/WorldWebHost.java": "2225db68cb0b540cf45cbf1c6a8a1ce1c12d889392d740c76801afb028c4b9a0",
+    "src/main/resources/web/app.js": "f7bcf5fdb207865f761300e29ba93fe1191e0946bf146929fc812ea87887502d",
+    "src/main/resources/web/market-chart.js": "c59ad0f2d8e18cd885b6445bce8a691aed527c6af30b2e22e9cf999e54e6acdc",
+    "src/main/resources/web/style.css": "01b0a94f828710cf62a98a20c3bfb9058e7ae950180fd2e2759d1d51b648821b",
+    "src/test/java/edu/cufe/auction/web/MinuteTradingDayTest.java": "c4027eb92990e42ea4a4d891a423f5d4d434c0da288ae4df50d7e6c835a7dd7d"
+  },
+  "sealedSourceSHA256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+  "verifiedCutoffs": [
+    {
+      "name": "partial",
+      "position": 243,
+      "timeMillis": 35049000,
+      "verifiedTypedStateSHA256": "197ab90ddb68afc2d5f0cb07cceb26e55c9c0bd41b7a872d78b7d68b08064d1d"
+    },
+    {
+      "name": "halt",
+      "position": 2675,
+      "timeMillis": 37800000,
+      "verifiedTypedStateSHA256": "c69572b4fb8c3ad14427818d3e5cab803304852c7d5c75a54007bf5dbed0277e"
+    },
+    {
+      "name": "lunch",
+      "position": 4849,
+      "timeMillis": 41400000,
+      "verifiedTypedStateSHA256": "820ffa4302fccdc15c38cd13024f05f21734db5139a03ba3a17e620be37ac4b5"
+    },
+    {
+      "name": "afternoon",
+      "position": 7609,
+      "timeMillis": 46910600,
+      "verifiedTypedStateSHA256": "25cf6c9658a96053d31516c1abd1f671d7da31dcbe8d85ecad5ec294007f6512"
+    }
+  ],
+  "method": "隔离端口正式21c48b2加候选网页与原盘前243帧的十公司快照提供导航/认证；只对只读market-history接口注入先前从相应已封存完整状态经候选WorldWebHost生成的原始JSON。无真实网络或模型。",
+  "red": {
+    "nodeMaximum": {
+      "actualMillis": "41000000",
+      "expectedMillis": "40200000"
+    },
+    "nodeSubminute": {
+      "actual": "10:30–10:30",
+      "expected": "10:30:10.123–10:30:50"
+    },
+    "java": {
+      "tests": 21,
+      "passed": 20,
+      "failed": 1,
+      "reason": "先进入发行人处置再永久闭市时，区间改称永久关闭，与公开标题不符"
+    },
+    "chrome": "#7609 AGED的09:44唯一成交柱，历史最右错误延伸至13:01:50.600并画午休"
+  },
+  "green": {
+    "java": {
+      "classes": 5,
+      "passed": 21,
+      "skipped": 0,
+      "failed": 0,
+      "exit": 0
+    },
+    "node": {
+      "exit": 0
+    },
+    "browser": {
+      "build": "158.0.8127.91",
+      "targetedStates": 6,
+      "targetedExit": 0,
+      "recheckedMarketCases": 13,
+      "personalSymbols": [
+        "AGED",
+        "CUFE-A"
+      ],
+      "recheckedExit": 0,
+      "pageErrors": 0
+    },
+    "keyCases": {
+      "AGED7609": "快照13:01:50.600，历史09:44柱截至09:45:00，25股无午休；实时恢复原时点与午休",
+      "HY17609": "末柱11:20回看截至11:21，保留10:30–11:00停牌，无午休；首柱回看无停牌",
+      "AGED243": "未完柱回看截至原观察09:44:09"
+    }
+  },
+  "artifactsSHA256": {
+    "red/browser.log": "a94a3125904f43965677887d63098e651c3c0c6d96dd860c9f6b7048c2d422b9",
+    "red/compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "red/history-rightmost-AGED.png": "141c34be34b336fb780bb7585d3a4d66593de0f12c2f1d2af411e4d41b6e1e48",
+    "red/junit.log": "80ee4a792ecb41ee52a538b1a2672653f195b58e9483971ae284665b8c3672c3",
+    "red/node-rightmost.log": "3a2c551d5c3d51e5b58c471b5e462f936a8c4af714dd99bebca606aaa198f53c",
+    "red/node-subminute.log": "fd17a473aeb4c8fb511d2520ae272f5bd917fb07c30297c57c58c5e1ac962035",
+    "red/observations.json": "11390c7aeb999323bd52036dbd4a934eee5635d9bbf47882491b0c6968812707",
+    "green/browser.log": "193402ce2a074638ad884ca0144850458dcd6f42ed996586a25349f8d907f3e0",
+    "green/compile.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "green/history-rightmost-AGED.png": "37714bfb469b8da2fe8e222bb3ce77954cce2c103ab776e3c36c6c700333db5e",
+    "green/junit.log": "454c6b70db576dcb7ad31cc624c4125e3dde9d8e65263b8ca381dc748529b0e9",
+    "green/node.log": "1dc2a02a63e0b2def4fc6d8ce43c8c0d9ed2d5424b70a9b84fed50c78d1a9e24",
+    "green/observations.json": "795a6f323e0b74504aaec59d9656300dc14aff08f51a7530184eadeb6c541721",
+    "broad/afternoon-CUFE-A-quote-only.png": "7b49bee797ff7b80cf04e4d257030e3905b47da7dcde95b88db72d95c50ec7c0",
+    "broad/afternoon-HY1-candles.png": "7c75cb042697d60ba7ba5ab48684ea7ef8742486fbbd4388f9ab4975792304cf",
+    "broad/afternoon-HY1-line.png": "33664d01adec8c11d54272f77adc44909a6e771b751a6ffc77515d712a542730",
+    "broad/browser-evidence.json": "13d9142a77d20f20f72b3d9231f6130c13c7e7d9905640ca9cff2f2b7dbf038e",
+    "broad/browser.log": "d3c430999d6a476555fad5a71c80cae35b1a75de5acafe1a8fee06178c21e767",
+    "broad/halt-HY1-line.png": "36193eb762b4c5ab79d3906530ea1914215ebffdca807dd996e92c3e75cf31a6",
+    "broad/partial-AGED-line.png": "418be15e4426b892651ddbfd9ae803dc2ada7f8d30e3b02d9e7edd4f831f38e9",
+    "broad/person-empty.png": "86ad6317221ad6f2188c9142a1af9e1ef8088318acadc6bdd209fc279c6284c9"
+  }
+}

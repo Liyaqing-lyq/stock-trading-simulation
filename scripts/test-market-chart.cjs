@@ -139,6 +139,7 @@ async function verifyWorkbenchChart() {
     svg.removeAttribute('hidden');
     svg.drawn = payload.bars.length;
     svg.liveMinuteCut = liveMinuteCut;
+    svg.chartCutMillis = payload.chartCutMillis;
   };
   api.drawQuotes = (payload, svg, caption) => {
     Object.assign(context, {quoteView:payload,quoteSvg:svg,quoteCaption:caption});
@@ -183,7 +184,7 @@ async function verifyWorkbenchChart() {
   const range = document.getElementById('stock-history-end'); range.value='1'; range.handlers.input();
   assert.equal(document.getElementById('stock-ohlcv').drawn,1);
   assert.equal(document.getElementById('stock-ohlcv').liveMinuteCut,null);
-  assert.match(cutLabel.textContent,/历史数据截止.*未复权/);
+  assert.match(cutLabel.textContent,/载入快照.*未复权/);
   assert.ok(!cutLabel.textContent.includes('暂停交易'), 'the end-of-cut session cannot be attributed to a past candle');
   assert.equal(document.getElementById('stock-book').hidden,true);
   assert.equal(timers.size,0);
@@ -219,7 +220,59 @@ async function verifyWorkbenchChart() {
   await new Promise(setImmediate);
   [...timers.values()][0]();
   assert.equal(calls.at(-1).symbol,'A','a manual quote-only selection is preserved despite trading elsewhere');
+  const minutes=Array.from({length:100},(_,i)=>({...a,startMillis:String(34200000+i*60000),endMillis:String(34260000+i*60000)}));
+  api.configure('test','C');
+  calls.at(-1).resolve({...cut('C','9',minutes),timeMillis:'41000000',
+    minuteTradingDays:{'0':{startMillis:'34200000',endMillis:'41000000',interruptions:[]}}});
+  await new Promise(setImmediate);
+  assert.equal(document.getElementById('stock-ohlcv').drawn,100,'a single-day open axis cannot hide earlier real trades behind the old 80-bar limit');
+  mode.value='history';mode.handlers.change();
+  const graph = document.getElementById('stock-ohlcv');
+  assert.equal(graph.chartCutMillis,minutes.at(-1).endMillis,'the maximum history slider stops at the last execution bar, including on the snapshot day');
+  range.value='5';range.handlers.input();
+  assert.equal(document.getElementById('stock-ohlcv').drawn,5);
+  assert.equal(graph.chartCutMillis,minutes[4].endMillis);
+  mode.value='live';mode.handlers.change();
+  assert.equal(graph.chartCutMillis,'41000000');
   api.clear();
   console.log('MARKET_WORKBENCH_PASS stale identity, live quotes, exact empty state, frozen history and polling teardown');
 }
 verifyWorkbenchChart().catch(error => { console.error(error); process.exitCode = 1; });
+// The frozen market calendar is supplied by the read-only Java projection.
+{
+  const s = element('svg'), c = element();
+  const from = 34200000, at = 46910600;
+  context.sessionView = {selectedSymbol:'HY1', period:'minute', timeMillis:String(at), totalBars:'1', available:true,
+    minuteTradingDays:{'0':{startMillis:String(from),endMillis:String(at),interruptions:[
+      {startMillis:'37800000',endMillis:'39600000',status:'SECURITY_HALTED'},
+      {startMillis:'41400000',endMillis:'46800000',status:'LUNCH_BREAK'}]}},
+    bars:[{startMillis:'35040000',endMillis:'35100000',open:'9.00',high:'9.00',low:'9.00',close:'9.00',volume:'25',amount:'225.00',complete:true}]};
+  Object.assign(context,{sessionSvg:s,sessionCaption:c});
+  const paint=()=>vm.runInContext("renderCandleChart(sessionView,sessionSvg,sessionCaption,'line',sessionView.timeMillis)",context);
+  const marks=kind=>s.children.filter(n=>String(n.attrs.class||'').split(' ').includes(kind));
+  paint();
+  assert.ok(Number(marks('chart-price-point')[0].attrs.cx)>80,'unused minutes before first trade must appear');
+  assert.deepEqual(marks('chart-session-band').map(n=>n.attrs['data-status']),['SECURITY_HALTED','LUNCH_BREAK']);
+  assert.match(c.textContent,/13:01:50\.600/);
+  context.sessionView.bars=[];paint();
+  assert.equal('hidden' in s.attrs,false);assert.equal(marks('chart-price-point').length,0);assert.equal(marks('chart-volume').length,0);
+  assert.equal(marks('chart-time-axis').length,1);assert.equal(marks('chart-empty-label')[0].textContent,'该时段无成交');
+  assert.match(c.textContent,/无.*成交/);assert.match(c.textContent,/09:30/);
+  context.sessionView.chartCutMillis='38400000';paint();
+  assert.deepEqual(marks('chart-session-band').map(n=>n.attrs['data-status']),['SECURITY_HALTED']);
+  assert.match(c.textContent,/10:40/);assert.doesNotMatch(c.textContent,/午间休市|13:01/);
+  context.sessionView.chartCutMillis='43200000';paint();
+  assert.match(c.textContent,/11:30–12:00 午间休市/);assert.doesNotMatch(c.textContent,/13:00/);
+  context.sessionView.minuteTradingDays['0'].interruptions.push({startMillis:'37810123',endMillis:'37850000',status:'ISSUER_RESOLUTION_HALTED'});
+  paint();
+  const subminute=marks('chart-session-band').find(n=>n.attrs['data-status']==='ISSUER_RESOLUTION_HALTED');
+  assert.match(subminute.children[0].textContent,/10:30:10\.123–10:30:50/);
+  assert.match(c.textContent,/10:30:10\.123–10:30:50/);
+  context.sessionView.chartCutMillis='86400000';context.sessionView.bars=[];paint();
+  assert.equal('hidden' in s.attrs,true,'a weekend or preopen day with no window stays outside the chart');
+  const sample={startMillis:'35040000',endMillis:'35100000',open:'9.00',high:'9.00',low:'9.00',close:'9.00',volume:'1',amount:'9.00',complete:true};
+  context.sessionView.bars=[sample,{...sample,startMillis:'121440000',endMillis:'121500000'}];
+  context.sessionView.chartCutMillis='121500000';paint();
+  assert.equal(marks('chart-session-band').length,0);assert.equal(marks('chart-price-point').length,2);
+  assert.equal(marks('chart-price-line').length,0,'multi-day sparse views keep their original gaps');
+}

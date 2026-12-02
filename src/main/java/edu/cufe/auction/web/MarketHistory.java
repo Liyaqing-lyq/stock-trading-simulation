@@ -31,10 +31,10 @@ import edu.cufe.auction.world.WorldRuntime;
 public final class MarketHistory {
 
     /** 将已授权证券的同帧成交聚合为公开行情，内部成交编号及交易账户不出现在响应中。 */
-    static Map<String,Object> personalBars(WorldRuntime.Snapshot snapshot, RoleView view, String symbol, String periodText) {
-        if (view.market().stream().noneMatch(m -> m.symbol().equals(symbol))) {
-            throw new IllegalArgumentException("当前个人行情中没有该证券");
-        }
+    static Map<String,Object> personalBars(WorldRuntime.Snapshot snapshot, RoleView view, String symbol, String periodText,
+                                           boolean sessions) {
+        var quote = view.market().stream().filter(m -> m.symbol().equals(symbol)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("当前个人行情中没有该证券"));
         Period period = Period.fromId(periodText);
         var result = aggregate(snapshot.exchange().map(WorldExchange.State::trades).orElse(List.of()),
                 symbol, period, view.timeMillis(), snapshot.position());
@@ -53,9 +53,12 @@ public final class MarketHistory {
             row.put("amount", bar.amount().toPlainString());
             bars.add(row);
         }
-        return Map.of("selectedSymbol", symbol, "period", period.id(), "timeMillis", Long.toString(view.timeMillis()),
-                "available", snapshot.exchange().isPresent(), "totalBars", Long.toString(result.totalBars()), "bars", bars,
-                "orderBook", publicDepth(snapshot, symbol));
+        Map<String,Object> response = new LinkedHashMap<>(Map.of("selectedSymbol", symbol, "period", period.id(),
+                "timeMillis", Long.toString(view.timeMillis()), "available", snapshot.exchange().isPresent(),
+                "totalBars", Long.toString(result.totalBars()), "bars", bars, "orderBook", publicDepth(snapshot, symbol)));
+        var days = MinuteTradingDay.project(result, sessions, quote.issuerResolution(), snapshot.exchange().orElse(null));
+        if (!days.isEmpty()) response.put("minuteTradingDays", days);
+        return response;
     }
 
     static List<Map<String,String>> publicDepth(WorldRuntime.Snapshot snapshot, String symbol) {

@@ -846,9 +846,11 @@ function renderPersonChart(view) {
   $("person-depth-empty").textContent = chart.available ? "当前没有挂单。" : "本运行未启用撮合。";
   show("person-depth-empty", !chart.orderBook?.length);
   const caption = $("person-chart-caption");
-  if (chart.bars.length) renderCandleChart(chart, $("person-chart-svg"), caption);
+  if (chart.bars.length || chart.minuteTradingDays) renderCandleChart(chart, $("person-chart-svg"), caption);
   else caption.textContent = chart.available ? "本期尚无公开成交。" : "本运行未启用撮合。";
-  caption.textContent += " 截止 " + chart.timeMillis + " 模拟毫秒。";
+  if (!minuteChartWindow(chart, chart.bars, chart.timeMillis)) {
+    caption.textContent += " 截止 " + chart.timeMillis + " 模拟毫秒。";
+  }
   fillTable("person-chart-bars", chart.bars, (tr, row) => {
     cell(tr, row.startMillis); cell(tr, row.endMillis); cell(tr, row.complete ? "已完成" : "进行中");
     for (const key of ["open", "high", "low", "close"]) cell(tr, row[key], "num");
@@ -1548,7 +1550,7 @@ function renderMarketHistory(view) {
     $("chart-caption").textContent = "此运行未启用撮合，不生成 K 线。";
     return;
   }
-  if (!view.bars || !view.bars.length) {
+  if ((!view.bars || !view.bars.length) && !view.minuteTradingDays) {
     $("chart-caption").textContent = "所选证券与周期在当前截止前尚无真实成交。";
     return;
   }
@@ -1675,11 +1677,66 @@ function renderQuoteChart(view, svg, caption) {
   caption.textContent = (view.selectedSymbol || "证券") + " · " + coverage + " · 横轴为世界时间，空档表示该侧无报价。";
 }
 
+function observedClock(millis) {
+  const t = BigInt(millis);
+  return marketAxisTime(t, "minute") + ":" + String(t / 1000n % 60n).padStart(2, "0")
+    + (t % 1000n ? "." + String(t % 1000n).padStart(3, "0") : "");
+}
+
+function minuteChartWindow(view, bars, cut) {
+  if (view.period !== "minute" || !view.minuteTradingDays || cut == null) return null;
+  const until = BigInt(cut), day = until / 86400000n, session = view.minuteTradingDays[day.toString()];
+  if (!session || (bars.length && (BigInt(bars[0].startMillis) / 86400000n !== day
+    || BigInt(bars[bars.length - 1].startMillis) / 86400000n !== day))) return null;
+  const start = BigInt(session.startMillis);
+  const end = until < BigInt(session.endMillis) ? until : BigInt(session.endMillis);
+  if (end < start) return null;
+  return {start, end, until, breaks: session.interruptions.map(row => ({
+    status: row.status, from: BigInt(row.startMillis), to: BigInt(row.endMillis) < end ? BigInt(row.endMillis) : end
+  })).filter(row => row.from < row.to)};
+}
+
+function drawSessionBackground(svg, session, x) {
+  const labels = [];
+  const clock = t => (t % 60000n ? observedClock(t) : marketAxisTime(t, "minute")).split(" ")[1];
+  for (const span of session.breaks) {
+    const label = sessionLabels[span.status] || span.status;
+    const from = x(span.from), to = x(span.to);
+    const band = svgNode("rect", {x:from, y:30, width:to-from, height:360, class:"chart-session-band", "data-status":span.status});
+    const description = clock(span.from) + "–" + clock(span.to) + " " + label;
+    band.appendChild(svgNode("title", {}, description));
+    svg.appendChild(band);
+    if (to-from >= 88) svg.appendChild(svgNode("text", {x:(from+to)/2, y:48, "text-anchor":"middle", class:"chart-label"}, label));
+    labels.push(description);
+  }
+  return labels.length ? " · " + labels.join("，") : "";
+}
+
 function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-caption"), style = "candles", liveMinuteCut = null) {
   const bars = view.bars || [];
   svg.replaceChildren();
   svg.setAttribute("hidden", "");
-  if (!bars.length) return;
+  const session = minuteChartWindow(view, bars, view.chartCutMillis ?? liveMinuteCut ?? view.timeMillis);
+  if (!bars.length && !session) return;
+  const first = session ? session.start : BigInt(bars[0].startMillis);
+  const lastTradeMinute = bars.length ? BigInt(bars[bars.length - 1].startMillis) : first;
+  const cutMinute = liveMinuteCut == null ? lastTradeMinute : BigInt(liveMinuteCut) / 60000n * 60000n;
+  const hasTail = cutMinute > lastTradeMinute;
+  const timeSpan = (session ? session.end : hasTail ? cutMinute : lastTradeMinute) - first;
+  const timeX = t => timeSpan === 0n ? 480 : 80 + Number((t - first) * 800n / timeSpan);
+  const sessionNote = session ? " · 交易日窗口 " + marketAxisTime(first, "minute") + "–"
+    + marketAxisTime(session.end, "minute").split(" ")[1] + (view.history ? " · 回看截至 " : " · 观察截至 ") + observedClock(session.until)
+    + drawSessionBackground(svg, session, timeX) : "";
+  if (!bars.length) {
+    svg.appendChild(svgNode("line", {x1:80, y1:390, x2:880, y2:390, class:"chart-grid chart-time-axis"}));
+    svg.appendChild(svgNode("text", {x:480, y:210, "text-anchor":"middle", class:"chart-empty-label"}, "该时段无成交"));
+    for (const t of new Set([first,session.end])) svg.appendChild(svgNode("text", {
+      x:timeX(t), y:414, "text-anchor":t===first?"start":"end", class:"chart-label"}, marketAxisTime(t,"minute")));
+    svg.setAttribute("aria-label", view.selectedSymbol + " 已观察交易时段，无实际成交");
+    svg.removeAttribute("hidden");
+    caption.textContent = view.selectedSymbol + " 尚无实际成交，成交量为 0 股。" + sessionNote;
+    return;
+  }
 
   const parsed = [];
   let minPrice = null;
@@ -1721,13 +1778,7 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
     svg.appendChild(svgNode("text", { x: 66, y: lineY + 4, "text-anchor": "end",
       class: "chart-label" }, hundredthsToText(value)));
   }
-  const first = BigInt(bars[0].startMillis);
-  const lastTradeMinute = BigInt(bars[bars.length - 1].startMillis);
-  const cutMinute = liveMinuteCut == null ? lastTradeMinute : BigInt(liveMinuteCut) / 60000n * 60000n;
-  const hasTail = cutMinute > lastTradeMinute;
-  const timeSpan = (hasTail ? cutMinute : lastTradeMinute) - first;
-  const timeX = t => timeSpan === 0n ? 480 : 80 + Number((t - first) * 800n / timeSpan);
-  const slots = hasTail ? Number(timeSpan / 60000n + 1n) : bars.length;
+  const slots = session || hasTail ? Number(timeSpan / 60000n + 1n) : bars.length;
   const width = Math.max(3, Math.min(16, 800 / slots * 0.62));
   let previous = null;
   for (const item of parsed) {
@@ -1781,7 +1832,7 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
     svg.appendChild(volumeBar);
   }
 
-  const ticks = [0, 1, 2, 3].map(i => hasTail
+  const ticks = [0, 1, 2, 3].map(i => session && i === 3 ? session.end : session || hasTail
     ? first + (timeSpan / 60000n * BigInt(i) / 3n) * 60000n
     : BigInt(bars[Math.floor((bars.length - 1) * i / 3)].startMillis));
   let previousTickX = -Infinity;
@@ -1801,7 +1852,7 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
     + ({ minute: "分钟", day: "模拟日", week: "模拟周" }[view.period] || view.period)
     + " · 显示 " + bars.length + " / 共 " + view.totalBars
     + " 个有成交时段 · 价格单位为元，成交量单位为股"
-    + (hasTail ? " · 截至 " + marketAxisTime(cutMinute, "minute") + "，末笔成交后的空白区间无新增成交。" : "");
+    + (session ? sessionNote : hasTail ? " · 截至 " + marketAxisTime(cutMinute, "minute") + "，末笔成交后的空白区间无新增成交。" : "");
 }
 
 // ---------------------------------------------------------------- 绑定

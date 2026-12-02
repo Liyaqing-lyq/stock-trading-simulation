@@ -145,6 +145,9 @@ td.preview{white-space:normal;min-width:240px;max-width:380px;color:#5c6a80}
 .stock-chart .chart-down { stroke: #267050; fill: #267050; }
 .stock-chart .chart-price-line { stroke: #315b91; stroke-width: 2; fill: none; }
 .stock-chart .chart-price-point { fill: #315b91; }
+.chart-session-band { fill: #e7ecf2; }
+.chart-empty-label { fill: #53647b; font-size: 18px; }
+.chart-session-band:not([data-status="LUNCH_BREAK"]) { fill: #f5e4ce; }
 #stock-quote-legend { display: flex; align-items: center; gap: 18px; font-size: 13px; color: #425269; }
 .stock-bid-key::before, .stock-ask-key::before { content: ""; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid #27689a; }
 .stock-ask-key::before { border-top: 3px dashed #a95818; }
