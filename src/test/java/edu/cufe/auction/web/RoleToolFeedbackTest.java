@@ -2,6 +2,7 @@ package edu.cufe.auction.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.WorldRuntime;
 import edu.cufe.auction.world.composed.ComposedIndustryScenario;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,28 @@ import static org.junit.jupiter.api.Assertions.*;
 class RoleToolFeedbackTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     @TempDir Path dir;
+
+    @Test void researcherGetsReportIdentifiersAndReadCitationShapeInTheNewContract() throws Exception {
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(dir.resolve("fund-research.journal"))) {
+            world.advanceTo(34_200_000);
+            String policy = DecisionRun.FUND_OFFICE_CONTEXT_V1;
+            var researcher = world.autonomyRoleObservation("alice", null, null, policy);
+            var tool = researcher.path("tools").findParents("name").stream()
+                    .filter(row -> "role.research.submit".equals(row.path("name").asText())).findFirst().orElseThrow();
+            assertEquals("string", tool.at("/arrayItems/citations/docId").asText());
+            assertEquals("long", tool.at("/arrayItems/citations/version").asText());
+            assertTrue(tool.required("citationSource").asText().contains("已读且仍可引用"));
+            assertTrue(tool.required("reportIdentifiers").asText().contains("新报告文号"));
+
+            var original = world.autonomyRoleObservation("alice");
+            var originalTool = original.path("tools").findParents("name").stream()
+                    .filter(row -> "role.research.submit".equals(row.path("name").asText())).findFirst().orElseThrow();
+            assertFalse(originalTool.has("arrayItems"));
+            assertFalse(originalTool.has("reportIdentifiers"));
+            var manager = world.autonomyRoleObservation("bob", null, null, policy);
+            assertFalse(manager.path("tools").findValuesAsText("name").contains("role.research.submit"));
+        }
+    }
 
     private static String rejected(WorldRuntime world, String id, String tool, ObjectNode args) throws Exception {
         return rejected(world, "nina", id, tool, args);

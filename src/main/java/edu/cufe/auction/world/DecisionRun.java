@@ -775,6 +775,10 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 node.put("channel", entry.channel());
                 node.put("docId", entry.docId());
                 node.put("version", entry.version());
+                if (engineering != null && FUND_OFFICE_CONTEXT_V1.equals(engineering.path("fundOfficeContextPolicy").textValue())
+                        && FundOfficeContacts.isDirectoryEntry(entry)) {
+                    node.put("description", entry.description());
+                }
             }
         }
 
@@ -866,6 +870,12 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             if (IssuerCreditDecisions.CRISIS.equals(tool) && engineering != null
                     && engineering.at("/issuerCredit/crisisOffices/0").has("actionArguments"))
                 node.put("argumentSource","在 engineering.issuerCredit.crisisOffices 中按 bank 和本职 actions 选 kind；lineId 与 amount 的具体填法见该行 actionArguments[kind]。");
+            if (RoleTradingView.TOOL_RESEARCH_SUBMIT.equals(tool) && engineering != null
+                    && FUND_OFFICE_CONTEXT_V1.equals(engineering.path("fundOfficeContextPolicy").textValue())) {
+                node.putObject("arrayItems").putObject("citations").put("docId", "string").put("version", "long");
+                node.put("citationSource", "citations 至少一项。从本人已读且仍可引用的资料取 docId 和正整数 version。");
+                node.put("reportIdentifiers", "researchId 为本篇新研究的编号，docId 为新报告文号。两者须在各自登记簿中未使用。引用的资料文号填在 citations 内。");
+            }
             if (engineering != null && engineering.has("orderPredictionRules")) {
                 if (RoleTradingView.TOOL_BELIEF_ASSERT.equals(tool)) {
                     node.putObject("arrayItems").putObject("evidence")
@@ -961,12 +971,22 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 具名董事会议参与及任命席位回避条件观察。 */
     public static final String BOARD_ATTENDANCE_V1 = "role-board-self-recusal-v1";
 
+    /** 本产品在岗联系人的岗位说明和基金业务工具合同。 */
+    public static final String FUND_OFFICE_CONTEXT_V1 = "role-fund-office-context-v1";
+
     /** 一次开决定的请求；字段全部由可信宿主填充，模型不可见。 */
     public record Request(String personPartyId, String actionId, String wakeReason,
                           @JsonInclude(JsonInclude.Include.NON_NULL)
                           DecisionModel.Route route,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy,
-                          @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy) {
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String fundOfficeContextPolicy) {
+
+        /** 已冻结请求继续使用其原来登记的基金通讯录格式。 */
+        public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route,
+                       String marketObservationPolicy, String boardAttendancePolicy) {
+            this(personPartyId, actionId, wakeReason, route, marketObservationPolicy, boardAttendancePolicy, null);
+        }
 
         /** 沿用旧档的董事会工具合同。 */
         public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route,
@@ -994,6 +1014,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             }
             if (boardAttendancePolicy != null && !BOARD_ATTENDANCE_V1.equals(boardAttendancePolicy))
                 throw new IllegalArgumentException("未知董事会参与版本");
+            if (fundOfficeContextPolicy != null && !FUND_OFFICE_CONTEXT_V1.equals(fundOfficeContextPolicy))
+                throw new IllegalArgumentException("未知基金岗位观察版本");
         }
     }
 
@@ -1477,7 +1499,14 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     public record Binding(String actionId, String personPartyId, String wakeReason,
                           Map<String, String> appointments,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy,
-                          @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy) {
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String fundOfficeContextPolicy) {
+
+        /** 旧账重开时使用当时的基金观察版本。 */
+        public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments,
+                       String marketObservationPolicy, String boardAttendancePolicy) {
+            this(actionId, personPartyId, wakeReason, appointments, marketObservationPolicy, boardAttendancePolicy, null);
+        }
 
         /** 沿用已持久化的旧工具合同和证券观察版本。 */
         public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments,

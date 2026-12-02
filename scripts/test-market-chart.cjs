@@ -68,6 +68,27 @@ assert.ok(nodes.get('candle-chart').children.some(node =>
   node.attrs.class === 'chart-volume' && Number(node.attrs.height) === 70));
 console.log('MARKET_CHART_PASS precision, direction, seven flat prices, finite coordinates, volume and partial bars');
 
+{
+  const printed = { startMillis: '35040000', endMillis: '35100000', open: '9.00', high: '9.00',
+    low: '9.00', close: '9.00', volume: '17', amount: '153.00', complete: true };
+  const svg = element('svg'), caption = element();
+  Object.assign(context, {printedView: {selectedSymbol: 'A', period: 'minute', totalBars: '1', bars: [printed]}, printedSvg: svg, printedCaption: caption});
+  for (const style of ['line', 'candles']) {
+    context.printStyle = style;
+    vm.runInContext("renderCandleChart(printedView, printedSvg, printedCaption, printStyle, '40811200')", context);
+    const marks = svg.children.filter(n => (n.attrs.class || '').includes('chart-body') || n.attrs.class === 'chart-price-point');
+    assert.equal(marks.length, 1);
+    assert.ok(Number(marks[0].attrs.cx ?? marks[0].attrs.x) <= 80, '09:44 print stays at the start of the elapsed interval');
+    assert.equal(svg.children.filter(n => n.attrs.class === 'chart-volume').length, 1);
+    assert.equal(svg.children.filter(n => n.attrs.class === 'chart-price-line').length, 0);
+    assert.ok(svg.children.some(n => n.textContent === '第0日 11:20'));
+  }
+  vm.runInContext("renderCandleChart(printedView, printedSvg, printedCaption, 'line')", context);
+  assert.equal(Number(svg.children.find(n => n.attrs.class === 'chart-price-point').attrs.cx), 480);
+  assert.ok(!svg.children.some(n => n.textContent === '第0日 11:20'), 'historical selection excludes the live cutoff');
+}
+console.log('MARKET_ELAPSED_TIME_PASS single print, empty tail, real volume and historical cutoff');
+
 function quoteDrawing(changes, end = '34010000', complete = true, truncated = false) {
   const svg = element('svg'), caption = element();
   Object.assign(context, {quoteView:{selectedSymbol:'A',timeMillis:end,quoteChanges:changes,quoteHistoryComplete:complete,quoteHistoryTruncated:truncated},quoteSvg:svg,quoteCaption:caption});
@@ -113,7 +134,11 @@ async function verifyWorkbenchChart() {
   const api = win.WorldMarketChart;
   const calls = [];
   api.load = (symbol, period) => new Promise(resolve => calls.push({symbol, period, resolve}));
-  api.draw = (payload, svg) => { svg.removeAttribute('hidden'); svg.drawn = payload.bars.length; };
+  api.draw = (payload, svg, caption, style, liveMinuteCut) => {
+    svg.removeAttribute('hidden');
+    svg.drawn = payload.bars.length;
+    svg.liveMinuteCut = liveMinuteCut;
+  };
   api.drawQuotes = (payload, svg, caption) => {
     Object.assign(context, {quoteView:payload,quoteSvg:svg,quoteCaption:caption});
     vm.runInContext('renderQuoteChart(quoteView,quoteSvg,quoteCaption)',context);
@@ -148,9 +173,11 @@ async function verifyWorkbenchChart() {
   calls[2].resolve(cut('B','3',[a,{...a,startMillis:'34260000'}]));
   await new Promise(setImmediate);
   assert.equal(document.getElementById('stock-ohlcv').drawn,2);
+  assert.equal(document.getElementById('stock-ohlcv').liveMinuteCut,'34010000');
   mode.value='history'; mode.handlers.change();
   const range = document.getElementById('stock-history-end'); range.value='1'; range.handlers.input();
   assert.equal(document.getElementById('stock-ohlcv').drawn,1);
+  assert.equal(document.getElementById('stock-ohlcv').liveMinuteCut,null);
   assert.equal(document.getElementById('stock-book').hidden,true);
   assert.equal(timers.size,0);
   style.value='quotes'; style.handlers.change();

@@ -116,6 +116,7 @@ public final class AutonomousLifecycleProbe {
                 return new WorldWebHost.Opened(world, world.profile().manifest().runId());
             }, routes, new WorldWebHost.DecisionProvider() {
                 @Override public boolean boardAttendanceEnabled() { return provider.boardAttendanceEnabled(); }
+                @Override public boolean fundOfficeContextEnabled() { return provider.fundOfficeContextEnabled(); }
 
                 @Override public LiveCompletionInbox.Completion evaluate(edu.cufe.auction.world.DecisionRun.Call call, long timeout) {
                     if (evidence != null) return evaluateEvidence(config, evidence, issued, call, timeout, provider, () -> {

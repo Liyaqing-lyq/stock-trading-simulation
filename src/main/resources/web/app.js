@@ -1655,7 +1655,7 @@ function renderQuoteChart(view, svg, caption) {
   caption.textContent = (view.selectedSymbol || "证券") + " · " + coverage + " · 横轴为世界时间，空档表示该侧无报价。";
 }
 
-function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-caption"), style = "candles") {
+function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-caption"), style = "candles", liveMinuteCut = null) {
   const bars = view.bars || [];
   svg.replaceChildren();
   svg.setAttribute("hidden", "");
@@ -1702,15 +1702,18 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
       class: "chart-label" }, hundredthsToText(value)));
   }
   const first = BigInt(bars[0].startMillis);
-  const last = BigInt(bars[bars.length - 1].startMillis);
-  const timeSpan = last - first;
-  const width = Math.max(3, Math.min(16, 800 / Math.max(bars.length, 1) * 0.62));
+  const lastTradeMinute = BigInt(bars[bars.length - 1].startMillis);
+  const cutMinute = liveMinuteCut == null ? lastTradeMinute : BigInt(liveMinuteCut) / 60000n * 60000n;
+  const hasTail = cutMinute > lastTradeMinute;
+  const timeSpan = (hasTail ? cutMinute : lastTradeMinute) - first;
+  const timeX = t => timeSpan === 0n ? 480 : 80 + Number((t - first) * 800n / timeSpan);
+  const slots = hasTail ? Number(timeSpan / 60000n + 1n) : bars.length;
+  const width = Math.max(3, Math.min(16, 800 / slots * 0.62));
   let previous = null;
   for (const item of parsed) {
     const bar = item.bar;
     const start = BigInt(bar.startMillis);
-    const offset = timeSpan === 0n ? 480
-      : 80 + Number((start - first) * 800n / timeSpan);
+    const offset = timeX(start);
     const openY = y(item.open), closeY = y(item.close);
     const highY = y(item.high), lowY = y(item.low);
     const stateClass = (item.close === item.open ? "chart-flat" : item.close > item.open ? "chart-up" : "chart-down")
@@ -1742,8 +1745,7 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
   for (const item of parsed) {
     const bar = item.bar;
     const start = BigInt(bar.startMillis);
-    const offset = timeSpan === 0n ? 480
-      : 80 + Number((start - first) * 800n / timeSpan);
+    const offset = timeX(start);
     if (item.volume === null) {
       const unknown = svgNode("rect", { x: offset - width / 2, y: 378, width,
         height: 12, class: "chart-volume chart-volume-unknown" });
@@ -1759,13 +1761,14 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
     svg.appendChild(volumeBar);
   }
 
-  const ticks = [...new Set([0, Math.floor((bars.length - 1) / 3), Math.floor((bars.length - 1) * 2 / 3), bars.length - 1])];
+  const ticks = [0, 1, 2, 3].map(i => hasTail
+    ? first + (timeSpan / 60000n * BigInt(i) / 3n) * 60000n
+    : BigInt(bars[Math.floor((bars.length - 1) * i / 3)].startMillis));
   let previousTickX = -Infinity;
-  for (const index of ticks) {
-    const t = BigInt(bars[index].startMillis);
-    const x = timeSpan === 0n ? 480 : 80 + Number((t - first) * 800n / timeSpan);
+  for (const t of new Set(ticks)) {
+    const x = timeX(t);
     if (x - previousTickX < 135) continue;
-    svg.appendChild(svgNode("text", {x, y: 414, "text-anchor": index === 0 ? "start" : "middle", class: "chart-label"},
+    svg.appendChild(svgNode("text", {x, y: 414, "text-anchor": t === first ? "start" : "middle", class: "chart-label"},
       marketAxisTime(t, view.period)));
     previousTickX = x;
   }
@@ -1777,7 +1780,8 @@ function renderCandleChart(view, svg = $("candle-chart"), caption = $("chart-cap
   caption.textContent = (view.selectedSymbol || "证券") + " · "
     + ({ minute: "分钟", day: "模拟日", week: "模拟周" }[view.period] || view.period)
     + " · 显示 " + bars.length + " / 共 " + view.totalBars
-    + " 个有成交时段 · 价格单位为元，成交量单位为股";
+    + " 个有成交时段 · 价格单位为元，成交量单位为股"
+    + (hasTail ? " · 截至 " + marketAxisTime(cutMinute, "minute") + "，末笔成交后的空白区间无新增成交。" : "");
 }
 
 // ---------------------------------------------------------------- 绑定

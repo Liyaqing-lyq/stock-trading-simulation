@@ -177,6 +177,10 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
     @Override
     public boolean boardAttendanceEnabled() { return true; }
 
+    /** @return 真实人物决定采用本人产品的在岗联系说明。 */
+    @Override
+    public boolean fundOfficeContextEnabled() { return true; }
+
     /** 仅工作台的显式市场配置采用补充行情；冻结研究、分支和旧配置沿用原请求。 */
     boolean marketObservationsEnabled() {
         return marketMandateAuditDirectory != null;

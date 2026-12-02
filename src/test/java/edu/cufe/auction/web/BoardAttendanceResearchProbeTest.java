@@ -72,12 +72,14 @@ class BoardAttendanceResearchProbeTest {
         if ("bob".equals(person)) {
             assertFalse(input.at("/engineering/directorships").isEmpty());
             assertEquals(DecisionRun.BOARD_ATTENDANCE_V1,input.at("/engineering/boardAttendancePolicy").asText());
+            assertEquals(DecisionRun.FUND_OFFICE_CONTEXT_V1,input.at("/engineering/fundOfficeContextPolicy").asText());
             assertNotNull(attend);
             assertTrue(attend.required("parameters").findValuesAsText("name").contains("recused"));
         } else {
             assertTrue(input.at("/engineering/directorships").isEmpty());
             assertNull(attend,"非董事不得获得董事到会工具");
             assertTrue(input.at("/engineering/boardAttendancePolicy").isMissingNode());
+            assertTrue(input.at("/engineering/fundOfficeContextPolicy").isMissingNode());
         }
     }
 }

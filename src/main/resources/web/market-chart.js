@@ -80,7 +80,8 @@ window.WorldMarketChart = (() => {
       $("stock-bar-values").textContent = clock + "　开 " + last.open + "　高 " + last.high + "　低 " + last.low
         + "　收 " + last.close + "　成交 " + (last.volume ?? "未知") + " 股" + (last.complete ? "" : "　当前时段");
 
-      api.draw({...cut, bars: visible}, $("stock-ohlcv"), $("stock-chart-caption"), style);
+      api.draw({...cut, bars: visible}, $("stock-ohlcv"), $("stock-chart-caption"), style,
+        !history && cut.period === "minute" ? cut.timeMillis : null);
     } else {
       $("stock-bar-values").textContent = "";
       $("stock-ohlcv").replaceChildren();

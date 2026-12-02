@@ -8,16 +8,29 @@ final class FundOfficeContacts {
     private static final String PREFIX = "基金工作/";
     private FundOfficeContacts() { }
 
+    static boolean isDirectoryEntry(InterviewRun.ContactEntry entry) {
+        return entry.channel().startsWith(PREFIX) && entry.docId().startsWith("fund-mandate:");
+    }
+
+    static boolean holdsProductOffice(RoleTradingView view, RoleAccess.State access) {
+        return view.appointments().stream().anyMatch(a -> isFundRole(a.role()) && access.mandates().stream()
+                .anyMatch(m -> m.organizationPartyId().equals(a.organizationPartyId())));
+    }
+
+    private static boolean isFundRole(RoleAccess.Role role) {
+        return switch (role) {
+            case RESEARCHER, PORTFOLIO_MANAGER, RISK_OFFICER, EXECUTION_TRADER -> true;
+            default -> false;
+        };
+    }
+
     static List<InterviewRun.ContactEntry> entries(RoleAccess.State access, String person, long now) {
         if (access == null) return List.of();
         List<InterviewRun.ContactEntry> result = new ArrayList<>();
         for (var mandate : access.mandates()) {
             String org = mandate.organizationPartyId(), product = mandate.productOwnerId();
             var team = access.appointments().stream().filter(a -> a.organizationPartyId().equals(org)
-                    && a.activeAt(now) && switch (a.role()) {
-                        case RESEARCHER, PORTFOLIO_MANAGER, RISK_OFFICER, EXECUTION_TRADER -> true;
-                        default -> false;
-                    }).toList();
+                    && a.activeAt(now) && isFundRole(a.role())).toList();
             for (var me : team) {
                 if (!me.personPartyId().equals(person)) continue;
                 for (var target : team) {
