@@ -1,0 +1,183 @@
+{
+  "sourcePosition": 4849,
+  "sourceSha256": "4bde408e8efe6180e49c6ad24683254e5429a866b04b2d77ab52ca960c71dd85",
+  "bookChangesIncludingOpening": 22,
+  "minuteEndsRebuiltFromOrderReceipts": 1170,
+  "nativeOrderReports": 30,
+  "fills": 9,
+  "definition": "原盘首日上午9:30至11:30；扣除HY1的30分钟停牌。按每次已确认盘口变化精确累计持续毫秒；同毫秒取最后一帧。分钟末取该分钟最后毫秒。",
+  "elapsedMillis": {
+    "empty": 50322800,
+    "bidOnly": 12103200,
+    "askOnly": 7774000,
+    "both": 0
+  },
+  "minuteEnds": {
+    "empty": 836,
+    "bidOnly": 204,
+    "askOnly": 130,
+    "both": 0
+  },
+  "bySymbol": {
+    "AGED": {
+      "elapsedMillis": {
+        "empty": 4389400,
+        "bidOnly": 2810600,
+        "askOnly": 0,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 73,
+        "bidOnly": 47,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 1
+    },
+    "BNK1": {
+      "elapsedMillis": {
+        "empty": 6641000,
+        "bidOnly": 0,
+        "askOnly": 559000,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 110,
+        "bidOnly": 0,
+        "askOnly": 10,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 0
+    },
+    "CUFE-A": {
+      "elapsedMillis": {
+        "empty": 3000,
+        "bidOnly": 0,
+        "askOnly": 7197000,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 0,
+        "bidOnly": 0,
+        "askOnly": 120,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 0
+    },
+    "DIGITAL": {
+      "elapsedMillis": {
+        "empty": 7194000,
+        "bidOnly": 0,
+        "askOnly": 6000,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 120,
+        "bidOnly": 0,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 1
+    },
+    "HY1": {
+      "elapsedMillis": {
+        "empty": 4815800,
+        "bidOnly": 572200,
+        "askOnly": 12000,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 80,
+        "bidOnly": 10,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 2
+    },
+    "MS1": {
+      "elapsedMillis": {
+        "empty": 6633800,
+        "bidOnly": 566200,
+        "askOnly": 0,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 110,
+        "bidOnly": 10,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 0
+    },
+    "MT1": {
+      "elapsedMillis": {
+        "empty": 7200000,
+        "bidOnly": 0,
+        "askOnly": 0,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 120,
+        "bidOnly": 0,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 0
+    },
+    "MV1": {
+      "elapsedMillis": {
+        "empty": 7200000,
+        "bidOnly": 0,
+        "askOnly": 0,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 120,
+        "bidOnly": 0,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 0
+    },
+    "PH1": {
+      "elapsedMillis": {
+        "empty": 94000,
+        "bidOnly": 7106000,
+        "askOnly": 0,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 1,
+        "bidOnly": 119,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 1
+    },
+    "RESOURCE": {
+      "elapsedMillis": {
+        "empty": 6151800,
+        "bidOnly": 1048200,
+        "askOnly": 0,
+        "both": 0
+      },
+      "minuteEnds": {
+        "empty": 102,
+        "bidOnly": 18,
+        "askOnly": 0,
+        "both": 0
+      },
+      "spreadMillis": {},
+      "minutesWithTrades": 2
+    }
+  }
+}
