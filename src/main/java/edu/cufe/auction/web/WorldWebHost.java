@@ -473,7 +473,7 @@ public final class WorldWebHost implements AutoCloseable {
     }
 
     private String boardAttendancePolicy(WorldRuntime current) {
-        return provider instanceof LiveDecisionProvider && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
+        return provider != null && provider.boardAttendanceEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
                 ? DecisionRun.BOARD_ATTENDANCE_V1 : null;
     }
 
@@ -792,6 +792,9 @@ public final class WorldWebHost implements AutoCloseable {
          * @return 完成回执
          */
         LiveCompletionInbox.Completion evaluate(DecisionRun.Call call, long timeoutMillis);
+
+        /** @return 是否为本次决定启用董事本人的到会和回避观察；历史提供方默认关闭。 */
+        default boolean boardAttendanceEnabled() { return false; }
     }
 
     /**

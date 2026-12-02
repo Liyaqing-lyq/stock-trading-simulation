@@ -1,0 +1,246 @@
+{
+  "sample": "Offline standard V25 evaluation harness",
+  "opening": {
+    "position": 53,
+    "firstFrameMillis": 0,
+    "timeMillis": 1,
+    "binaryPrefixSha256": "15808911440f7134be1c3d011291a99b7227ed9a952aa75832d64134515c3b03",
+    "stateDigest": "c1745eafef09c6c08452a482319c08405bc7f9e6a55d2aec420f81fd50c4550a",
+    "naturalPersons": [
+      "aged-company-director-1",
+      "aged-company-director-2",
+      "aged-company-director-3",
+      "aged-company-director-4",
+      "aged-company-director-5",
+      "aged-manager",
+      "alice",
+      "bea",
+      "bob",
+      "carol",
+      "dave",
+      "digital-company-director-1",
+      "digital-company-director-2",
+      "digital-company-director-3",
+      "digital-company-director-4",
+      "digital-company-director-5",
+      "digital-manager",
+      "ed",
+      "eng-a-customer-representative",
+      "erin",
+      "frank",
+      "grace",
+      "heidi",
+      "hydro-director-1",
+      "hydro-director-2",
+      "hydro-director-3",
+      "hydro-director-4",
+      "hydro-director-5",
+      "hydro-manager",
+      "investor",
+      "ivan",
+      "judy",
+      "kate",
+      "mfgstruct-d1",
+      "mfgstruct-d2",
+      "mfgstruct-d3",
+      "mfgstruct-d4",
+      "mfgstruct-d5",
+      "mfgstruct-mgr",
+      "mfgtech-d1",
+      "mfgtech-d2",
+      "mfgtech-d3",
+      "mfgtech-d4",
+      "mfgtech-d5",
+      "mfgtech-mgr",
+      "mfgversa-d1",
+      "mfgversa-d2",
+      "mfgversa-d3",
+      "mfgversa-d4",
+      "mfgversa-d5",
+      "mfgversa-mgr",
+      "nina",
+      "omar",
+      "resource-director-1",
+      "resource-director-2",
+      "resource-director-3",
+      "resource-director-4",
+      "resource-director-5",
+      "resource-manager",
+      "rita",
+      "sam"
+    ],
+    "systemPublishers": [
+      "research-system"
+    ],
+    "fundedPersonalPortfolios": {
+      "nina": {
+        "HOUSE-NINA": {
+          "cash": "3000.00",
+          "source": "原INV历史禀赋30%",
+          "shares": {
+            "AGED": 25,
+            "BNK1": 5,
+            "CUFE-A": 135,
+            "DIGITAL": 25,
+            "HY1": 25,
+            "MS1": 5,
+            "MT1": 7,
+            "MV1": 3,
+            "PH1": 5,
+            "RESOURCE": 25
+          },
+          "shareCost": "2625.0000"
+        }
+      },
+      "omar": {
+        "HOUSE-OMAR": {
+          "cash": "2000.00",
+          "source": "原INV历史禀赋20%",
+          "shares": {
+            "AGED": 15,
+            "BNK1": 3,
+            "CUFE-A": 81,
+            "DIGITAL": 15,
+            "HY1": 15,
+            "MS1": 3,
+            "MT1": 4,
+            "MV1": 2,
+            "PH1": 3,
+            "RESOURCE": 15
+          },
+          "shareCost": "1575.0000"
+        }
+      },
+      "investor": {
+        "INV": {
+          "cash": "5000.00",
+          "source": "原INV历史禀赋50%",
+          "shares": {
+            "AGED": 60,
+            "BNK1": 12,
+            "CUFE-A": 324,
+            "DIGITAL": 60,
+            "HY1": 60,
+            "MS1": 12,
+            "MT1": 19,
+            "MV1": 10,
+            "PH1": 12,
+            "RESOURCE": 60
+          },
+          "shareCost": "6350.0000"
+        }
+      }
+    },
+    "corporates": [
+      "aged-company",
+      "digital-company",
+      "eng-a",
+      "hydro",
+      "mfg-struct",
+      "mfg-tech",
+      "mfg-versa",
+      "north",
+      "pharma",
+      "resources"
+    ],
+    "founderGrants": [],
+    "providerDispatches": 0
+  },
+  "exactOpeningBytesMatchInterruptedStudy": true,
+  "allOpeningStateFieldsMatch": true,
+  "fiveRoutesMatch": true,
+  "supplierRequests": 0,
+  "observations": {
+    "before": {
+      "inputSha256": "294a1c9d95c127d53663a28e56b38d4878bcd477cc78c9fc49bb4027556c29ed",
+      "cutoffPosition": 63,
+      "observedAtMillis": 32400000,
+      "person": "bob",
+      "boardSchema": null,
+      "attendParameters": [
+        {
+          "name": "companyPartyId",
+          "type": "string"
+        },
+        {
+          "name": "meetingId",
+          "type": "string"
+        }
+      ],
+      "roleToolCount": 41,
+      "founderMandate": false,
+      "marketDecisionFacts": false
+    },
+    "after": {
+      "inputSha256": "90c2ecf4377acd5f8366b963e2f5b1667311feda51ae81346f08aec460a39a98",
+      "cutoffPosition": 63,
+      "observedAtMillis": 32400000,
+      "person": "bob",
+      "boardSchema": "role-board-self-recusal-v1",
+      "attendParameters": [
+        {
+          "name": "companyPartyId",
+          "type": "string"
+        },
+        {
+          "name": "meetingId",
+          "type": "string"
+        },
+        {
+          "name": "recused",
+          "type": "boolean (optional)"
+        }
+      ],
+      "roleToolCount": 41,
+      "founderMandate": false,
+      "marketDecisionFacts": false
+    }
+  },
+  "preDispatchCheckpoints": [
+    {
+      "segment": "checkpoint-first",
+      "seed": null,
+      "maxHttpCalls": 0,
+      "wallMinutes": 0,
+      "targetMillis": 7776000000,
+      "stepMillis": 3600000,
+      "personsFilter": null,
+      "operatorMarker": true,
+      "probeStop": "SAFE_CHECKPOINT",
+      "autonomy": "NOT_STARTED",
+      "httpCalls": 0,
+      "logicalCompletionSlots": 0,
+      "physicalInFlight": 0,
+      "liveFault": null,
+      "strictPosition": 53,
+      "strictTimeMillis": 1,
+      "strictSha256": "15808911440f7134be1c3d011291a99b7227ed9a952aa75832d64134515c3b03",
+      "strictCopySha256": "15808911440f7134be1c3d011291a99b7227ed9a952aa75832d64134515c3b03"
+    },
+    {
+      "segment": "checkpoint-resumed",
+      "seed": "checkpoint-first",
+      "maxHttpCalls": 0,
+      "wallMinutes": 0,
+      "targetMillis": 7776000000,
+      "stepMillis": 3600000,
+      "personsFilter": null,
+      "operatorMarker": true,
+      "probeStop": "SAFE_CHECKPOINT",
+      "autonomy": "NOT_STARTED",
+      "httpCalls": 0,
+      "logicalCompletionSlots": 0,
+      "physicalInFlight": 0,
+      "liveFault": null,
+      "strictPosition": 53,
+      "strictTimeMillis": 1,
+      "strictSha256": "15808911440f7134be1c3d011291a99b7227ed9a952aa75832d64134515c3b03",
+      "strictCopySha256": "15808911440f7134be1c3d011291a99b7227ed9a952aa75832d64134515c3b03"
+    }
+  ],
+  "proofDigests": {
+    "startup-comparison": "3d2544b498537e09207fc19eea57452b63238fcc6b06951ced10ec99a1418222",
+    "policy-comparison": "5c904c5bc69a04cfe08af6c003d59cb28ef72780e734109eada0ed0f03f625a8",
+    "checkpoint-evidence": "c46fa3dee08f76d3dbef74d879d3bf9e0b78826b4ae20fee2b528fb90cbd64d3"
+  }
+}

@@ -114,20 +114,24 @@ public final class AutonomousLifecycleProbe {
                 }
                 openWorld.set(world);
                 return new WorldWebHost.Opened(world, world.profile().manifest().runId());
-            }, routes, (call, timeout) -> {
-                if (evidence != null) return evaluateEvidence(config, evidence, issued, call, timeout, provider, () -> {
-                    try { activeHost.get().stopAutonomy(); }
-                    catch (Exception stopFailure) { System.err.println("PROBE_STOP_REQUEST_FAILED"); }
-                });
-                int index = issued.incrementAndGet();
-                if (index > config.callLimit()) return limitFailure(call, "PROBE_CALL_LIMIT");
-                try {
-                    JSON.writerWithDefaultPrettyPrinter().writeValue(out.resolve("call-" + index + ".json").toFile(), call);
-                    var completion = provider.evaluate(call, timeout);
-                    JSON.writerWithDefaultPrettyPrinter().writeValue(out.resolve("reply-" + index + ".json").toFile(), completion);
-                    System.out.println("completed=" + index + " action=" + call.actionId());
-                    return completion;
-                } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            }, routes, new WorldWebHost.DecisionProvider() {
+                @Override public boolean boardAttendanceEnabled() { return provider.boardAttendanceEnabled(); }
+
+                @Override public LiveCompletionInbox.Completion evaluate(edu.cufe.auction.world.DecisionRun.Call call, long timeout) {
+                    if (evidence != null) return evaluateEvidence(config, evidence, issued, call, timeout, provider, () -> {
+                        try { activeHost.get().stopAutonomy(); }
+                        catch (Exception stopFailure) { System.err.println("PROBE_STOP_REQUEST_FAILED"); }
+                    });
+                    int index = issued.incrementAndGet();
+                    if (index > config.callLimit()) return limitFailure(call, "PROBE_CALL_LIMIT");
+                    try {
+                        JSON.writerWithDefaultPrettyPrinter().writeValue(out.resolve("call-" + index + ".json").toFile(), call);
+                        var completion = provider.evaluate(call, timeout);
+                        JSON.writerWithDefaultPrettyPrinter().writeValue(out.resolve("reply-" + index + ".json").toFile(), completion);
+                        System.out.println("completed=" + index + " action=" + call.actionId());
+                        return completion;
+                    } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+                }
             })) {
                 activeHost.set(host);
                 var inputEvents = new java.util.concurrent.atomic.AtomicLong();
