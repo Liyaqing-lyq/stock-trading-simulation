@@ -355,6 +355,9 @@ public final class WorldRuntime implements AutoCloseable {
     private record HistoryAnchor(long position, long time, byte[] fingerprint, RoleTradingView view,
                                  ParticipantHistory.InterviewIndex interviews, PublicationRoleHistory.Index publications) { }
     private final Map<String, HistoryAnchor> historyAnchors = new HashMap<>();
+    /** 每位发言者最近一次已核验决定的本人已读且当时有权引用的版本，不保留世界快照。 */
+    private record InterviewCitations(long position, long time, byte[] fingerprint, Set<MediaModel.Ref> versions) {}
+    private final Map<String, InterviewCitations> interviewCitations = new HashMap<>();
     private WorldJournal heldSeal;
     /** 分支来源；普通运行为 null。 */
     private final BranchOrigin branchOrigin;
@@ -11783,6 +11786,22 @@ public final class WorldRuntime implements AutoCloseable {
         if (!regenerated.equals(decision.inputText())) {
             throw new IOException("决定输入无法由历史快照重生成：" + decision.actionId());
         }
+        var observed = lastVerifiedMediaObservation;
+        if (tools.contains(RoleTradingView.TOOL_INTERVIEW_SPEAK) && previous.position() == verifiedInformationPosition
+                && observed != null && observed.position() == previous.position() && observed.timeMillis() == previous.timeMillis()) {
+            String person = decision.personPartyId();
+            var info = previous.information().information();
+            var groups = groupAccess(previous);
+            var boards = roleBoards(previous);
+            Set<MediaModel.Ref> citable = new HashSet<>();
+            for (var read : InformationModel.observations(info, person)) {
+                if (read.completedAt() <= previous.timeMillis() && InformationModel.visibleVersion(info,
+                        previous.roles().access(), person, read.docId(), read.version(), previous.timeMillis(),
+                        groups, boards) != null) citable.add(new MediaModel.Ref(read.docId(), read.version()));
+            }
+            interviewCitations.put(person, new InterviewCitations(previous.position(), previous.timeMillis(),
+                    observed.fingerprint(), Set.copyOf(citable)));
+        }
         if (boundedDiscoveryCatalog() && previous.position() == verifiedInformationPosition) {
             var identity = historicalInformationCache.confirmedFingerprint(historicalInformationSource,
                     previous.runId(), previous.position());
@@ -11882,6 +11901,7 @@ public final class WorldRuntime implements AutoCloseable {
         lastDiscoveryObservations.clear();
         lastDiscoverySearches.clear();
         historyAnchors.clear();
+        interviewCitations.clear();
         activeMediaObservations.clear();
         openMediaDecisionIndices.clear();
         lastVerifiedMediaObservation = null;
@@ -23117,6 +23137,18 @@ public final class WorldRuntime implements AutoCloseable {
         if (basis.sources().isEmpty()) return true;
         var commit = commitSource.commitAt(body.observedPosition())
                 .orElseThrow(() -> new IOException("采访发言缺少原观察帧"));
+        if (commit.position() != body.observedPosition()) throw new IOException("采访发言原观察位置不符");
+        InterviewCitations known = interviewCitations.get(person);
+        if (known != null && known.position() == commit.position() && commit.position() < verifiedInformationPosition) {
+            if (!MessageDigest.isEqual(known.fingerprint(), HistoricalInformationCache.fingerprint(commit)))
+                throw new IOException("已确认的采访观察帧发生变化");
+            if (known.time() != body.observedAtMillis()) throw new IOException("采访发言原观察时刻不符");
+            for (var ref : basis.sources()) {
+                if (!known.versions().contains(ref) || !visibleDocumentVersion(current,person,ref.docId(),ref.version(),now))
+                    return false;
+            }
+            return true;
+        }
         WorldState observed = decodeHistoricalMediaCut(commit);
         if (observed.timeMillis() != body.observedAtMillis())
             throw new IOException("采访发言原观察时刻不符");
