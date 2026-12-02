@@ -1,0 +1,91 @@
+{
+  "runId": "web-ten-company-autonomy-v25",
+  "sourceCommit": "4df5727a69f61a06eca0f93c8866c0c87b0578d2",
+  "mode": "TEN_COMPANY_BOARD_AUDIENCE_STUDY",
+  "sample": "calibration-s001",
+  "stage": "INTERRUPTED_UNSEALED",
+  "systemBoot": "2026-12-02T02:33:05.5+08:00",
+  "lastStatusWrittenAt": "2026-12-02T02:30:54.5859374+08:00",
+  "lastStatusReason": "RUNNING",
+  "targetMillis": 7776000000,
+  "position": 6119,
+  "timeMillis": 34858000,
+  "journalBytes": 73851496,
+  "journalSha256": "32f8eb7b58a2264602ff880e9e22166a1d67a95f38566287306fa078c484c2ab",
+  "stateDigest": "27917da785acbea3db8a4b0effcc884c799c8fdee1c87c7a1a34985f383c4f0e",
+  "preregistrationSha256": "fd816a617ee5c746ca8133638b8fa6924eb7cbf4cf69e13c98be0d8338d60d2c",
+  "originalFilesHashManifestCount": 4164,
+  "originalFilesHashManifestSha256": "04d5c307350b62f95a820e056d7c7911fcef94455c971d600bb08df6c223ef54",
+  "scope": {
+    "companies": 10,
+    "persons": 61,
+    "day": 0,
+    "worldClock": "09:40:58.000",
+    "hostRunningAtVerification": false,
+    "targetReached": false,
+    "evaluationSamplesStarted": 0
+  },
+  "requests": {
+    "localCallFiles": 1385,
+    "nativeDispatchesWithoutCallFile": 0,
+    "completeCallReplyProviderTriplets": 1384,
+    "providerOutcomes": {
+      "COMPLETE": 1367,
+      "UNKNOWN": 8,
+      "LENGTH": 7,
+      "EMPTY": 2
+    },
+    "matchedToWorld": {
+      "attempt": 1376,
+      "lateAudit": 8
+    },
+    "unresolved": {
+      "number": 1384,
+      "actionId": "person-decision:mfgtech-mgr:44",
+      "attemptId": "ATT-1384",
+      "dispatchPosition": 6114,
+      "reason": "UNKNOWN_USAGE:TIMEOUT",
+      "decisionStatus": "EXPIRED",
+      "replyReceived": false,
+      "supplierDeliveryAndCharge": "UNKNOWN",
+      "callSha256": "ff5576c31a754a4651f90fbcbb10b76d6b3e6d3050d2d253e1c07349263b83c0",
+      "inputDigest": "8795a47c9da316bd637ba9665c42b1247b806220083752df9beac2639601d932"
+    }
+  },
+  "pending": {
+    "tasks": 65,
+    "peopleWithRecordedReviewBoundary": 61,
+    "nextTaskDueMillis": 34860000,
+    "managerMeeting": {
+      "id": "mfg-struct-manager-appointment-34427400",
+      "status": "VOTING",
+      "closesAt": 34860000,
+      "ballots": 4,
+      "proposal": true,
+      "resolution": false
+    }
+  },
+  "resumeCheck": {
+    "executable": "scripts/natural_study/study.py check 4df5727 calibration",
+    "exitCode": 1,
+    "stderr": "已有样本段尚未封卷，不能再次启动 calibration-s001",
+    "missingSegmentEndReceipts": [
+      "calibration-s001/result.json",
+      "calibration-s001.exit.json",
+      "calibration-s001.strict-reopen.json"
+    ],
+    "policySource": "scripts/natural_study/study.py:175-197",
+    "seedValidationSource": "src/test/java/edu/cufe/auction/web/AutonomousLifecycleProbe.java:327-362",
+    "callPersistenceSource": "src/test/java/edu/cufe/auction/web/ProbeProviderEvidence.java:112-120",
+    "resumableUnderFrozenStudy": false,
+    "unresolvedRequestResent": false,
+    "verificationProviderCalls": 0,
+    "basis": "冻结驱动只接受正常封卷、核实原生重开后的安全停点。第1384份调用已有本地授权和请求文件，供应商接收与计费结果未知。保留原样本及全部历史回执。"
+  },
+  "localEvidence": {
+    "directory": "logs/operating-cycle/20261202-calibration-interruption-4df5727",
+    "endpointFile": "interrupted-endpoint.json",
+    "endpointSha256": "38c8d06b5d03c4446d0f78917aa2bc1b32fa4aaab8cc599f1c7bf2ff8eb254b9",
+    "sourceInventoryFile": "source-file-hashes.json"
+  }
+}
