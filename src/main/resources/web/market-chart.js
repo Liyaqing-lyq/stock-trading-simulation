@@ -58,7 +58,14 @@ window.WorldMarketChart = (() => {
     $("stock-book").hidden = history;
     $("world-quote").hidden = history;
     $("stock-period").disabled = quotes || history;
-    $("stock-chart-cut").textContent = (history ? "历史截面 " : "实时截面 ") + cut.position;
+    const time = BigInt(cut.timeMillis);
+    const millis = time % 1000n;
+    const clock = marketAxisTime(time, "minute") + ":" + String(time / 1000n % 60n).padStart(2, "0")
+      + (millis ? "." + String(millis).padStart(3, "0") : "");
+    const summary = [(history ? "历史数据截止" : "实时截止") + " " + clock + "（第 " + cut.position + " 帧）"];
+    if (!history || quotes) summary.push(marketSessionText(cut));
+    if (!quotes) summary.push(basisLabel(cut.basis));
+    $("stock-chart-cut").textContent = summary.join(" · ");
     if (!history) book(cut);
     if (quotes) {
       const last = cut.quoteChanges?.at(-1);

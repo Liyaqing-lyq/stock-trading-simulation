@@ -59,6 +59,7 @@ class BoardAttendanceResearchProbeTest {
         assertEquals(Files.readString(out.resolve("system-prompt.txt")),sent.get().at("/messages/0/content").asText());
         JsonNode input=JSON.readTree(archived.required("inputText").asText());
         assertEquals(person,input.required("person").asText());
+        assertTrue(input.at("/engineering/contactHistory/contract").asText().contains("私信或采访此人可在顶层附"));
         assertTrue(input.at("/engineering/marketDecisionFacts").isMissingNode());
         assertTrue(input.at("/engineering/founderTradingMandate").isMissingNode());
         var reply=JSON.readTree(out.resolve("reply-1.json").toFile());

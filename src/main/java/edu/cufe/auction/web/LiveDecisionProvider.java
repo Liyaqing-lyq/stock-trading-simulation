@@ -181,6 +181,10 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
     @Override
     public boolean fundOfficeContextEnabled() { return true; }
 
+    /** 工作台新开决定采用决定字段说明，独立研究沿用冻结合同。 */
+    @Override
+    public boolean decisionFieldGuideEnabled() { return marketMandateAuditDirectory != null; }
+
     /** 仅工作台的显式市场配置采用补充行情；冻结研究、分支和旧配置沿用原请求。 */
     boolean marketObservationsEnabled() {
         return marketMandateAuditDirectory != null;

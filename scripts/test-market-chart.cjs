@@ -126,7 +126,8 @@ console.log('MARKET_QUOTE_PASS two-sided steps, empty gaps, single-side and same
 async function verifyWorkbenchChart() {
   const win = {};
   const timers = new Map();
-  const sandbox = vm.createContext({window: win, document, marketAxisTime: () => '09:30',
+  const sandbox = vm.createContext({window: win, document,
+    marketAxisTime: context.marketAxisTime, marketSessionText: context.marketSessionText, basisLabel: context.basisLabel,
     setTimeout(fn) { const id = Symbol(); timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); }});
   const root = path.join(__dirname, '../src/main/resources/web');
@@ -146,7 +147,8 @@ async function verifyWorkbenchChart() {
   const period = document.getElementById('stock-period'), mode = document.getElementById('stock-mode');
   period.value = 'minute';
   const cut = (id, position, bars, levels = []) => ({runId: 'test', selectedSymbol: id, position, period: 'minute',
-    available:true, bars, orderBook:levels, quoteChanges:changes, timeMillis:'34010000', totalBars:String(bars.length)});
+    available:true, bars, orderBook:levels, quoteChanges:changes, timeMillis:'34010123', selectedSessionStatus:'SECURITY_HALTED',
+    basis:'UNADJUSTED_EXPERIMENT', totalBars:String(bars.length)});
   const a = {startMillis:'34200000',endMillis:'34260000',open:'9.00',high:'10.00',low:'9.00',close:'9.75',volume:'5',complete:true};
   api.configure('test','');
   api.setActive(true);
@@ -158,11 +160,14 @@ async function verifyWorkbenchChart() {
   assert.equal(api.snapshot().selectedSymbol,'B');
   assert.equal(document.getElementById('stock-book-rows').children.length,1);
   assert.ok(document.getElementById('stock-chart-caption').textContent.includes('尚无实际成交'));
+  const cutLabel = document.getElementById('stock-chart-cut');
+  assert.match(cutLabel.textContent, /09:26:50\.123.*该证券暂停交易.*未复权/);
   assert.equal('hidden' in document.getElementById('stock-ohlcv').attrs,true);
   const style = document.getElementById('stock-style');
   style.value='quotes'; style.handlers.change();
   assert.equal('hidden' in document.getElementById('stock-ohlcv').attrs,false,'quotes plot without any executions');
   assert.ok(document.getElementById('stock-bar-values').textContent.includes('买一 9.03 元'));
+  assert.ok(!cutLabel.textContent.includes('未复权'), 'quote labels do not describe a trade price basis');
   assert.ok(document.getElementById('stock-bar-values').textContent.includes('卖一 无报价'));
   assert.equal(document.getElementById('stock-period-label').hidden,true);
   style.value='candles'; style.handlers.change();
@@ -173,11 +178,13 @@ async function verifyWorkbenchChart() {
   calls[2].resolve(cut('B','3',[a,{...a,startMillis:'34260000'}]));
   await new Promise(setImmediate);
   assert.equal(document.getElementById('stock-ohlcv').drawn,2);
-  assert.equal(document.getElementById('stock-ohlcv').liveMinuteCut,'34010000');
+  assert.equal(document.getElementById('stock-ohlcv').liveMinuteCut,'34010123');
   mode.value='history'; mode.handlers.change();
   const range = document.getElementById('stock-history-end'); range.value='1'; range.handlers.input();
   assert.equal(document.getElementById('stock-ohlcv').drawn,1);
   assert.equal(document.getElementById('stock-ohlcv').liveMinuteCut,null);
+  assert.match(cutLabel.textContent,/历史数据截止.*未复权/);
+  assert.ok(!cutLabel.textContent.includes('暂停交易'), 'the end-of-cut session cannot be attributed to a past candle');
   assert.equal(document.getElementById('stock-book').hidden,true);
   assert.equal(timers.size,0);
   style.value='quotes'; style.handlers.change();

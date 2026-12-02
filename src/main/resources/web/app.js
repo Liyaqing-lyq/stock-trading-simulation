@@ -1472,9 +1472,7 @@ async function loadMarketHistory(generation = state.generation,
 function renderMarketHistory(view) {
   $("market-cut").textContent = view.runId + " · 记录 " + view.position
     + " · " + view.timeMillis + " 毫秒";
-  const statusText = view.issuerResolution?.openedAtMillis != null ? "发行人已进入处置，暂停交易" : sessionLabels[view.selectedSessionStatus] || (view.available
-    ? (view.marketClosed ? "撮合已收盘" : "撮合开放") : "未启用撮合");
-  $("market-summary").textContent = statusText + " · 口径 " + basisLabel(view.basis)
+  $("market-summary").textContent = marketSessionText(view) + " · 口径 " + basisLabel(view.basis)
     + " · 有成交桶 " + view.totalBars
     + (view.truncated ? "（仅显示最近 500 根）" : "")
     + (view.issuerResolution ? " · " + view.issuerResolution.rule : "");
@@ -1570,6 +1568,12 @@ function hundredthsToText(value) {
 
 function basisLabel(value) {
   return ({ UNADJUSTED_EXPERIMENT: "原始成交价（未复权）" })[value] || String(value || "—");
+}
+
+function marketSessionText(view) {
+  if (view.issuerResolution?.openedAtMillis != null) return sessionLabels.ISSUER_RESOLUTION_HALTED;
+  return sessionLabels[view.selectedSessionStatus] || (view.available
+    ? (view.marketClosed ? "撮合已收盘" : "撮合开放") : "未启用撮合");
 }
 
 function volumeStatusLabel(value) {

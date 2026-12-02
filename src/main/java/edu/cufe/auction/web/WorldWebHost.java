@@ -482,13 +482,18 @@ public final class WorldWebHost implements AutoCloseable {
                 ? DecisionRun.FUND_OFFICE_CONTEXT_V1 : null;
     }
 
+    private String decisionFieldGuidePolicy(WorldRuntime current) {
+        return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
+                ? DecisionRun.DECISION_FIELD_GUIDE_V1 : null;
+    }
+
     private boolean inputBlocked(String person) throws IOException {
         // 输入仅取当前state及本Host冻结的manifest/decisionConfig；付费wakeFacts会剥离影响尺寸的提示，不能用于免费检查缓存。
         var snapshot = runtime.snapshot();
         var previous = blockedInputs.get(person);
         if (previous != null && previous.position() == snapshot.position()
                 && previous.timeMillis() == snapshot.timeMillis()) return true;
-        var violation = runtime.autonomyInputLimitViolation(person, marketObservationPolicy(runtime, person), boardAttendancePolicy(runtime), fundOfficeContextPolicy(runtime));
+        var violation = runtime.autonomyInputLimitViolation(person, marketObservationPolicy(runtime, person), boardAttendancePolicy(runtime), fundOfficeContextPolicy(runtime), decisionFieldGuidePolicy(runtime));
         if (violation.isPresent()) {
             setInputBlock(person, new BlockedInput(snapshot.position(), snapshot.timeMillis(), inputSize(violation.get())),null);
             return true;
@@ -521,7 +526,7 @@ public final class WorldWebHost implements AutoCloseable {
                 autonomy.busy.add(person);
                 continue;
             }
-            var input = runtime.autonomyRoleObservation(person, null, boardAttendancePolicy(runtime), fundOfficeContextPolicy(runtime));
+            var input = runtime.autonomyRoleObservation(person, null, boardAttendancePolicy(runtime), fundOfficeContextPolicy(runtime), decisionFieldGuidePolicy(runtime));
             if (!input.path("pendingActions").isEmpty()) {
                 autonomy.busy.add(person);
                 continue;
@@ -749,7 +754,7 @@ public final class WorldWebHost implements AutoCloseable {
         autonomy.decisionStart = decisions.size();
         try {
             if (eventAutonomy()) for (String person : pendingPeople) {
-                autonomy.observed.put(person, wakeFacts(runtime.autonomyRoleObservation(person, null, boardAttendancePolicy(runtime), fundOfficeContextPolicy(runtime))));
+                autonomy.observed.put(person, wakeFacts(runtime.autonomyRoleObservation(person, null, boardAttendancePolicy(runtime), fundOfficeContextPolicy(runtime), decisionFieldGuidePolicy(runtime))));
                 autonomy.lastWake.put(person, runtime.snapshot().timeMillis());
             }
             startLiveRoundOnWriter(runtime.snapshot().position(), autonomy.revision,
@@ -803,6 +808,9 @@ public final class WorldWebHost implements AutoCloseable {
 
         /** @return 是否采用本产品在岗联系人及业务工具的基金观察合同。 */
         default boolean fundOfficeContextEnabled() { return false; }
+
+        /** 新开决定是否采用本人联系与决定字段说明。 */
+        default boolean decisionFieldGuideEnabled() { return false; }
     }
 
     /**
@@ -6871,7 +6879,7 @@ public final class WorldWebHost implements AutoCloseable {
             try {
                 openResult = current.openDecisions(commandId,
                         List.of(new DecisionRun.Request(person, actionId, "wake",
-                                decisionRoute(route, snapshot.revision()), marketObservationPolicy(current, person), boardAttendancePolicy(current), fundOfficeContextPolicy(current))));
+                                decisionRoute(route, snapshot.revision()), marketObservationPolicy(current, person), boardAttendancePolicy(current), fundOfficeContextPolicy(current), decisionFieldGuidePolicy(current))));
             } catch (WorldRuntime.DecisionInputTooLargeException tooLarge) {
                 round.skipped.put(person, "INPUT_TOO_LARGE");
                 round.inputSizes.put(person, inputSize(tooLarge));

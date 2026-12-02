@@ -974,13 +974,23 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 本产品在岗联系人的岗位说明和基金业务工具合同。 */
     public static final String FUND_OFFICE_CONTEXT_V1 = "role-fund-office-context-v1";
 
+    /** 本人联系评语及决定字段回执的说明版本。 */
+    public static final String DECISION_FIELD_GUIDE_V1 = "role-decision-field-guide-v1";
+
     /** 一次开决定的请求；字段全部由可信宿主填充，模型不可见。 */
     public record Request(String personPartyId, String actionId, String wakeReason,
                           @JsonInclude(JsonInclude.Include.NON_NULL)
                           DecisionModel.Route route,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy,
-                          @JsonInclude(JsonInclude.Include.NON_NULL) String fundOfficeContextPolicy) {
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String fundOfficeContextPolicy,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String decisionFieldGuidePolicy) {
+
+        /** 沿用原请求中的联系人评语说明。 */
+        public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route,
+                       String marketObservationPolicy, String boardAttendancePolicy, String fundOfficeContextPolicy) {
+            this(personPartyId, actionId, wakeReason, route, marketObservationPolicy, boardAttendancePolicy, fundOfficeContextPolicy, null);
+        }
 
         /** 已冻结请求继续使用其原来登记的基金通讯录格式。 */
         public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route,
@@ -1016,6 +1026,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 throw new IllegalArgumentException("未知董事会参与版本");
             if (fundOfficeContextPolicy != null && !FUND_OFFICE_CONTEXT_V1.equals(fundOfficeContextPolicy))
                 throw new IllegalArgumentException("未知基金岗位观察版本");
+            if (decisionFieldGuidePolicy != null && !DECISION_FIELD_GUIDE_V1.equals(decisionFieldGuidePolicy))
+                throw new IllegalArgumentException("未知决定字段说明版本");
         }
     }
 
@@ -1500,7 +1512,14 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                           Map<String, String> appointments,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy,
                           @JsonInclude(JsonInclude.Include.NON_NULL) String boardAttendancePolicy,
-                          @JsonInclude(JsonInclude.Include.NON_NULL) String fundOfficeContextPolicy) {
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String fundOfficeContextPolicy,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String decisionFieldGuidePolicy) {
+
+        /** 旧账沿用决定打开时的联系人评语说明。 */
+        public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments,
+                       String marketObservationPolicy, String boardAttendancePolicy, String fundOfficeContextPolicy) {
+            this(actionId, personPartyId, wakeReason, appointments, marketObservationPolicy, boardAttendancePolicy, fundOfficeContextPolicy, null);
+        }
 
         /** 旧账重开时使用当时的基金观察版本。 */
         public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments,

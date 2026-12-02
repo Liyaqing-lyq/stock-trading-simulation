@@ -92,6 +92,21 @@ public final class RoleDeliberation {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     static final int MAX_BASIS_UTF16_UNITS = 600;
+
+    /** 仅从本人已收到的技术拒绝与原决定字段说明可直接核实的冲突。 */
+    static void describeRejectedWaitField(JsonNode history) {
+        for (var row : history.path("recentDecisions")) describeRejectedMarketWake(row);
+        describeRejectedMarketWake(history.path("lastActionResult"));
+    }
+
+    private static void describeRejectedMarketWake(JsonNode receipt) {
+        if (!(receipt instanceof ObjectNode row) || !"TECHNICAL_FAILED".equals(row.path("outcome").textValue())
+                || !"BAD_DELIBERATION".equals(row.path("protocolReason").textValue()) || !row.path("invalidStatement").asBoolean()
+                || !row.path("ownStatement").has("marketSessionWake")) return;
+        String tool = row.path("tool").textValue();
+        if (tool != null && !tool.isBlank() && !"role.wait".equals(tool))
+            row.put("fieldConflict", "本次动作的 decision 需省略 marketSessionWake。仅在本人的等待合同允许时，role.wait 可以填此字段。");
+    }
     private static final long MONTH = RolePlanningContext.MAX_REVIEW_AFTER_MILLIS;
     private RoleDeliberation() { }
 

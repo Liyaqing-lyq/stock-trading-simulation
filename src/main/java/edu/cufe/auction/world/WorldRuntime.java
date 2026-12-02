@@ -6455,7 +6455,20 @@ public final class WorldRuntime implements AutoCloseable {
      * @throws IOException 生成观察失败 */
     public synchronized JsonNode autonomyRoleObservation(String personPartyId, String marketPolicy, String boardPolicy,
                                                          String fundPolicy) throws IOException {
-        return mapper.readTree(autonomyRoleInputText(personPartyId, marketPolicy, boardPolicy, fundPolicy));
+        return autonomyRoleObservation(personPartyId, marketPolicy, boardPolicy, fundPolicy, null);
+    }
+
+    /** 按本次同帧输入的岗位及决定字段政策生成本人观察。
+     * @param personPartyId 本人标识
+     * @param marketPolicy 证券观察版本
+     * @param boardPolicy 董事会观察版本
+     * @param fundPolicy 基金岗位观察版本
+     * @param fieldGuidePolicy 决定字段说明版本
+     * @return 本人可见的决定输入
+     * @throws IOException 生成观察失败 */
+    public synchronized JsonNode autonomyRoleObservation(String personPartyId, String marketPolicy, String boardPolicy,
+                                                         String fundPolicy, String fieldGuidePolicy) throws IOException {
+        return mapper.readTree(autonomyRoleInputText(personPartyId, marketPolicy, boardPolicy, fundPolicy, fieldGuidePolicy));
     }
 
     /**
@@ -6494,7 +6507,20 @@ public final class WorldRuntime implements AutoCloseable {
      * @throws IOException 生成观察失败 */
     public synchronized Optional<DecisionInputTooLargeException> autonomyInputLimitViolation(String personPartyId,
             String marketPolicy, String boardPolicy, String fundPolicy) throws IOException {
-        String input = autonomyRoleInputText(personPartyId, marketPolicy, boardPolicy, fundPolicy);
+        return autonomyInputLimitViolation(personPartyId, marketPolicy, boardPolicy, fundPolicy, null);
+    }
+
+    /** 按本次实际启用的全部观察版本预检输入大小。
+     * @param personPartyId 本人标识
+     * @param marketPolicy 证券观察版本
+     * @param boardPolicy 董事会观察版本
+     * @param fundPolicy 基金岗位观察版本
+     * @param fieldGuidePolicy 决定字段说明版本
+     * @return 超出冻结输入预算的说明
+     * @throws IOException 生成观察失败 */
+    public synchronized Optional<DecisionInputTooLargeException> autonomyInputLimitViolation(String personPartyId,
+            String marketPolicy, String boardPolicy, String fundPolicy, String fieldGuidePolicy) throws IOException {
+        String input = autonomyRoleInputText(personPartyId, marketPolicy, boardPolicy, fundPolicy, fieldGuidePolicy);
         try {
             requireInputWithinLimits(input, decisionConfig.limits());
             return Optional.empty();
@@ -6504,16 +6530,17 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private String autonomyRoleInputText(String personPartyId) throws IOException {
-        return autonomyRoleInputText(personPartyId, null, null, null);
+        return autonomyRoleInputText(personPartyId, null, null, null, null);
     }
 
-    private String autonomyRoleInputText(String personPartyId, String marketPolicy, String boardPolicy, String fundPolicy) throws IOException {
+    private String autonomyRoleInputText(String personPartyId, String marketPolicy, String boardPolicy, String fundPolicy,
+                                         String fieldGuidePolicy) throws IOException {
         requireOpen();
         var view = roleTradingViewAt(state, openRoleSessionAt(state, personPartyId, state.timeMillis()));
         return DecisionRun.inputText(view, "wake", state.timeMillis(),
                 pendingActionsAt(state, requireDecisions(), personPartyId), allowedToolsOf(state, view, "wake"), decisionConfig,
                 toolContractVersion(), manifest.hasDialogue() ? interviewInput(state, personPartyId, state.timeMillis(), "wake") : null,
-                decisionEngineeringInput(state, view, marketPolicy, boardPolicy, fundPolicy, state.timeMillis()), manifest.hasGroups()
+                decisionEngineeringInput(state, view, marketPolicy, boardPolicy, fundPolicy, fieldGuidePolicy, state.timeMillis()), manifest.hasGroups()
                         ? groupsInput(state, state.information().information(), view.profile(), state.timeMillis()) : null, ownVisibleReadTimes(state, view), visibleReadingDurations(state, view), roleInputFormat());
     }
 
@@ -7958,7 +7985,7 @@ public final class WorldRuntime implements AutoCloseable {
                     toolContractVersion(),
                     manifest.hasDialogue()
                             ? interviewInput(state, request.personPartyId(), cutoffTime, request.wakeReason()) : null,
-                    decisionEngineeringInput(state, view, request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy(), cutoffTime),
+                    decisionEngineeringInput(state, view, request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy(), request.decisionFieldGuidePolicy(), cutoffTime),
                     manifest.hasGroups()
                             ? groupsInput(state, view.profile(), cutoffTime, feed)
                             : null, ownVisibleReadTimes(state, view), visibleReadingDurations(state, view), roleInputFormat());
@@ -7982,7 +8009,7 @@ public final class WorldRuntime implements AutoCloseable {
                     model = result.state();
                     candidate = candidate.withState(model).withBinding(new DecisionRun.Binding(
                             request.actionId(), request.personPartyId(), request.wakeReason(),
-                            session.appointments(), request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy()));
+                            session.appointments(), request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy(), request.decisionFieldGuidePolicy()));
                     created++;
                     if (result.verdict() == DecisionModel.Verdict.ACCEPTED) {
                         opened++;
@@ -11326,7 +11353,7 @@ public final class WorldRuntime implements AutoCloseable {
                     decisionConfig, toolContractVersion(),
                     manifest.hasDialogue()
                             ? interviewInput(previous, request.personPartyId(), cutoffTime, request.wakeReason()) : null,
-                    decisionEngineeringInput(previous, view, request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy(), cutoffTime),
+                    decisionEngineeringInput(previous, view, request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy(), request.decisionFieldGuidePolicy(), cutoffTime),
                     manifest.hasGroups()
                             ? groupsInput(previous, view.profile(), cutoffTime, feed)
                             : null, ownVisibleReadTimes(previous, view), visibleReadingDurations(previous, view), roleInputFormat());
@@ -11349,7 +11376,7 @@ public final class WorldRuntime implements AutoCloseable {
                     model = result.state();
                     candidate = candidate.withState(model).withBinding(new DecisionRun.Binding(
                             request.actionId(), request.personPartyId(), request.wakeReason(),
-                            session.appointments(), request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy()));
+                            session.appointments(), request.marketObservationPolicy(), request.boardAttendancePolicy(), request.fundOfficeContextPolicy(), request.decisionFieldGuidePolicy()));
                     created++;
                     if (result.verdict() == DecisionModel.Verdict.ACCEPTED) {
                         opened++;
@@ -11735,7 +11762,7 @@ public final class WorldRuntime implements AutoCloseable {
                 manifest.hasDialogue()
                         ? interviewInput(previous, decision.personPartyId(),
                         decision.cutoffTimeMillis(), decision.wakeReason()) : null,
-                decisionEngineeringInput(previous, view, binding.marketObservationPolicy(), binding.boardAttendancePolicy(), binding.fundOfficeContextPolicy(), decision.cutoffTimeMillis()),
+                decisionEngineeringInput(previous, view, binding.marketObservationPolicy(), binding.boardAttendancePolicy(), binding.fundOfficeContextPolicy(), binding.decisionFieldGuidePolicy(), decision.cutoffTimeMillis()),
                 manifest.hasGroups()
                         ? groupsInput(previous, previous.information() == null ? null
                                 : previous.information().information(),
@@ -31858,11 +31885,18 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private JsonNode decisionEngineeringInput(WorldState cut, RoleTradingView view, String policy, String boardPolicy,
-                                              String fundPolicy, long now) {
+                                              String fundPolicy, String fieldGuidePolicy, long now) {
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
                 || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
         var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null);
+        if (fieldGuidePolicy != null) {
+            if (!DecisionRun.DECISION_FIELD_GUIDE_V1.equals(fieldGuidePolicy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())
+                    || !(input.path("contactHistory") instanceof com.fasterxml.jackson.databind.node.ObjectNode history))
+                throw new IllegalArgumentException("当前世界未启用决定字段说明");
+            PersonalContactHistory.describeReferenceTools(history);
+            RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
+        }
         if (fundPolicy != null) {
             if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())
                     || !(input instanceof com.fasterxml.jackson.databind.node.ObjectNode fields))

@@ -15,9 +15,17 @@ final class PersonalContactHistory {
 
     private PersonalContactHistory() { }
 
+    private static final String ASSESSMENT_CONTRACT = "可在决定顶层附 contactAssessment：{personPartyId,docId,version,judgment}。从 namedReadings 选择本人仍能引用的对方原话，写下你对以后何时找此人的判断（1至240字）。同人新评语替换旧评语，judgment:null 撤回。";
+
+    static void describeReferenceTools(ObjectNode section) {
+        section.put("contract", ASSESSMENT_CONTRACT
+                + "仅 social.send（发送私信）和 interview.invite（发起采访邀请）可以在决定顶层附 basedOnContactAssessment。"
+                + "从 assessments 引用本人现行评语的 actionId，评语对象须等于本次 args.toPartyId。接受采访、采访中发言及其他工具均省略此字段。实际联系仍需渠道与工时。");
+    }
+
     static void append(ObjectNode engineering, String person, DecisionRun decisions) {
         var section = engineering.putObject("contactHistory").put("version", VERSION);
-        section.put("contract", "可在决定顶层附 contactAssessment：{personPartyId,docId,version,judgment}。从 namedReadings 选择本人仍能引用的对方原话，写下你对以后何时找此人的判断（1至240字）。同人新评语替换旧评语，judgment:null 撤回。私信或采访此人可在顶层附 basedOnContactAssessment 引用该评语的 actionId，实际联系仍需渠道与工时。");
+        section.put("contract", ASSESSMENT_CONTRACT + "私信或采访此人可在顶层附 basedOnContactAssessment 引用该评语的 actionId，实际联系仍需渠道与工时。");
         var remembered = section.putArray("assessments");
         var readings = engineering.at("/researchNotes/citableReadings");
         if (decisions == null || readings.isEmpty()) return;

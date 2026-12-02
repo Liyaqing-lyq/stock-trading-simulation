@@ -10,7 +10,7 @@ from audit_ten_company_run import checked_frames, check_policies, closing_book, 
 from audit_ten_company_settlements import audit as settled
 
 STAGES = {f'ROLE_TRADING_{s}_V1':s for s in ('RESEARCH','TARGET','REVIEW','CONFIRM','CHILD','CHILD_CANCEL','HALT','CANCEL')}
-FIELDS = ('timeMillis','exchange','trading','roles','pending')
+FIELDS = ('timeMillis','exchange','trading','roles','pending','bank')
 PERSONAL_MARKET = 'personal.order.market'
 PERSONAL_ORDERS = {'personal.order.limit', PERSONAL_MARKET, 'personal.order.cancel'}
 DESK = {'RESEARCHER','PORTFOLIO_MANAGER','RISK_OFFICER','EXECUTION_TRADER'}
@@ -88,6 +88,67 @@ def symbol_behavior(symbols, frames, receipts, native_orders, accounts, fund_acc
         }
     return result
 
+def resolution_times(bank, issuers):
+    """按银行原账立案时间及发行登记映射到受停牌影响的证券。"""
+    resolutions = decode(bank['stateJson'])['resolutions']
+    banks = decode(bank['configJson'])['profile']['banks']
+    by_issuer = {banks[key]['partyId']: resolution['openedAtMs'] for key, resolution in resolutions.items()}
+    return {symbol: by_issuer[issuer] for symbol, issuer in issuers.items() if issuer in by_issuer}
+
+
+def complete_minutes(symbols, trade_frames, after, start, end, permanent_close, issuer_halts):
+    """只比较同一证券连续开市、均完整且各有成交的相邻整分钟。边界成交保留单列。"""
+    fills = {symbol: [] for symbol in symbols}
+    missing_start_fills = set()
+    for frame in trade_frames:
+        for trade in frame['trades']:
+            if frame['position'] > after:
+                fills[trade['symbol']].append(trade)
+            elif trade['timeMillis'] == start:
+                missing_start_fills.add(trade['symbol'])
+
+    by_symbol = {}
+    for symbol, trades in fills.items():
+        stops = [event['timeMillis'] for event in (permanent_close, issuer_halts.get(symbol)) if event]
+        end_open = min([end, *stops])
+        # 起点若是在整分时刻、同一毫秒已有被 --after 排除的该股成交，该分钟仍不完整。
+        first = (start + MINUTE - 1) // MINUTE
+        if start % MINUTE == 0 and symbol in missing_start_fills:
+            first += 1
+        eligible = {m for m in range(first, end_open // MINUTE) if phase(m * MINUTE, False) == 'OPEN'
+                    and not (symbol == 'HY1' and 630 <= m < 660)}
+        closes = {}
+        row = {'eligibleMinutes': len(eligible), 'minutesWithTrades': 0,
+               'eligibleAdjacentPairs': sum(m-1 in eligible for m in eligible),
+               'comparableAdjacentPairs': 0, 'up': 0, 'down': 0, 'flat': 0,
+               'completeMinuteFills': 0, 'completeMinuteShares': 0, 'completeMinuteTurnover': Decimal('0.00'),
+               'incompleteMinuteFills': 0, 'incompleteMinuteShares': 0, 'incompleteMinuteTurnover': Decimal('0.00')}
+        for trade in trades:
+            minute = trade['timeMillis'] // MINUTE
+            if minute in eligible:
+                closes[minute] = trade['price']
+                bucket = 'completeMinute'
+            else:
+                bucket = 'incompleteMinute'
+            row[bucket+'Fills'] += 1
+            row[bucket+'Shares'] += trade['quantity']
+            row[bucket+'Turnover'] += trade['amount']
+        row['minutesWithTrades'] = len(closes)
+        for minute, close in closes.items():
+            if minute-1 in closes:
+                previous = closes[minute-1]
+                row['comparableAdjacentPairs'] += 1
+                row['up' if close > previous else 'down' if close < previous else 'flat'] += 1
+        by_symbol[symbol] = row
+    totals = Counter()
+    for row in by_symbol.values():
+        totals.update(row)
+    return {'scope': '登记证券的交易日历、首日 HY1 停牌、交易所永久关闭和已记录的发行人处置。'
+                     '逐笔统计按确认帧区间，完整分钟按世界钟 [分钟起点, 下一分钟起点)，不评价个人下单资格和价格带。',
+            'permanentClose': permanent_close, 'issuerResolutionHalts': issuer_halts,
+            'bySymbol': by_symbol, 'totals': dict(totals)}
+
+
 def market_request(decision, pending_tasks):
     matching = [task for task in pending_tasks if task['taskId'] == decision['taskId']]
     if len(matching) != 1:
@@ -140,6 +201,7 @@ def report(path, after, settlement=None):
     state={}; scheduled={}; stages=[]; completed=set(); orders=[]; quotes={}
     actual_reads=Counter(); opening_offices=[]; first_quote=None; closing_quotes={}; open_ms=0; start=None; saw_open=False
     refs={}; decision_owners={}; personal={}; founder_tasks={}; two_sided=Counter()
+    permanent_close=None; issuer_halts={}
     for f in checked_frames(path,digest):
         pos=f['position']; events=f['events']
         patch=decode(next(e['payload'] for e in events if e['type']=='STATE_DELTA_V1'))['patch']
@@ -153,6 +215,13 @@ def report(path, after, settlement=None):
             state={k:patch['value'][k] for k in FIELDS}
             registry=decode(next(e['payload'] for e in events if e['type']=='OPENING_REGISTRY_V1'))
             symbols=[s['symbol'] for s in registry['securities']]
+            issuers={s['symbol']:s['issuerOrganizationId'] for s in registry['securities']}
+            resolution_policy = manifest['dataVersions'].get('issuer-failure')
+            if resolution_policy not in (None, 'bank-resolution-halt-v1'):
+                raise ValueError('无法核实该发行人处置规则')
+            if resolution_policy:
+                issuer_halts = {symbol: {'position': pos, 'timeMillis': at, 'source': 'OPENING_BANK_RESOLUTION'}
+                                for symbol, at in resolution_times(state['bank'], issuers).items()}
             owner={o['ownerId']:o['kind'] for o in registry['owners']}
             accounts={k:(v['ownerId'],owner[v['ownerId']]) for k,v in patch['value']['accounts'].items()}
             fund_accounts={account for mandate in opening['roles']['mandates']
@@ -184,6 +253,8 @@ def report(path, after, settlement=None):
                         row['marketRequest'] = market_request(row, state['pending'])
                     personal[ref['taskId']] = row
         t=state['timeMillis']
+        if state['exchange']['closed'] and permanent_close is None:
+            permanent_close = {'position': pos, 'timeMillis': t, 'source': 'exchange.closed'}
         if pos==max(after,1): start={'position':pos,'timeMillis':t}
         if start and pos>start['position']:
             open_ms+=accrue_open_quotes(closing_quotes,old_time,t,closed,two_sided)
@@ -199,7 +270,12 @@ def report(path, after, settlement=None):
         task=None
         for e in events:
             k=e['type']
-            if k=='DECISION_OPENED_V1':
+            if k=='ISSUER_RESOLUTION_HALT_V1':
+                halt = decode(e['payload'])
+                if not resolution_policy or issuers.get(halt['symbol']) != halt['issuer']:
+                    raise ValueError('发行人处置与开局登记证券不符')
+                issuer_halts.setdefault(halt['symbol'], {'position': pos, 'timeMillis': t, 'source': k})
+            elif k=='DECISION_OPENED_V1':
                 for d in decode(e['payload']):decision_owners[d['actionId']]=d['personPartyId']
             elif k=='TASK_COMPLETED_V1': task=decode(e['payload'])
             elif k=='DECISION_ACTION_SCHEDULED_V1':
@@ -236,6 +312,8 @@ def report(path, after, settlement=None):
                        and (a['revokedAt'] is None or t<a['revokedAt']) for a in state['roles']['access']['appointments']):
                     actual_reads[r['personPartyId']]+=1
     if start is None or after<0 or digest.hexdigest()!=settlement['journalSHA256']: raise ValueError('invalid cutoff or changed archive')
+    if resolution_policy and resolution_times(state['bank'], issuers) != {s: h['timeMillis'] for s,h in issuer_halts.items()}:
+        raise ValueError('发行人停牌事件与银行原账立案时间不符')
     reports={r['taskId']:r for r in orders}
     for s in stages:
         if s['stage']=='CHILD':
@@ -275,6 +353,8 @@ def report(path, after, settlement=None):
     return {'journalSHA256':digest.hexdigest(),'runId':manifest['runId'],'intervalStart':start,'intervalEnd':{'position':pos,'timeMillis':t},
             'phaseAtEnd':phase(t,state['exchange']['closed']),'marketOpenMillis':open_ms,'marketOpenedInWindow':saw_open or open_ms>0,
             'quotePresence':quotes,'firstObservedLiveBook':first_quote,'closingNonemptyBooks':closing_quotes,
+            'completeMinutes':complete_minutes(symbols,settlement['framesWithTrades'],after,start['timeMillis'],t,
+                                               permanent_close,issuer_halts),
             'symbolBehavior':symbol_behavior(symbols,frames,orders,book_orders,accounts,fund_accounts,two_sided,grants),
             'founderGrants':grants,'founderRepresentativeTasks':[dict(r,exchangeReceipt=reports.get(task))
                 for task,r in founder_tasks.items() if r['scheduledAt']>after or task in reports],

@@ -5,7 +5,7 @@ from collections import Counter
 from decimal import Decimal
 
 from audit_ten_company_market import (MINUTE, PERSONAL_MARKET, PERSONAL_ORDERS, accrue_open_quotes,
-                                      attach_market_fill, attribute_founder_action, market_request, symbol_behavior)
+                                      attach_market_fill, attribute_founder_action, complete_minutes, market_request, symbol_behavior)
 
 
 class PersonalMarketAttributionTest(unittest.TestCase):
@@ -50,6 +50,72 @@ class PersonalMarketAttributionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             attach_market_fill(dict(self.receipt, commandId="another-command"),
                                dict(self.decision, marketRequest=self.request), {3:self.order})
+
+
+class CompleteMinutesTest(unittest.TestCase):
+    @staticmethod
+    def frame(position, symbol, millis, *prices):
+        trades = [{'symbol': symbol, 'timeMillis': millis, 'price': Decimal(price),
+                   'quantity': 2, 'amount': 2*Decimal(price)} for price in prices]
+        return {'position': position, 'trades': trades}
+
+    def test_same_minute_last_fill_adjacent_up_flat_down_and_partial_both_ends(self):
+        frames = [self.frame(1, 'A', 570*MINUTE+31_000, '4'),
+                  self.frame(2, 'A', 571*MINUTE+2, '18','9'),
+                  self.frame(3, 'A', 572*MINUTE+2, '10'),
+                  self.frame(4, 'A', 573*MINUTE+2, '10'),
+                  self.frame(5, 'A', 574*MINUTE+2, '8'),
+                  self.frame(6, 'A', 576*MINUTE+3, '14')]
+        report = complete_minutes(['A','B'],frames,0,570*MINUTE+30_000,576*MINUTE+15_000,None,{})
+        a = report['bySymbol']['A']
+        self.assertEqual((5,4,4,3), (a['eligibleMinutes'],a['minutesWithTrades'],
+                                     a['eligibleAdjacentPairs'],a['comparableAdjacentPairs']))
+        self.assertEqual((1,1,1), (a['up'],a['flat'],a['down']))
+        self.assertEqual((5,10,Decimal('110.00')), (a['completeMinuteFills'], a['completeMinuteShares'],
+                                                    a['completeMinuteTurnover']))
+        self.assertEqual((2,4,Decimal('36.00')), (a['incompleteMinuteFills'], a['incompleteMinuteShares'],
+                                                  a['incompleteMinuteTurnover']))
+        self.assertEqual(10,report['totals']['eligibleMinutes'])
+        self.assertEqual(0,report['bySymbol']['B']['minutesWithTrades'])
+
+    def test_missing_minute_breaks_close_pairs_and_exact_after_is_per_symbol(self):
+        frames = [self.frame(10,'A',570*MINUTE,'4'), self.frame(11,'A',570*MINUTE,'5'),
+                  self.frame(12,'B',570*MINUTE,'1'), self.frame(13,'A',571*MINUTE,'6'),
+                  self.frame(14,'B',571*MINUTE,'2'), self.frame(15,'A',573*MINUTE,'8'),
+                  self.frame(16,'A',574*MINUTE,'11')]
+        rows = complete_minutes(['A','B'], frames,10,570*MINUTE,574*MINUTE,None,{})['bySymbol']
+        self.assertEqual((3,0,2), (rows['A']['eligibleMinutes'],rows['A']['comparableAdjacentPairs'],
+                                   rows['A']['incompleteMinuteFills']))
+        self.assertEqual((4,1,1), (rows['B']['eligibleMinutes'],rows['B']['comparableAdjacentPairs'],rows['B']['up']))
+
+    def test_session_break_weekend_and_only_first_day_hydro_halt(self):
+        for first, last in [(689,780),(4*1440+899,7*1440+570)]:
+            frames=[self.frame(1,'HY1',first*MINUTE,'9'),self.frame(2,'HY1',last*MINUTE,'12')]
+            row=complete_minutes(['HY1'],frames,0,first*MINUTE,(last+1)*MINUTE,None,{})['totals']
+            self.assertEqual((2,2,0,0), (row['eligibleMinutes'],row['minutesWithTrades'],
+                                         row['eligibleAdjacentPairs'],row['comparableAdjacentPairs']))
+        for day, expected in [(0,2),(1,32)]:
+            m=day*1440
+            frames=[self.frame(1,'HY1',(m+629)*MINUTE,'9'),self.frame(2,'HY1',(m+660)*MINUTE,'12')]
+            rows=complete_minutes(['HY1','OTHER'],frames,0,(m+629)*MINUTE,(m+661)*MINUTE,None,{})['bySymbol']
+            self.assertEqual(expected,rows['HY1']['eligibleMinutes'])
+            self.assertEqual(0,rows['HY1']['comparableAdjacentPairs'])
+            self.assertEqual(32,rows['OTHER']['eligibleMinutes'])
+
+    def test_midminute_resolution_and_permanent_close_preserve_prior_fills(self):
+        close = {'position':8,'timeMillis':573*MINUTE+30_000,'source':'exchange.closed'}
+        halted = {'B':{'position':5,'timeMillis':571*MINUTE+20_000,'source':'ISSUER_RESOLUTION_HALT_V1'}}
+        frames=[self.frame(4,'B',571*MINUTE+9,'7'),self.frame(6,'A',572*MINUTE+9,'10'),
+                self.frame(7,'A',573*MINUTE+20_000,'11')]
+        result=complete_minutes(['A','B'],frames,0,570*MINUTE,577*MINUTE,close,halted)
+        self.assertEqual(close,result['permanentClose'])
+        self.assertEqual(halted,result['issuerResolutionHalts'])
+        self.assertEqual((3,1,1), tuple(result['bySymbol']['A'][k] for k in
+                                  ('eligibleMinutes','completeMinuteFills','incompleteMinuteFills')))
+        self.assertEqual((1,0,1), tuple(result['bySymbol']['B'][k] for k in
+                                  ('eligibleMinutes','completeMinuteFills','incompleteMinuteFills')))
+        later=complete_minutes(['A','B'],frames,9,576*MINUTE,577*MINUTE,close,halted)['totals']
+        self.assertEqual((0,0,0), (later['eligibleMinutes'],later['eligibleAdjacentPairs'],later['incompleteMinuteFills']))
 
 
 class SymbolBehaviorTest(unittest.TestCase):
