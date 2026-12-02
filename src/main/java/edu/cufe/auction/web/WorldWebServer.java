@@ -489,6 +489,10 @@ public final class WorldWebServer implements AutoCloseable {
                 requireAdmin(exchange, session.get(), () -> autonomyAction(exchange, method));
                 return;
             }
+            if ("/api/admin/founder-mandates".equals(path) && ("GET".equals(method) || "POST".equals(method))) {
+                requireAdmin(exchange, session.get(), () -> founderMandates(exchange, method));
+                return;
+            }
             if (LIVE_ACTIONS.contains(path) && "POST".equals(method)) {
                 requireAdmin(exchange, session.get(), () -> liveAction(exchange, path));
                 return;
@@ -809,6 +813,7 @@ public final class WorldWebServer implements AutoCloseable {
             return true;
         }
         if ("/api/admin/autonomy".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
+        if ("/api/admin/founder-mandates".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/admin/advance".equals(path) && "POST".equals(method)) {
             return true;
         }
@@ -1925,6 +1930,33 @@ public final class WorldWebServer implements AutoCloseable {
     private WorldWebHost.LiveStatus liveState() throws IOException, WorldWebHost.BusyException {
         try {
             return host.liveStatus();
+        } catch (WorldWebHost.BusyException busy) {
+            throw busy;
+        } catch (Exception failure) {
+            throw new WorldIoFailure();
+        }
+    }
+
+    private void founderMandates(HttpExchange exchange, String method) throws IOException, WorldWebHost.BusyException {
+        try {
+            Map<String,Object> view;
+            if ("POST".equals(method)) {
+                var body = jsonBody(exchange, Set.of("action", "expectedPosition", "ownerId", "grantId"));
+                var expected = strictLong(body.get("expectedPosition"));
+                if (expected == null || !body.path("ownerId").isTextual() || !body.path("action").isTextual()
+                        || (body.has("grantId") && !body.path("grantId").isTextual())) {
+                    throw new IllegalArgumentException("需要有效的股东标识、操作和确认帧");
+                }
+                view = host.changeFounderMandate(expected, body.path("action").asText(), body.path("ownerId").asText(),
+                        body.has("grantId") ? body.path("grantId").textValue() : null);
+            } else view = host.founderMandates();
+            send(exchange, 200, mapper.writeValueAsString(view));
+        } catch (WorldWebHost.PositionMismatch mismatch) {
+            send(exchange, 409, error("VERSION_MISMATCH", "账本已有新帧，请刷新再办理"));
+        } catch (IllegalArgumentException invalid) {
+            send(exchange, 400, error("INVALID", invalid.getMessage()));
+        } catch (IllegalStateException rejected) {
+            send(exchange, 409, error("UNAVAILABLE", rejected.getMessage()));
         } catch (WorldWebHost.BusyException busy) {
             throw busy;
         } catch (Exception failure) {

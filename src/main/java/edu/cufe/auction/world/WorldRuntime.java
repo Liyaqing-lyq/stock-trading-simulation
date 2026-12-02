@@ -646,7 +646,14 @@ public final class WorldRuntime implements AutoCloseable {
     private record OrderPayload(String commandId, String actorOwnerId, String accountId,
                                 String symbol, Side side, OrderType type, BigDecimal price,
                                 long quantity,
-                                @JsonInclude(JsonInclude.Include.NON_NULL) String fundingToken) {
+                                @JsonInclude(JsonInclude.Include.NON_NULL) String fundingToken,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) String founderGrantId,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) String representativePerson) {
+        OrderPayload { FounderAgentTrading.checkMetadata(founderGrantId, representativePerson); }
+        OrderPayload(String command, String owner, String account, String symbol, Side side, OrderType type,
+                     BigDecimal price, long quantity, String funding) {
+            this(command, owner, account, symbol, side, type, price, quantity, funding, null, null);
+        }
     }
 
     /** 撤单命令内容。 */
@@ -656,7 +663,11 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     /** 撤单任务参数。 */
-    private record CancelOrderPayload(String commandId, String actorOwnerId, long orderId) {
+    private record CancelOrderPayload(String commandId, String actorOwnerId, long orderId,
+                                      @JsonInclude(JsonInclude.Include.NON_NULL) String founderGrantId,
+                                      @JsonInclude(JsonInclude.Include.NON_NULL) String representativePerson) {
+        CancelOrderPayload { FounderAgentTrading.checkMetadata(founderGrantId, representativePerson); }
+        CancelOrderPayload(String command, String owner, long order) { this(command, owner, order, null, null); }
     }
 
     /** 收盘命令内容。 */
@@ -9245,19 +9256,23 @@ public final class WorldRuntime implements AutoCloseable {
                 var observed = mapper.readTree(recorded.inputText());
                 var account = base.accounts().get(accountId);
                 var owner = account == null ? null : registry.owner(account.ownerId());
-                if (!PersonalMarket.observedAccount(observed, accountId) || owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON
+                var agent = FounderAgentTrading.observed(observed, binding.personPartyId(), accountId, owner);
+                if (agent == null && (!PersonalMarket.observedAccount(observed, accountId) || owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON
                         || !binding.personPartyId().equals(owner.partyId())
-                        || RoleAccess.canReadPersonalAccount(base.roles().access(), binding.personPartyId(), accountId) != RoleAccess.Decision.ALLOW)
+                        || RoleAccess.canReadPersonalAccount(base.roles().access(), binding.personPartyId(), accountId) != RoleAccess.Decision.ALLOW))
                     throw new IOException("个人账户未获授权");
                 if (PersonalMarket.SUBMIT.equals(tool)) {
                     var draft = strict(PersonalMarket.Submit.class, args);
                     BigDecimal price = CashLedger.money(draft.limitPrice());
                     if (draft.quantity() <= 0 || price.signum() <= 0 || draft.side() == null || registry.security(draft.symbol()) == null)
                         throw new IOException("限价委托参数错误");
+                    if (agent != null && !FounderAgentTrading.permitsLimit(observed, draft.symbol(), draft.side()))
+                        throw new IOException("该限价方向或证券不在观察时的受托范围内");
                     kind = PendingTask.EXCHANGE_ORDER_V1;
                     body = new OrderPayload(command, owner.ownerId(), accountId, draft.symbol(), draft.side(),
-                            OrderType.LIMIT, price, draft.quantity(), null);
+                            OrderType.LIMIT, price, draft.quantity(), null, agent, agent == null ? null : binding.personPartyId());
                 } else if (PersonalMarket.MARKET.equals(tool)) {
+                    if (agent != null) throw new IOException("受托股东账户仅允许限价委托");
                     if (!PersonalMarket.marketOrders(manifest)) throw new IOException("当前档案未开放个人市价委托");
                     var draft = strict(PersonalMarket.MarketSubmit.class, args);
                     if (draft.quantity() <= 0 || draft.side() == null || registry.security(draft.symbol()) == null)
@@ -9267,12 +9282,13 @@ public final class WorldRuntime implements AutoCloseable {
                             OrderType.MARKET, null, draft.quantity(), null);
                 } else {
                     var draft = strict(PersonalMarket.Cancel.class, args);
-                    if (draft.orderRef() == null || !PersonalMarket.observed(observed, accountId, draft.orderRef()))
+                    if (draft.orderRef() == null || !(agent == null ? PersonalMarket.observed(observed, accountId, draft.orderRef())
+                            : FounderAgentTrading.observedCancel(observed, draft.orderRef())))
                         throw new IOException("该引用不在本人观察时的活动挂单中");
                     var order = PersonalMarket.ownOrders(base.exchange(), accountId).get(draft.orderRef());
                     if (order == null) throw new IOException("本人订单不存在");
                     kind = PendingTask.EXCHANGE_CANCEL_V1;
-                    body = new CancelOrderPayload(command, owner.ownerId(), order.orderId());
+                    body = new CancelOrderPayload(command, owner.ownerId(), order.orderId(), agent, agent == null ? null : binding.personPartyId());
                 }
                 String taskId = forcedTaskId != null ? forcedTaskId : freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId()));
                 long due = DecisionModel.actionDueMillis(model, recorded.actionId());
@@ -11992,9 +12008,13 @@ public final class WorldRuntime implements AutoCloseable {
         OrderPayload payload = mapper.readValue(task.payload(), OrderPayload.class);
         long now = task.dueTimeMillis();
         String denial = marketRejection(payload.symbol(), payload.price(), now);
+        if (payload.founderGrantId() != null && (payload.type() != OrderType.LIMIT || !FounderTradingMandates.canOrder(state.roles().access(),
+                payload.founderGrantId(), payload.representativePerson(), payload.actorOwnerId(), payload.accountId(), payload.symbol(), payload.side(), now)))
+            denial = FounderAgentTrading.DENIED;
         if (denial == null && materialTradingEnabled()) {
             var owner = registry.owner(payload.actorOwnerId());
-            if (owner != null && owner.kind() == OpeningRegistry.OwnerKind.PERSON)
+            if (payload.founderGrantId() != null) denial = materialOrderRejection(state, payload.representativePerson(), payload.symbol());
+            else if (owner != null && owner.kind() == OpeningRegistry.OwnerKind.PERSON)
                 denial = materialOrderRejection(state, owner.partyId(), payload.symbol());
         }
         if (denial != null) {
@@ -12075,6 +12095,13 @@ public final class WorldRuntime implements AutoCloseable {
     private void completeCancelOrder(PendingTask task) throws IOException {
         CancelOrderPayload payload = mapper.readValue(task.payload(), CancelOrderPayload.class);
         long now = task.dueTimeMillis();
+        if (payload.founderGrantId() != null && !FounderTradingMandates.canCancel(state.roles().access(), payload.founderGrantId(), payload.representativePerson(),
+                state.exchange().order(payload.orderId()), now)) {
+            var report = new OrderReport(task.taskId(), payload.commandId(), task.kind(), false, FounderAgentTrading.DENIED,
+                    null, List.of(), List.of(), now, state.position() + 1);
+            finishExchangeTask(task, state.accounts(), state.securities(), state.exchange().withReport(report), report);
+            return;
+        }
         WorldExchange.Outcome outcome = WorldExchange.cancel(state.exchange(), state.accounts(),
                 state.securities(), payload.actorOwnerId(), payload.orderId(), now);
         OrderReport report = new OrderReport(task.taskId(), payload.commandId(), task.kind(),
@@ -20778,6 +20805,16 @@ public final class WorldRuntime implements AutoCloseable {
                     || !frameDomainEvents(commit).equals(rebuilt.events())) throw new IOException("制造公司成组迁移与原批次不符");
             return;
         }
+        if (id.startsWith("founder-mandate:")) {
+            var request = readScheduleContent(commit, FounderMandateChange.class, "创始股东代理授权");
+            ReplayedFrame rebuilt;
+            try { rebuilt = founderMandateFrame(previous, request); }
+            catch (IllegalArgumentException | IllegalStateException bad) { throw new IOException("代理授权不能从原登记重建", bad); }
+            if (!id.equals(rebuilt.commandId()) || !commit.commandContent().equals(rebuilt.content())
+                    || !commit.result().equals(rebuilt.result()) || !frameDomainEvents(commit).equals(rebuilt.events())
+                    || !frameDifference(rebuilt.state(), candidate).isEmpty()) throw new IOException("创始股东授权帧不一致");
+            return;
+        }
         if (id.startsWith("person-decision-pause:")) {
             var request = readScheduleContent(commit, PersonPauseRequest.class, "单人决定暂停");
             ReplayedFrame rebuilt;
@@ -24208,10 +24245,12 @@ public final class WorldRuntime implements AutoCloseable {
     private void validateRoleTransition(WorldState candidate, WorldState previous, WorldCommit commit)
             throws IOException {
         if (previous == null) return; // 首帧已有完整冻结开局比较。
-        if (commit.commandId().startsWith("person-decision-pause:")) {
+        if (commit.commandId().startsWith("founder-mandate:") || commit.commandId().startsWith("person-decision-pause:")) {
             requireCommandOrigin(candidate, commit, previous);
             return;
         }
+        if (!previous.roles().access().founderGrants().equals(candidate.roles().access().founderGrants()))
+            throw new IOException("创始股东交易权限只能由已确认的授权登记改变");
         if (!previous.roles().pausedPersons().equals(candidate.roles().pausedPersons()))
             throw new IOException("普通任务不得改变人物决定暂停状态");
         List<PendingTask> removed = previous.pending().stream()
@@ -31369,6 +31408,8 @@ public final class WorldRuntime implements AutoCloseable {
             }
             if (snap.exchange().liveOrders().stream().anyMatch(order -> personal.contains(order.accountId())))
                 tools.add(PersonalMarket.CANCEL);
+            var founder = FounderTradingMandates.activeFor(snap.roles().access(), person, now);
+            if (founder.isPresent()) FounderAgentTrading.addTools(tools, founder.get(), snap.exchange());
         }
         if (manifest.hasDialogue() && isDialogueParticipant(snap, person)) {
             tools.add(RoleTradingView.TOOL_INTERVIEW_SPEAK);
@@ -32428,6 +32469,9 @@ public final class WorldRuntime implements AutoCloseable {
         if (PersonalMarket.VERSION.equals(manifest.dataVersions().get(PersonalMarket.POLICY)))
             PersonalMarket.append(root, PersonalMarket.accounts(snap.roles(), person), snap.exchange(), snap.decisions(), person, snap.position(),
                     PersonalMarket.LIMIT_RULES_VERSION.equals(manifest.dataVersions().get(PersonalMarket.LIMIT_RULES)));
+        FounderTradingMandates.activeFor(snap.roles().access(), person, now).ifPresent(grant ->
+                FounderAgentTrading.append(root, grant, snap.accounts(), snap.securities(), snap.exchange(), now,
+                        snap.decisions(), snap.position()));
         if (PersonalMarket.marketOrders(manifest) && root.get("personalMarket") instanceof com.fasterxml.jackson.databind.node.ObjectNode market)
             market.put("marketOrder", "市价单只填账户、证券、方向和数量，按对手报价成交，未成部分立即撤销。市价买入先按最低卖价核足全量现金，逐档成交仍受本人可用资金约束。无卖盘时拒绝市价买入。");
         if (hasCashSettlement() && root.get("personalMarket") instanceof com.fasterxml.jackson.databind.node.ObjectNode marketRules)
@@ -39587,15 +39631,75 @@ public final class WorldRuntime implements AutoCloseable {
         boolean changed = request.paused() ? persons.add(person) : persons.remove(person);
         if (!changed) throw new IllegalStateException("该人物已处于所选状态");
         var roles = new RoleRun(base.roles().access(),base.roles().reports(),List.copyOf(persons));
-        var candidate = new WorldState(base.schemaVersion(), base.runId(), base.position()+1, base.timeMillis(), base.lastPhase(), base.accounts(),
-                base.pending(), base.delivered(), base.usedTaskIds(), base.commandContents(), base.commandOutcomes(), base.securities(), base.exchange(),
-                base.manufacturing(), base.governance(), roles, base.information(), base.trading(), base.decisions(), base.dividends(), base.beliefs(),
-                base.media(), base.interviews(), base.evidence(), base.social(), base.engineering(), base.bank(), base.bankActions(), base.companyGovernance(),
-                base.groups(), base.research(), base.companyOperations());
+        var candidate = nextRoleAdministrationFrame(base, roles);
         String id = "person-decision-pause:" + candidate.position();
         String content = mapper.writeValueAsString(request);
         return new ReplayedFrame(candidate,id,content,request.paused()?"PERSON_PAUSED":"PERSON_RESUMED",
                 List.of(new WorldEvent(id,"PERSON_DECISION_PAUSE_V1",content)),1);
+    }
+
+    private static WorldState nextRoleAdministrationFrame(WorldState base, RoleRun roles) {
+        return new WorldState(base.schemaVersion(), base.runId(), base.position()+1, base.timeMillis(), base.lastPhase(), base.accounts(),
+                base.pending(), base.delivered(), base.usedTaskIds(), base.commandContents(), base.commandOutcomes(), base.securities(), base.exchange(),
+                base.manufacturing(), base.governance(), roles, base.information(), base.trading(), base.decisions(), base.dividends(), base.beliefs(),
+                base.media(), base.interviews(), base.evidence(), base.social(), base.engineering(), base.bank(), base.bankActions(), base.companyGovernance(),
+                base.groups(), base.research(), base.companyOperations());
+    }
+
+    private record FounderMandateChange(long expectedPosition, String grantId, FounderTradingMandates.Grant grant) {
+        FounderMandateChange {
+            requireText(grantId, "授权登记号");
+            if (expectedPosition <= 0 || (grant != null && !grantId.equals(grant.grantId())))
+                throw new IllegalArgumentException("授权登记号或预期位置无效");
+        }
+        private String commandId() { return "founder-mandate:" + (grant == null ? "revoke:" : "register:") + grantId; }
+    }
+
+    /** 受信管理端为同一存档的一户创始股东登记具名交易代理。登记不会发单、转账或移动股份。
+     * @param expectedPosition 管理员核对的确认位置
+     * @param grant 具名人物、财产主体、证券、权限及有效期
+     * @return 该登记首次生效的确认位置
+     * @throws IOException 日志读写失败 */
+    public synchronized long registerFounderMandate(long expectedPosition, FounderTradingMandates.Grant grant) throws IOException {
+        if (grant == null) throw new IllegalArgumentException("缺少创始股东的授权资料");
+        return applyFounderMandate(new FounderMandateChange(expectedPosition, grant.grantId(), grant));
+    }
+
+    /** 受信管理端提前撤销一户具名代理的交易权限。已经受理的委托沿用交易所原有效期。
+     * @param expectedPosition 管理员核对的确认位置
+     * @param grantId 原授权登记号
+     * @return 撤权首次生效的确认位置
+     * @throws IOException 日志读写失败 */
+    public synchronized long revokeFounderMandate(long expectedPosition, String grantId) throws IOException {
+        return applyFounderMandate(new FounderMandateChange(expectedPosition, grantId, null));
+    }
+
+    private long applyFounderMandate(FounderMandateChange request) throws IOException {
+        requireOpen(); requireWriter(); requireNotPaused();
+        var old = commitSource.nonSnapshotByCommand(request.commandId());
+        if (old.isPresent()) {
+            if (old.get().commandContent().equals(mapper.writeValueAsString(request))) return old.get().position();
+            throw new IllegalStateException("该授权命令已经以另一组参数登记");
+        }
+        var frame = founderMandateFrame(state, request);
+        commitAndApply(frame.commandId(), frame.content(), frame.result(), frame.events(), frame.state());
+        return frame.state().position();
+    }
+
+    private ReplayedFrame founderMandateFrame(WorldState base, FounderMandateChange request) throws IOException {
+        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(base.runId()) || base.roles() == null)
+            throw new IllegalArgumentException("本存档不支持创始股东交易代理");
+        if (base.position() != request.expectedPosition()) throw new IllegalStateException("世界位置已改变，请刷新");
+        var before = base.roles().access();
+        var grant = request.grant();
+        var access = grant == null
+                ? FounderTradingMandates.revoke(before, request.grantId(), base.timeMillis())
+                : FounderTradingMandates.register(registry, before, grant, base.timeMillis());
+        var after = nextRoleAdministrationFrame(base, base.roles().withAccess(access));
+        var content = mapper.writeValueAsString(request);
+        String id = request.commandId();
+        return new ReplayedFrame(after, id, content, grant == null ? "FOUNDER_MANDATE_REVOKED" : "FOUNDER_MANDATE_REGISTERED",
+                List.of(new WorldEvent(id, "FOUNDER_TRADING_MANDATE_V1", content)), 1);
     }
 
     /** 按当前确认位置试算、登记或同时切换指定实例，重试同一已应用批次返回原确认位置。

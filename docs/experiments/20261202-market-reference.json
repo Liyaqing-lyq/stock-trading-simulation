@@ -1,0 +1,604 @@
+{
+  "days": [
+    "2026-11-27",
+    "2026-11-30",
+    "2026-12-01"
+  ],
+  "clockLabels": [
+    "09:31",
+    "10:24"
+  ],
+  "expectedMinutes": 54,
+  "stocks": [
+    {
+      "symbol": "AGED",
+      "code": "sh600519",
+      "name": "贵州茅台",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 7857
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 7857
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 19190
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 19190
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 52,
+            "lots": 11189
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 52,
+            "lots": 11189
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.600519&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "6b4a8acce0b15c242fb21bcb7d0bb03394f8601b12c6554d78ab9133dc190877"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh600519",
+          "sha256": "f3e13482ceb1d4d0287347028b6dfa9e9f30bfa13f7de2ee7315c46a71966575"
+        }
+      }
+    },
+    {
+      "symbol": "BNK1",
+      "code": "sh600036",
+      "name": "招商银行",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 44,
+            "lots": 225920
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 44,
+            "lots": 225920
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 49,
+            "lots": 438607
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 49,
+            "lots": 438607
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 52,
+            "lots": 295810
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 52,
+            "lots": 295811
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.600036&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "90b54e6e86ad74b458abfa2da113bdf5de56d1fd093815e37ac0dec56e8d5f27"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh600036",
+          "sha256": "54bd2160a446a7111a76a2fa95bba143d79dce91ad165023107152b3dfae477b"
+        }
+      }
+    },
+    {
+      "symbol": "CUFE-A",
+      "code": "sz002081",
+      "name": "金螳螂",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 2634284
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 2634283
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 17,
+            "lots": 2902359
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 17,
+            "lots": 2902358
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 49,
+            "lots": 2532504
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 49,
+            "lots": 2532502
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=0.002081&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "9799868e0e320418d87ec53b5f15ad078d9b949474c7d09138a27c33e11327fe"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sz002081",
+          "sha256": "641df7ed40ddbb467941db1b771476d945117d9db50180ecaac13a76c809bb48"
+        }
+      }
+    },
+    {
+      "symbol": "DIGITAL",
+      "code": "sz002354",
+      "name": "天娱数科",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 43,
+            "lots": 589164
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 43,
+            "lots": 589164
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 916251
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 916252
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 45,
+            "lots": 1069809
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 45,
+            "lots": 1069809
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=0.002354&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "f9fa8a807f29a8c6d855d1fefdecb77449309507dd4d1e1cac476a1ee54bada1"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sz002354",
+          "sha256": "36e30c426ea947f9744c5f2eaad2a4b27a9a85ce5d62a45c2d31f4ac2d9187e6"
+        }
+      }
+    },
+    {
+      "symbol": "HY1",
+      "code": "sh600900",
+      "name": "长江电力",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 339184
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 339184
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 50,
+            "lots": 642035
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 50,
+            "lots": 642036
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 49,
+            "lots": 417158
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 49,
+            "lots": 417158
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.600900&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "6299308f904f248fcd2cec2bc883aa7370908675c3e4478ac2aa7f6858133d97"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh600900",
+          "sha256": "3633517a8ea64cbbccc44935dcab99638aa4ea8c4ad4492420de0f337c23e21e"
+        }
+      }
+    },
+    {
+      "symbol": "MS1",
+      "code": "sz300750",
+      "name": "宁德时代",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 124953
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 124954
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 252058
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 252058
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 237515
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 237514
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=0.300750&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "b61729da7e1cc4cdd84afa3b9721c5e6d271ed5ffa7a2b08dd52f531af3f04a9"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sz300750",
+          "sha256": "5f5a00b9c427d87625faccb7fe8b6456d61559eca1a86e951abc83720be46665"
+        }
+      }
+    },
+    {
+      "symbol": "MT1",
+      "code": "sz300308",
+      "name": "中际旭创",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 172620
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 172619
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 306298
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 306299
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 177827
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 177827
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=0.300308&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "b257386992aa8b6fe27521e73d557e31c86fc85eb9f284281e4f640d4a09fa18"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sz300308",
+          "sha256": "d3d52abb0a936816995009d82d9dcefef00bd969395637d346bcba761de766d6"
+        }
+      }
+    },
+    {
+      "symbol": "MV1",
+      "code": "sh600172",
+      "name": "黄河旋风",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 45,
+            "lots": 192451
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 45,
+            "lots": 192451
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 46,
+            "lots": 558896
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 46,
+            "lots": 558897
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 41,
+            "lots": 456125
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 41,
+            "lots": 456123
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.600172&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "3f25e63309f262730a1ec50e79b11392b7d9f9b33d049a7160caafcb35cb794c"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh600172",
+          "sha256": "786cffdcca514e5ec1d218ab4802611e67a15aaf5662c29633b51a8d8374b2b6"
+        }
+      }
+    },
+    {
+      "symbol": "PH1",
+      "code": "sh600276",
+      "name": "恒瑞医药",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 51,
+            "lots": 56490
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 51,
+            "lots": 56490
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 183523
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 48,
+            "lots": 183524
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 195322
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 53,
+            "lots": 195323
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.600276&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "e3f69bb2395003105fc047073a06dfd0f57d4b83068e1c79bb7c0b23c38d7daa"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh600276",
+          "sha256": "15f339b54d9a31ac150b0f5cb1e81cb5033126b3e12c43e72e77401d8edf14eb"
+        }
+      }
+    },
+    {
+      "symbol": "RESOURCE",
+      "code": "sh601088",
+      "name": "中国神华",
+      "sessions": [
+        {
+          "date": "2026-11-27",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 51,
+            "lots": 214037
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 51,
+            "lots": 214036
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-11-30",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 51,
+            "lots": 201390
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 51,
+            "lots": 201390
+          },
+          "equalMinuteCloses": 54
+        },
+        {
+          "date": "2026-12-01",
+          "eastmoney": {
+            "tradedMinutes": 54,
+            "changes": 50,
+            "lots": 143150
+          },
+          "tencent": {
+            "tradedMinutes": 54,
+            "changes": 50,
+            "lots": 143150
+          },
+          "equalMinuteCloses": 54
+        }
+      ],
+      "originalSources": {
+        "eastmoney": {
+          "url": "https://push2his.eastmoney.com/api/qt/stock/trends2/get?secid=1.601088&ndays=5&fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11&fields2=f51,f52,f53,f54,f55,f56,f57,f58",
+          "sha256": "1a122330d02d44d9a2b1f8d18e66c01f9603bbcf2d89e200edf8bdf21438748e"
+        },
+        "tencent": {
+          "url": "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh601088",
+          "sha256": "f418388ee1a9a105bc13fbcdc6f9d93786dc8f117e9edbe47e58247dcee52aed"
+        }
+      }
+    }
+  ]
+}

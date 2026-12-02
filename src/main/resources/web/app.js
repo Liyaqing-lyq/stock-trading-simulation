@@ -183,6 +183,7 @@ function clearSecrets() {
 }
 
 function clearAdminDom() {
+  clearFounderMandates();
   globalThis.WorldExposure?.clear();
   globalThis.WorldHome?.clear();
   state.capabilities = null;
@@ -3488,6 +3489,79 @@ function renderCompanyReports() {
   $("company-reports-empty").hidden = rows.length !== 0;
   $("company-reports-count").textContent = "显示 " + rows.length + " / 本页 " + (section.rows || []).length
     + " 条（总计 " + section.total + " 条）";
+}
+
+let founderRegistry = null;
+let founderRequest = 0;
+
+function clearFounderMandates() {
+  founderRequest++;
+  founderRegistry = null;
+  $("founder-panel").open = false;
+  $("founder-panel").hidden = true;
+  $("founder-seat").replaceChildren();
+  $("founder-detail").textContent = "";
+  $("founder-result").textContent = "";
+  $("founder-register").disabled = true;
+  $("founder-revoke").disabled = true;
+}
+
+function renderFounderSeat() {
+  const row = founderRegistry?.seats.find(seat => seat.ownerId === $("founder-seat").value);
+  const grant = row?.displayGrant;
+  const now = Number(founderRegistry?.timeMillis);
+  $("founder-register").disabled = !row?.canRegister;
+  $("founder-revoke").disabled = !grant || grant.revokedAt != null || grant.endsAt <= now;
+  if (!row) { $("founder-detail").textContent = ""; return; }
+  const status = !grant ? "尚未登记" : grant.revokedAt != null ? "已撤销" : now < grant.startsAt ? "待生效" : now >= grant.endsAt ? "已到期" : "生效中";
+  $("founder-detail").textContent = "第 " + founderRegistry.position + " 帧 · " + row.accountId + " · "
+    + row.symbol + " · " + status + (grant ? " · 授权受托人 " + row.grantPersonName + "（" + grant.personPartyId + "） · "
+      + marketAxisTime(grant.startsAt, "minute") + " 生效，" + marketAxisTime(grant.revokedAt ?? grant.endsAt, "minute")
+      + (grant.revokedAt == null ? " 到期" : " 撤销") : "")
+    + (row.canRegister ? " · 登记候选人 " + row.candidateName + "（" + row.candidatePersonPartyId + "）" : "");
+}
+
+async function founderAction(action) {
+  const panel = $("founder-panel");
+  if (state.mode !== "admin" || state.page !== "overview" || !panel.open || panel.hidden) return;
+  const generation = state.generation, version = state.pageVersion, sequence = ++founderRequest;
+  const selected = $("founder-seat").value;
+  const row = founderRegistry?.seats.find(seat => seat.ownerId === selected);
+  if (action !== "refresh" && (!row || $("founder-" + action).disabled)) return;
+  for (const id of ["founder-register","founder-revoke","founder-refresh","founder-seat"]) $(id).disabled = true;
+  try {
+    const body = action === "refresh" ? undefined : {action,ownerId:row.ownerId,expectedPosition:founderRegistry.position};
+    if (action === "revoke") body.grantId = row.displayGrant.grantId;
+    const res = await request(body ? "POST" : "GET", "/api/admin/founder-mandates", body);
+    if (!isCurrent(generation) || state.pageVersion !== version || sequence !== founderRequest) return;
+    if (res.status !== 200 || !res.payload?.available) {
+      $("founder-result").textContent = res.status === 409 ? "账本或授权已变化，请刷新登记后重试。" : "无法读取或办理代理登记。";
+      return;
+    }
+    founderRegistry = res.payload;
+    const select = $("founder-seat");
+    select.replaceChildren();
+    for (const seat of founderRegistry.seats) {
+      const opt = document.createElement("option");
+      opt.value = seat.ownerId;
+      opt.textContent = seat.ownerName + " · " + seat.symbol + " · " + (seat.grantPersonName || seat.candidateName);
+      select.appendChild(opt);
+    }
+    if (founderRegistry.seats.some(seat => seat.ownerId === selected)) select.value = selected;
+    $("founder-result").textContent = action === "refresh" ? "" : (action === "register" ? "代理登记已确认。" : "代理授权已撤销。");
+  } finally {
+    if (sequence === founderRequest) {
+      $("founder-refresh").disabled = false;
+      $("founder-seat").disabled = false;
+      renderFounderSeat();
+    }
+  }
+}
+
+$("founder-panel").addEventListener("toggle", () => { if ($("founder-panel").open) guard(founderAction("refresh")); });
+$("founder-seat").addEventListener("change", renderFounderSeat);
+for (const action of ["refresh","register","revoke"]) {
+  $("founder-" + action).addEventListener("click", () => guard(founderAction(action)));
 }
 
 const courseBasis = {

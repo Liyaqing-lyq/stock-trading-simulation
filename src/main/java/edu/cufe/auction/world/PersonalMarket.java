@@ -88,7 +88,7 @@ public final class PersonalMarket {
         if (deliberation.path("lastActionResult") instanceof ObjectNode last) feedback(last, accounts, run, person, exchange, position);
     }
 
-    private static void feedback(ObjectNode row, List<String> accounts, DecisionRun run, String person,
+    static void feedback(ObjectNode row, List<String> accounts, DecisionRun run, String person,
                                  WorldExchange.State exchange, long position) {
         var ref = run.actionRef(row.path("actionId").asText());
         if (ref == null || !person.equals(run.binding(ref.actionId()).personPartyId())) return;

@@ -46,7 +46,7 @@ def accrue_open_quotes(previous_books, previous_time, time, closed, two_sided):
     return elapsed
 
 
-def symbol_behavior(symbols, frames, receipts, native_orders, accounts, fund_accounts, two_sided):
+def symbol_behavior(symbols, frames, receipts, native_orders, accounts, fund_accounts, two_sided, founder_grants=()):
     """逐证券核对成交、实际买卖持有人、非空分钟收价与交易所新单。"""
     fills = {symbol: [] for symbol in symbols}
     admitted = {symbol: Counter() for symbol in symbols}
@@ -63,6 +63,8 @@ def symbol_behavior(symbols, frames, receipts, native_orders, accounts, fund_acc
         category = 'person' if accounts[account][1] == 'PERSON' else 'other'
         if account in fund_accounts:
             category = 'fund'
+        if receipt.get('founderGrantId'):
+            category = 'founderRepresentative'
         admitted[order['symbol']][category] += 1
     result = {}
     for symbol, trades in fills.items():
@@ -81,7 +83,8 @@ def symbol_behavior(symbols, frames, receipts, native_orders, accounts, fund_acc
             'minutesWithFills': len(closes),
             'minuteCloseChanges': sum(a != b for a, b in zip(closes, closes[1:])),
             'twoSidedOpenMillis': two_sided[symbol],
-            'admittedNewOrders': {k: admitted[symbol][k] for k in ('person', 'fund', 'other')}
+            'admittedNewOrders': {k: admitted[symbol][k] for k in
+                                  (('person','fund','founderRepresentative','other') if founder_grants else ('person','fund','other'))}
         }
     return result
 
@@ -114,12 +117,29 @@ def attach_market_fill(receipt, decision, orders):
     receipt['immediateCancelledQuantity'] = quantity - filled
 
 
+def attribute_founder_action(decision, request, grants, receipt, native_orders):
+    """代理署名与授权逐户对照。受理时的权限以历史登记的实际起止和撤权时间为准。"""
+    grant = next((entry for entry in grants if entry['grantId'] == request.get('founderGrantId')), None)
+    if (grant is None or decision['actor'] != grant['personPartyId']
+            or request.get('representativePerson') != decision['actor'] or request['actorOwnerId'] != grant['ownerId']):
+        raise ValueError('受托委托缺少对应的具名人物及财产主体')
+    if receipt['accepted']:
+        order = native_orders[receipt['orderId']]
+        right = ('LIMIT_' + order['side'] if receipt['kind'] == 'EXCHANGE_ORDER_V1' else 'CANCEL')
+        end = min(grant['endsAt'], grant['revokedAt']) if grant.get('revokedAt') is not None else grant['endsAt']
+        if (not grant['startsAt'] <= receipt['timeMillis'] < end or right not in grant['permissions']
+                or order['accountId'] != grant['accountId'] or order['symbol'] != grant['symbol']
+                or (right != 'CANCEL' and (order['type'] != 'LIMIT' or order['taskId'] != decision['taskId']))):
+            raise ValueError('代理受理回执超出证券、权限或授权期限')
+    receipt.update(founderGrantId=grant['grantId'], representativePerson=grant['personPartyId'], principalOwnerId=grant['ownerId'])
+
+
 def report(path, after, settlement=None):
     if settlement is None: settlement=settled(path)
     digest=hashlib.sha256()
     state={}; scheduled={}; stages=[]; completed=set(); orders=[]; quotes={}
     actual_reads=Counter(); opening_offices=[]; first_quote=None; closing_quotes={}; open_ms=0; start=None; saw_open=False
-    refs={}; decision_owners={}; personal={}; two_sided=Counter()
+    refs={}; decision_owners={}; personal={}; founder_tasks={}; two_sided=Counter()
     for f in checked_frames(path,digest):
         pos=f['position']; events=f['events']
         patch=decode(next(e['payload'] for e in events if e['type']=='STATE_DELTA_V1'))['patch']
@@ -152,8 +172,14 @@ def report(path, after, settlement=None):
                 else:touched=()
             for action_id in touched:
                 ref=refs[action_id]
-                if ref['tool'] in PERSONAL_ORDERS and ref['taskId'] not in personal:
+                if ref['tool'] in PERSONAL_ORDERS and ref['taskId'] not in personal and ref['taskId'] not in founder_tasks:
                     row = dict(ref, scheduledAt=pos, actor=decision_owners[action_id])
+                    pending = next((task for task in state['pending'] if task['taskId'] == ref['taskId']), None)
+                    payload = decode(pending['payload']) if pending else {}
+                    if 'founderGrantId' in payload or 'representativePerson' in payload:
+                        row['request'] = payload
+                        founder_tasks[ref['taskId']] = row
+                        continue
                     if ref['tool'] == PERSONAL_MARKET:
                         row['marketRequest'] = market_request(row, state['pending'])
                     personal[ref['taskId']] = row
@@ -194,7 +220,16 @@ def report(path, after, settlement=None):
                        'terms':{key:value for key,value in decode(task['body']).items() if key in {
                        'sourceResearchId','researchId','targetId','expectedVersion','absoluteTargetQuantity','approved',
                        'maxTotalQuantity','maxChildQuantity','priceLimit','riskRevision','parentId','parentVersion','childId','quantity','limitPrice'}}})
-            elif pos>after and k=='EXCHANGE_ORDER_REPORT_V1':orders.append(decode(e['payload']))
+            elif pos>after and k=='EXCHANGE_ORDER_REPORT_V1':
+                receipt=decode(e['payload'])
+                if receipt['taskId'] in founder_tasks:
+                    decision=founder_tasks[receipt['taskId']]
+                    receipt['modelActionId']=decision['actionId']
+                    # 同一毫秒可先受理、后撤权，权限须取这张回执所在的确认帧。
+                    current_orders={o['orderId']:o for o in state['exchange']['orders']}
+                    attribute_founder_action(decision,decision['request'],state['roles']['access'].get('founderGrants',[]),
+                                             receipt,current_orders)
+                orders.append(receipt)
             elif pos>after and k=='INFORMATION_OBSERVATION_V1':
                 r=decode(e['payload'])
                 if any(a['personPartyId']==r['personPartyId'] and a['role'] in DESK and a['startsAt']<=t<a['endsAt']
@@ -218,6 +253,7 @@ def report(path, after, settlement=None):
             totals.update(amount)
             for side in ('buy','sell'):trade_orders.setdefault(tr[side+'OrderId'],[]).append(tr['tradeId'])
     led=state['trading']['trading']
+    grants=state['roles']['access'].get('founderGrants', [])
     book_orders={o['orderId']:o for o in state['exchange']['orders']}
     for order in orders:
         if order['orderId']:
@@ -239,7 +275,9 @@ def report(path, after, settlement=None):
     return {'journalSHA256':digest.hexdigest(),'runId':manifest['runId'],'intervalStart':start,'intervalEnd':{'position':pos,'timeMillis':t},
             'phaseAtEnd':phase(t,state['exchange']['closed']),'marketOpenMillis':open_ms,'marketOpenedInWindow':saw_open or open_ms>0,
             'quotePresence':quotes,'firstObservedLiveBook':first_quote,'closingNonemptyBooks':closing_quotes,
-            'symbolBehavior':symbol_behavior(symbols,frames,orders,book_orders,accounts,fund_accounts,two_sided),
+            'symbolBehavior':symbol_behavior(symbols,frames,orders,book_orders,accounts,fund_accounts,two_sided,grants),
+            'founderGrants':grants,'founderRepresentativeTasks':[dict(r,exchangeReceipt=reports.get(task))
+                for task,r in founder_tasks.items() if r['scheduledAt']>after or task in reports],
             'openingFundOffices':opening_offices,'completedReadsByInOfficeDeskPerson':actual_reads,
             'personalModelOrderTasks':[dict(r,exchangeReceipt=reports.get(task)) for task,r in personal.items()
                                        if r['scheduledAt']>after or task in reports],

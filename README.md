@@ -9,6 +9,8 @@ Java 程序设计课程项目（中央财经大学）：用多智能体模拟真
 
 原课程规格的桌面界面和样式保存在 [JavaFX 历史对照目录](reference/legacy-javafx/)。
 
+十公司世界的管理员可在原首页逐户登记创始股东的具名证券代理，查看生效期限或撤权。市场专项按当前有效授权选人。个人、基金产品和创始股东各用自己的资金与持仓。[九户名单和分时实测](docs/2026-12-01-计划差距与分项验收.md)
+
 持续施工与接续见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)。世界基础调试夹具可运行 `mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldFoundationDemo`；同一路径重跑复用原付款回报，不重复发钱。它尚未接入股票、公司、银行或模型。
 
 世界交易、制造、治理及人物阅读实验另有独立入口，均为不调用模型的管理夹具：

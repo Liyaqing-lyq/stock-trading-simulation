@@ -396,6 +396,7 @@ window.WorldHome = (() => {
       if(view?.runId&&value?.runId&&view.runId!==value.runId){generation++;stepping=false;stopRunning();selectedSource="";periodSelection=null;selectedByUser=false;selected="";}
       view=value?.available?value:null;document.querySelectorAll("[data-world-nav]").forEach(n=>n.hidden=!view);
       $("world-home").hidden=!view;
+      $("founder-panel").hidden=view?.runId!=="web-ten-company-autonomy-v25";
       if(!view){api.clear();return;}
       for(const page of ["market","company","org","people"])document.querySelector(`[data-page="${page}"]`).hidden=true;
       if(!view.companies.some(c=>c.id===selected))selected=view.connected?.enabled&&view.companies.some(c=>c.trades>0)?view.companies.find(c=>c.trades>0).id:view.behavior?.enabled&&view.companies.some(c=>c.id==="mfg-tech")?"mfg-tech":view.companies[0].id;

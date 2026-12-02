@@ -33,8 +33,10 @@ final class MarketDecisionFacts {
         long asOf = frozen.timeMillis();
         if (!person.equals(profile.personPartyId()) || profile.timeMillis() != asOf
                 || roleView.observedAtMillis() != asOf || roleView.timeMillis() != asOf) return null;
-        var accounts = visibleAccounts(profile, frozen.roles().orElseThrow().access());
-        if (accounts.isEmpty() || profile.market().isEmpty()) return null;
+        var access = frozen.roles().orElseThrow().access();
+        var accounts = visibleAccounts(profile, access);
+        var mandate = FounderTradingMandates.activeFor(access, person, asOf);
+        if ((accounts.isEmpty() && mandate.isEmpty()) || profile.market().isEmpty()) return null;
 
         var market = new TreeMap<String, TreeMap<Long, Minute>>();
         for (var quote : profile.market()) market.put(quote.symbol(), new TreeMap<>());
@@ -51,8 +53,10 @@ final class MarketDecisionFacts {
         result.put("windowFromMillis", from).put("asOfMillis", asOf).put("maxTradedMinutesShown", MAX_MINUTES);
         var rows = result.putArray("market");
         market.forEach((symbol, minutes) -> addSymbol(rows, symbol, minutes, from, asOf));
+        var principal = mandate.filter(g -> market.containsKey(g.symbol()))
+                .map(g -> new Holding(g.accountId(), g.symbol())).orElse(null);
         addCosts(result.putArray("holdingCosts"), profile.holdings(), accounts, market.keySet(),
-                frozen.securities().map(SecuritiesLedger.State::lots).orElse(List.of()));
+                frozen.securities().map(SecuritiesLedger.State::lots).orElse(List.of()), principal);
         return result;
     }
 
@@ -129,7 +133,7 @@ final class MarketDecisionFacts {
     private record Holding(String account, String symbol) { }
 
     private static void addCosts(ArrayNode output, List<RoleView.Holding> holdings, Set<String> accounts,
-                                 Set<String> symbols, List<SecuritiesLedger.Lot> lots) {
+                                 Set<String> symbols, List<SecuritiesLedger.Lot> lots, Holding principal) {
         var visible = new LinkedHashMap<Holding, Long>();
         holdings.stream().sorted(java.util.Comparator.comparing(RoleView.Holding::accountId)
                 .thenComparing(RoleView.Holding::symbol)).forEach(holding -> {
@@ -140,10 +144,12 @@ final class MarketDecisionFacts {
         var costs = new HashMap<Holding, BigDecimal>();
         for (var lot : lots) {
             var key = new Holding(lot.accountId(), lot.symbol());
-            if (!visible.containsKey(key)) continue;
+            if (!visible.containsKey(key) && !key.equals(principal)) continue;
             balances.merge(key, BigInteger.valueOf(lot.remaining()), BigInteger::add);
             costs.merge(key, lot.costPrice().multiply(BigDecimal.valueOf(lot.remaining())), BigDecimal::add);
         }
+        if (principal != null && balances.getOrDefault(principal, BigInteger.ZERO).signum() > 0)
+            visible.put(principal, balances.get(principal).longValueExact());
         visible.forEach((holding, quantity) -> {
             var row = output.addObject().put("accountId", holding.account()).put("symbol", holding.symbol());
             if (!BigInteger.valueOf(quantity).equals(balances.get(holding))) {

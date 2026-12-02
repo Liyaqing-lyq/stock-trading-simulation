@@ -5,7 +5,7 @@ from collections import Counter
 from decimal import Decimal
 
 from audit_ten_company_market import (MINUTE, PERSONAL_MARKET, PERSONAL_ORDERS, accrue_open_quotes,
-                                      attach_market_fill, market_request, symbol_behavior)
+                                      attach_market_fill, attribute_founder_action, market_request, symbol_behavior)
 
 
 class PersonalMarketAttributionTest(unittest.TestCase):
@@ -53,6 +53,24 @@ class PersonalMarketAttributionTest(unittest.TestCase):
 
 
 class SymbolBehaviorTest(unittest.TestCase):
+    def test_founder_decision_belongs_to_its_registered_principal_only(self):
+        grant = dict(grantId='G',personPartyId='judy',ownerId='org',accountId='acc',symbol='MV1',
+                     startsAt=10,endsAt=30,revokedAt=20,permissions=['LIMIT_SELL','CANCEL'])
+        decision = dict(actor='judy',taskId='t')
+        request = dict(actorOwnerId='org',founderGrantId='G',representativePerson='judy')
+        order = dict(accountId='acc',symbol='MV1',type='LIMIT',side='SELL',taskId='t')
+        receipt = dict(accepted=True,timeMillis=19,orderId=1,taskId='t',kind='EXCHANGE_ORDER_V1')
+        attribute_founder_action(decision,request,[grant],receipt,{1:order})
+        totals = symbol_behavior(['MV1'],[],[receipt],{1:order},{'acc':('org','ORGANIZATION')},set(),Counter(),[grant])
+        self.assertEqual({'person':0,'fund':0,'founderRepresentative':1,'other':0},totals['MV1']['admittedNewOrders'])
+        for bad_order, at, actor in [(dict(order,side='BUY'),19,'judy'),(order,20,'judy'),
+                                     (dict(order,symbol='HY1'),19,'judy'),(order,19,'alice')]:
+            with self.subTest(bad_order=bad_order,at=at,actor=actor), self.assertRaises(ValueError):
+                attribute_founder_action(dict(decision,actor=actor),request,[grant],dict(receipt,timeMillis=at),{1:bad_order})
+        denied = dict(receipt,timeMillis=20,accepted=False,orderId=None)
+        attribute_founder_action(decision,request,[grant],denied,{})
+        self.assertEqual('org',denied['principalOwnerId'])
+
     def test_quote_duration_uses_previous_book_and_only_open_session_time(self):
         books = {'A': {'bestBid': 9, 'bestAsk': 11}, 'B': {'bestBid': None, 'bestAsk': 10}}
         durations = Counter()

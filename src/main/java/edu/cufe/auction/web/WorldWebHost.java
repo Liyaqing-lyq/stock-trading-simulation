@@ -298,6 +298,7 @@ public final class WorldWebHost implements AutoCloseable {
     static Set<String> marketParticipants(RoleAccess.State access, long now) {
         var people = new HashSet<String>();
         for (var personal : access.personAccounts()) people.add(personal.personPartyId());
+        for (var grant : access.founderGrants()) if (grant.activeAt(now)) people.add(grant.personPartyId());
         for (var mandate : access.mandates()) {
             var target = RoleAccess.Target.account(mandate.organizationPartyId(), mandate.productOwnerId(), mandate.accountIds().get(0));
             for (var appointment : access.appointments()) {
@@ -307,6 +308,14 @@ public final class WorldWebHost implements AutoCloseable {
             }
         }
         return Set.copyOf(people);
+    }
+
+    Map<String,Object> founderMandates() throws Exception {
+        return call(() -> FounderMandateAdministration.view(readyNow()));
+    }
+
+    Map<String,Object> changeFounderMandate(long position, String action, String ownerId, String grantId) throws Exception {
+        return call(() -> FounderMandateAdministration.change(readyNow(), position, action, ownerId, grantId));
     }
 
     /** 专项研究的显式人员名单；空集合沿用网页默认的全体在岗人员。 */
@@ -412,6 +421,9 @@ public final class WorldWebHost implements AutoCloseable {
             edu.cufe.auction.world.RoleInputTables.expand(facts);
         }
         facts.remove(List.of("time", "observedAt", "wakeReason", "pendingActions"));
+        // 付费请求附带滚动分钟行情和成本明细；普通行情、持仓及现行授权仍由免费视图检查。
+        if (facts.path("engineering") instanceof com.fasterxml.jackson.databind.node.ObjectNode engineering)
+            engineering.remove("marketDecisionFacts");
         if ("dated-facts-v1".equals(runtime.profile().manifest().dataVersions().get("wake-clock"))) {
             if (facts.at("/engineering/exchangeSessions") instanceof com.fasterxml.jackson.databind.node.ObjectNode sessions)
                 sessions.remove("nowMillis");

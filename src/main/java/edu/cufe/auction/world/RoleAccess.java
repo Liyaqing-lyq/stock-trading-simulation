@@ -1,5 +1,6 @@
 package edu.cufe.auction.world;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -300,9 +301,17 @@ public final class RoleAccess {
      * @param personAccounts 个人账户绑定，按账户标识排序
      * @param mandates      产品管理授权，按产品排序
      * @param appointments  任职记录，按任职标识排序
+     * @param founderGrants 外部创始股东具名代理历史，空账时沿用原存档表示
      */
     public record State(List<AccountBinding> accounts, List<PersonAccount> personAccounts,
-                        List<ProductMandate> mandates, List<Appointment> appointments) {
+                        List<ProductMandate> mandates, List<Appointment> appointments,
+                        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<FounderTradingMandates.Grant> founderGrants) {
+
+        /** 构造尚未登记创始股东代理的原授权状态。 */
+        public State(List<AccountBinding> accounts, List<PersonAccount> personAccounts,
+                     List<ProductMandate> mandates, List<Appointment> appointments) {
+            this(accounts, personAccounts, mandates, appointments, List.of());
+        }
 
         /** 深拷贝、排序并校验全部不变量。 */
         public State {
@@ -385,6 +394,7 @@ public final class RoleAccess {
             personAccounts = List.copyOf(personalList);
             mandates = List.copyOf(mandateList);
             appointments = List.copyOf(appointmentList);
+            founderGrants = FounderTradingMandates.checkedLedger(founderGrants, accounts);
         }
     }
 
@@ -647,7 +657,7 @@ public final class RoleAccess {
 
         List<Appointment> updated = new ArrayList<>(state.appointments());
         updated.add(candidate);
-        return new State(state.accounts(), state.personAccounts(), state.mandates(), updated);
+        return new State(state.accounts(), state.personAccounts(), state.mandates(), updated, state.founderGrants());
     }
 
     /**
@@ -690,7 +700,7 @@ public final class RoleAccess {
         if (!found) {
             throw new IllegalArgumentException("未登记的任职标识：" + appointmentId);
         }
-        return new State(state.accounts(), state.personAccounts(), state.mandates(), updated);
+        return new State(state.accounts(), state.personAccounts(), state.mandates(), updated, state.founderGrants());
     }
 
     /**
