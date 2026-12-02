@@ -185,6 +185,7 @@ function clearSecrets() {
 function clearAdminDom() {
   clearFounderMandates();
   globalThis.OpsLaborMandatesPanel?.clear();
+  globalThis.PropertyIdentityDesk?.clearAdmin();
   globalThis.WorldExposure?.clear();
   globalThis.WorldHome?.clear();
   state.capabilities = null;
@@ -217,6 +218,7 @@ function clearAdminDom() {
 function clearPersonDom() {
   globalThis.PersonOrders?.clear();
   globalThis.NamedLaborDesk?.clear();
+  globalThis.PropertyIdentityDesk?.clearPerson();
   globalThis.Newsletters?.clear();
   globalThis.PersonLibrary?.clear();
   state.personChart = null;
@@ -784,7 +786,7 @@ async function refreshPerson() {
   renderPersonChart(view);
   const personMode = result.headers?.get("X-Person-Action-Mode");
   await Promise.all([globalThis.PersonOrders?.load(personMode, generation), globalThis.Newsletters?.load(personMode, generation),
-    globalThis.NamedLaborDesk?.load(personMode, generation)]);
+    globalThis.NamedLaborDesk?.load(personMode, generation), globalThis.PropertyIdentityDesk?.load(personMode,generation)]);
   if (!current()) return;
   const depthVisible = (view.market || []).some(row => row.bestBidQuantity != null);
   $("person-best-bid-quantity").hidden = !depthVisible;

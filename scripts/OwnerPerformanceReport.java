@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -30,7 +31,8 @@ public final class OwnerPerformanceReport {
                         throws IOException { generator.writeString(value.toPlainString()); }
             }));
 
-    private record Cut(long position, long time, Map<String, CashLedger.CashAccount> accounts,
+    private record Cut(long position, long time, List<OpeningRegistry.PropertyOwner> owners,
+                       Map<String, CashLedger.CashAccount> accounts,
                        Map<String, ValuationModel.Value> values, Map<String, SettlementCash.Amounts> settlements) { }
 
     private static WorldRuntime reopen(String runId, Path file) throws Exception {
@@ -45,12 +47,23 @@ public final class OwnerPerformanceReport {
         };
     }
 
-    private static Cut readCut(WorldRuntime world) throws IOException {
+    private static List<OpeningRegistry.PropertyOwner> ownersAt(WorldRuntime world, long position) throws ReflectiveOperationException {
+        // 本脚本也能用原V24及旧V25的冻结类路径重开历史卷，其域中只有开局财产主体。
+        try {
+            var method = WorldRuntime.class.getMethod("propertyOwnersAt", long.class);
+            return ((List<?>) method.invoke(world, position)).stream().map(OpeningRegistry.PropertyOwner.class::cast).toList();
+        } catch (NoSuchMethodException legacy) {
+            return world.openingRegistry().orElseThrow().owners();
+        }
+    }
+
+    private static Cut readCut(WorldRuntime world) throws IOException, ReflectiveOperationException {
         var snapshot = world.snapshot();
         var values = new TreeMap<String, ValuationModel.Value>();
-        for (var owner : world.openingRegistry().orElseThrow().owners())
+        var owners = ownersAt(world, snapshot.position());
+        for (var owner : owners)
             values.put(owner.ownerId(), world.valuation(owner.ownerId()));
-        return new Cut(snapshot.position(), snapshot.timeMillis(), snapshot.accounts(), values,
+        return new Cut(snapshot.position(), snapshot.timeMillis(), owners, snapshot.accounts(), values,
                 world.cashSettlementsAt(snapshot.position()));
     }
 
@@ -83,11 +96,11 @@ public final class OwnerPerformanceReport {
 
     private static void owners(ObjectNode out, WorldRuntime world, Cut start, Cut end) {
         var returns = world.openingReturns();
-        if (!returns.keySet().equals(start.values().keySet()) || !returns.keySet().equals(end.values().keySet()))
+        if (!end.values().keySet().containsAll(start.values().keySet()) || !returns.keySet().equals(end.values().keySet()))
             throw new IllegalStateException("首末估值与已登记财产主体不符");
         var rows = out.putArray("owners");
         var statuses = new TreeMap<String, Integer>();
-        for (OpeningRegistry.PropertyOwner owner : world.openingRegistry().orElseThrow().owners()) {
+        for (OpeningRegistry.PropertyOwner owner : end.owners()) {
             String id = owner.ownerId();
             var result = returns.get(id);
             var row = rows.addObject().put("ownerId", id).put("kind", owner.kind().name()).put("partyId", owner.partyId());
@@ -95,9 +108,11 @@ public final class OwnerPerformanceReport {
             var closing = end.values().get(id);
             row.set("openingValuation", JSON.valueToTree(opening));
             row.set("cutoffValuation", JSON.valueToTree(closing));
-            row.put("cashChange", closing.cash().subtract(opening.cash()).toPlainString());
-            if (opening.netWorth() == null || closing.netWorth() == null) row.putNull("netWorthChange");
-            else row.put("netWorthChange", closing.netWorth().subtract(opening.netWorth()).toPlainString());
+            BigDecimal initialCash = opening == null ? BigDecimal.ZERO : opening.cash();
+            BigDecimal initialWorth = opening == null ? BigDecimal.ZERO : opening.netWorth();
+            row.put("cashChange", closing.cash().subtract(initialCash).toPlainString());
+            if (initialWorth == null || closing.netWorth() == null) row.putNull("netWorthChange");
+            else row.put("netWorthChange", closing.netWorth().subtract(initialWorth).toPlainString());
             PerformanceModel.Summary summary = result.value();
             row.set("performance", JSON.valueToTree(summary));
             row.put("performanceError", result.error());

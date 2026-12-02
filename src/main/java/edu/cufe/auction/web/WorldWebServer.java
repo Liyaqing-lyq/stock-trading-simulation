@@ -493,6 +493,10 @@ public final class WorldWebServer implements AutoCloseable {
                 requireAdmin(exchange, session.get(), () -> founderMandates(exchange, method));
                 return;
             }
+            if ("/api/admin/property-identities".equals(path) && "GET".equals(method)) {
+                requireAdmin(exchange, session.get(), () -> propertyIdentity(exchange, null));
+                return;
+            }
             if ("/api/admin/ops-labor-mandates".equals(path) && ("GET".equals(method) || "POST".equals(method))) {
                 requireAdmin(exchange, session.get(), () -> opsLaborMandates(exchange, method));
                 return;
@@ -645,6 +649,10 @@ public final class WorldWebServer implements AutoCloseable {
                 requirePerson(exchange, session.get(), () -> withdrawPublishedStory(exchange, session.get()));
                 return;
             }
+            if ("/api/me/property-identity".equals(path) && ("GET".equals(method) || "POST".equals(method))) {
+                requirePerson(exchange, session.get(), () -> propertyIdentity(exchange, session.get()));
+                return;
+            }
             if ("/api/me/orders".equals(path) && ("GET".equals(method) || "POST".equals(method))) {
                 requirePerson(exchange, session.get(), () -> personalOrders(exchange, session.get()));
                 return;
@@ -745,6 +753,8 @@ public final class WorldWebServer implements AutoCloseable {
         if ("/api/me/newsletters".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/me/media/withdraw".equals(path) && "POST".equals(method)) return true;
         if ("/api/me/orders".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
+        if ("/api/me/property-identity".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
+        if ("/api/admin/property-identities".equals(path) && "GET".equals(method)) return true;
         if ("/api/me/labor".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/me/fund-units".equals(path) && "POST".equals(method)) return true;
         if ("/api/me/dialogue".equals(path) && "GET".equals(method)) {
@@ -2251,6 +2261,32 @@ public final class WorldWebServer implements AutoCloseable {
         }
     }
 
+    private void propertyIdentity(HttpExchange exchange, WebSessions.Session person) throws IOException, WorldWebHost.BusyException {
+        try {
+            Object result;
+            if ("GET".equals(exchange.getRequestMethod())) {
+                Long cut=null;
+                if (exchange.getRequestURI().getRawQuery()!=null && !exchange.getRequestURI().getRawQuery().isEmpty()) {
+                    cut=queryLong(exchange,"position",null,Set.of("position"));
+                    if (cut==null) return;
+                    if (cut<1) throw new IllegalArgumentException("确认位置必须为正数");
+                }
+                result=person==null ? host.propertyIdentities(cut) : host.propertyIdentity(person.personId(),cut);
+            } else {
+                if (exchange.getRequestURI().getRawQuery()!=null) throw new IllegalArgumentException("登记使用当前人物会话");
+                var body=jsonBody(exchange,Set.of("observedMillis","commandId"));
+                result=host.registerPropertyIdentity(person.personId(),researchInteger(body,"observedMillis"),requiredText(body,"commandId"));
+            }
+            send(exchange,200,mapper.writeValueAsString(result));
+        } catch (WorldWebHost.BusyException busy) {
+            throw busy;
+        } catch (IllegalArgumentException invalid) {
+            send(exchange,400,error("INVALID",invalid.getMessage()));
+        } catch (IllegalStateException conflict) {
+            send(exchange,409,error("UNAVAILABLE",conflict.getMessage()));
+        } catch (Exception failure) { throw new WorldIoFailure(); }
+    }
+
     private void personalOrders(HttpExchange exchange, WebSessions.Session session) throws IOException, WorldWebHost.BusyException {
         try {
             if ("GET".equals(exchange.getRequestMethod())) {
@@ -3600,6 +3636,7 @@ public final class WorldWebServer implements AutoCloseable {
             case "/person-orders.js" -> "person-orders.js";
             case "/named-labor.js" -> "named-labor.js";
             case "/ops-mandates.js" -> "ops-mandates.js";
+            case "/property-identity.js" -> "property-identity.js";
             case "/newsletters.js" -> "newsletters.js";
             case "/person-library.js" -> "person-library.js";
             case "/groups.js" -> "groups.js";

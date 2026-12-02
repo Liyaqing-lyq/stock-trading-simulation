@@ -2083,11 +2083,15 @@ public final class DecisionModel {
     }
 
     private static Long actionDuration(Config config, String tool, String input) {
-        if (PersonalAccountOpening.TOOL.equals(tool) || tool.startsWith("labor.")) {
+        if (PersonalAccountOpening.TOOL.equals(tool) || PersonalProperty.TOOL.equals(tool) || tool.startsWith("labor.")) {
             try {
                 var root = MAPPER.readTree(input);
                 if (root == null || !root.path("person").isTextual()) return null;
-                if (PersonalAccountOpening.TOOL.equals(tool)) {
+                if (PersonalProperty.TOOL.equals(tool)) {
+                    var offer=root.at("/engineering/personalPropertyApplication");
+                    if (!DecisionRun.NAMED_LABOR_GUIDE_V5.equals(offer.path("version").textValue())
+                            || !root.path("person").equals(offer.path("personPartyId"))) return null;
+                } else if (PersonalAccountOpening.TOOL.equals(tool)) {
                     var offer = root.at("/engineering/personalAccountApplication");
                     if (!DecisionRun.includesPersonalAccount(offer.path("version").textValue())
                             || !root.path("person").equals(offer.path("personPartyId"))) return null;

@@ -804,6 +804,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
         for (String tool : new TreeSet<>(tools)) {
             ObjectNode node = toolNodes.addObject();
             node.put("name", tool);
+            if (PersonalProperty.TOOL.equals(tool))
+                node.put("procedure","本人可自愿登记独立个人财产主体，args 为 {}。初始现金和持股均为零，登记后可另行开户或签劳务合同。");
             if (PersonalAccountOpening.TOOL.equals(tool))
                 node.put("procedure", "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
             if (NamedLabor.PROPOSE.equals(tool))
@@ -811,7 +813,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             if (NamedLabor.PERFORM.equals(tool))
                 node.put("procedure", "从本人已接受的合同中选择 offerId。读完指定文号与版次后，提交核得的单位价格、总工作量和本人意见。实际交付后才确认报酬。");
             if (NamedLabor.PERFORM.equals(tool) && engineering != null
-                    && NAMED_LABOR_GUIDE_V4.equals(engineering.path("namedLabor").path("version").asText()))
+                    && includesOpsLabor(engineering.path("namedLabor").path("version").asText()))
                 node.put("procedure", "读完合同指定文号与版次，再填写单位价格、总工作量和本人意见。制造批次填单位人工和实际数量，提交后由运营户验收。");
             if (NamedLabor.SUBCONTRACT.equals(tool))
                 node.put("procedure", "在本人运营户授权下，从 completedWorkOrders 与 contacts 选真实完工批次和联系人。选择报酬、答复和交付截止世界毫秒。验收后从本户付款。");
@@ -1003,12 +1005,18 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     public static final String NAMED_LABOR_GUIDE_V3 = "role-decision-field-guide-labor-v5";
     /** 在人物本人观察中增加真实制造运营户分包。 */
     public static final String NAMED_LABOR_GUIDE_V4 = "role-decision-field-guide-labor-v6";
+    /** 本人可自愿登记个人财产主体，个人计划按本帧已开立的本人账户计算。 */
+    public static final String NAMED_LABOR_GUIDE_V5 = "role-decision-field-guide-labor-v7";
 
     static boolean includesLaborOrderFocus(String guide) {
         return NAMED_LABOR_GUIDE_V2.equals(guide) || includesEligibleLaborContacts(guide);
     }
     static boolean includesEligibleLaborContacts(String guide) {
-        return NAMED_LABOR_GUIDE_V3.equals(guide) || NAMED_LABOR_GUIDE_V4.equals(guide);
+        return NAMED_LABOR_GUIDE_V3.equals(guide) || includesOpsLabor(guide);
+    }
+
+    static boolean includesOpsLabor(String guide) {
+        return NAMED_LABOR_GUIDE_V4.equals(guide) || NAMED_LABOR_GUIDE_V5.equals(guide);
     }
 
     static boolean includesNamedLabor(String guide) {
@@ -1020,6 +1028,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     }
 
     static Long toolDuration(DecisionModel.Config config, String tool) {
+        if (PersonalProperty.TOOL.equals(tool)) return PersonalAccountOpening.duration(config, PersonalAccountOpening.TOOL);
         return tool.startsWith("labor.") ? NamedLabor.duration(config, tool) : PersonalAccountOpening.duration(config, tool);
     }
 
@@ -1162,7 +1171,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                     return List.of(new String[]{"requestId","string"}, new String[]{"amount","decimal"});
                 }
                 case "fund.cancel" -> { return List.<String[]>of(new String[]{"requestId","string"}); }
-                case PersonalAccountOpening.TOOL -> { return List.of(); }
+                case PersonalAccountOpening.TOOL, PersonalProperty.TOOL -> { return List.of(); }
                 case "labor.propose" -> {
                     return List.of(new String[]{"companyPartyId","string"}, new String[]{"offerId","string"},
                             new String[]{"workerPartyId","string"}, new String[]{"opportunityId","string"}, new String[]{"workId","string (optional)"},

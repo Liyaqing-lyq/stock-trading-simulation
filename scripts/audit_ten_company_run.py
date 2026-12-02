@@ -14,6 +14,7 @@ READ = "INFORMATION_OBSERVATION_V1"
 TRADE = "EXCHANGE_TRADE_V1"
 ORDER = "EXCHANGE_ORDER_REPORT_V1"
 PERSONAL_ACCOUNT_OPENED = "PERSONAL_SECURITIES_ACCOUNT_OPENED_V1"
+PERSONAL_PROPERTY_REGISTERED = "PERSONAL_PROPERTY_REGISTERED_V1"
 LABOR_PERSONAL_CAPITAL_FLOW = "LABOR_PERSONAL_CAPITAL_FLOW_V1"
 
 
@@ -379,7 +380,43 @@ def dividend_followup_context(opening, registry):
     return {"chair":chair,"holders":holders,"failures":{},"scheduled":{}}
 
 
-def personal_account_openings(frame, now, registry, previous_ids, accounts, person_accounts):
+def personal_property_registrations(frame, now, registry, confirmed, current, accounts):
+    """按生效帧核实新增财产主体。开局人物与已登记主体账均保持各自的历史含义。"""
+    stamps = [e for e in frame["events"] if e["type"] == PERSONAL_PROPERTY_REGISTERED]
+    receipts = [decode(e["payload"]) for e in stamps]
+    if not receipts and not confirmed and not current:
+        return []
+    if any(current.get(person) != prior for person, prior in confirmed.items()):
+        raise ValueError("已确认的个人财产主体从记录中删除或改写")
+    added = current.keys() - confirmed.keys()
+    if len(receipts) != len(added) or {r["personPartyId"] for r in receipts} != added:
+        raise ValueError("逐人登记与该帧原生身份回执不符")
+    if not receipts:
+        return []
+    tasks = [e for e in frame["events"] if e["type"] == "TASK_COMPLETED_V1"]
+    if len(receipts) != 1 or len(tasks) != 1 or not frame["commandId"].startswith("task:"):
+        raise ValueError("个人财产登记缺少唯一的本人到期任务")
+    task = decode(tasks[0]["payload"])
+    if (tasks[0]["eventId"] != "task-completed:" + frame["commandId"][5:] or tasks[0]["payload"] != frame["commandContent"]
+            or frame["result"] != "PERSONAL_PROPERTY_REGISTERED" or task["personPartyId"] != receipts[0]["personPartyId"]
+            or task["observedMillis"] >= now or stamps[0]["eventId"] != "property-registration:" + task["personPartyId"]):
+        raise ValueError("登记身份或确认时间与本人原始申请不同")
+    people = {p["partyId"] for p in registry["parties"] if p["kind"] == "PERSON"}
+    original_owners = {o["ownerId"] for o in registry["owners"]}
+    already_owned = {o["partyId"] for o in registry["owners"] if o["kind"] == "PERSON"}
+    for r in receipts:
+        who, owner = r["personPartyId"], r["ownerId"]
+        if (frame["runId"] != "web-ten-company-autonomy-v25" or r != current[who]
+                or r["position"] != frame["position"] or r["timeMillis"] != now or frame["position"] <= 1
+                or who not in people or who == "research-system" or who in already_owned
+                or owner != "person-property:" + who or owner in original_owners
+                or any(a["ownerId"] == owner for a in accounts.values())):
+            raise ValueError("本人财产登记与原有身份、零资产或确认时点不符")
+    confirmed.update((r["personPartyId"], r.copy()) for r in receipts)
+    return receipts
+
+
+def personal_account_openings(frame, now, registry, previous_ids, accounts, person_accounts, registrations=None):
     """把本人开户事件与当帧新增的零余额账户、原有财产主体及授权逐一核对。"""
     receipts = [decode(e["payload"]) for e in frame["events"] if e["type"] == PERSONAL_ACCOUNT_OPENED]
     added = accounts.keys() - previous_ids
@@ -389,6 +426,7 @@ def personal_account_openings(frame, now, registry, previous_ids, accounts, pers
     if not receipts:
         return receipts
     owners = {o["ownerId"]: o["partyId"] for o in registry["owners"] if o["kind"] == "PERSON"}
+    owners.update({r["ownerId"]: who for who, r in (registrations or {}).items()})
     for receipt in receipts:
         account, owner, person = (receipt[k] for k in ("accountId", "ownerId", "personPartyId"))
         bindings = [(a["accountId"], a["personPartyId"]) for a in person_accounts
@@ -925,7 +963,7 @@ def audit(source, target_days=None):
     prior_time, run_id, opening_total = 0, None, None
     opening, previous_cash, gaps = None, None, []
     decision_owners = {}
-    read_ids, ops_worker_reads = {}, {}
+    read_ids, ops_worker_reads, registered_properties = {}, {}, {}
     confirmed_trade_ids, filled_by_order = set(), Counter()
     orders, symbols = [], []
     dividends, issuer_symbol = None, None
@@ -1011,9 +1049,18 @@ def audit(source, target_days=None):
         prior_time = now
         row = daily[day]
         row.update(lastPosition=position, lastTimeMillis=now)
+        if position > 1 and ("roles" in patch["changes"] or any(e["type"] == PERSONAL_PROPERTY_REGISTERED for e in events)):
+            current_properties = (state.get("roles") or {}).get("personalProperties", {})
+            registered = personal_property_registrations(frame, now, registry, registered_properties, current_properties, state["accounts"])
+            if registered:
+                if previous_cash != {key: value["cash"] for key,value in state["accounts"].items()} or any(
+                        e["type"] in (PERSONAL_ACCOUNT_OPENED, "CAPITAL_FLOW_V1", LABOR_PERSONAL_CAPITAL_FLOW) for e in events):
+                    raise ValueError("自愿登记帧改变账户、现金或资本流")
+                row.setdefault("personalPropertyRegistrations", []).extend(registered)
+                personal_owners.update((r["ownerId"], r["personPartyId"]) for r in registered)
         if position > 1 and ("accounts" in patch["changes"] or any(e["type"] == PERSONAL_ACCOUNT_OPENED for e in events)):
             bindings = state.get("roles", {}).get("access", {}).get("personAccounts", [])
-            for receipt in personal_account_openings(frame, now, registry, previous_cash.keys(), state["accounts"], bindings):
+            for receipt in personal_account_openings(frame, now, registry, previous_cash.keys(), state["accounts"], bindings, registered_properties):
                 row.setdefault("personalAccountOpenings", []).append(receipt)
                 if dividend_followup is not None:
                     dividend_followup["holders"][receipt["accountId"]] = (receipt["ownerId"], receipt["personPartyId"])

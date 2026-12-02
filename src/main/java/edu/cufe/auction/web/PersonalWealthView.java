@@ -19,20 +19,24 @@ public record PersonalWealthView(String timeMillis, String status, String invest
                                  String laborReceivable, String totalNetWorth) {
     static Set<String> owners(WorldRuntime.Snapshot cut) {
         var book = cut.engineering().map(run -> run.labor()).orElse(null);
-        if (book == null) return Set.of();
         var owners = new HashSet<String>();
-        for (var contract : book.contracts().values()) if (contract.report() != null) owners.add(contract.workerOwnerId());
+        cut.roles().ifPresent(roles -> roles.personalProperties().values().forEach(r -> owners.add(r.ownerId())));
+        if (book != null) for (var contract : book.contracts().values()) if (contract.report() != null) owners.add(contract.workerOwnerId());
         return owners;
     }
 
     static PersonalWealthView forPerson(WorldRuntime world, String person, long position) throws IOException {
-        var book = world.snapshot().engineering().map(run -> run.labor()).orElse(null);
-        if (book == null || book.contracts().values().stream().noneMatch(c -> person.equals(c.workerPartyId()) && c.report() != null)) return null;
-        return world.openRoleSession(person).personalWealthAt(position).filter(ValuationModel.PersonalWealth::hasEarnedLabor).map(PersonalWealthView::from).orElse(null);
+        var cut=world.snapshot();
+        boolean registered=cut.roles().map(r->r.personalProperties().get(person)).filter(r->r.position()<=position).isPresent();
+        var book = cut.engineering().map(run -> run.labor()).orElse(null);
+        if (!registered && (book == null || book.contracts().values().stream().noneMatch(c -> person.equals(c.workerPartyId()) && c.report() != null))) return null;
+        return world.openRoleSession(person).personalWealthAt(position).filter(v -> registered || v.hasEarnedLabor()).map(PersonalWealthView::from).orElse(null);
     }
 
     static PersonalWealthView forOwner(WorldRuntime world, String owner, long position) throws IOException {
-        return world.personalWealthAt(owner,position).filter(ValuationModel.PersonalWealth::hasEarnedLabor).map(PersonalWealthView::from).orElse(null);
+        boolean registered=world.snapshot().roles().stream().flatMap(r->r.personalProperties().values().stream())
+                .anyMatch(r->r.ownerId().equals(owner) && r.position()<=position);
+        return world.personalWealthAt(owner,position).filter(v->registered || v.hasEarnedLabor()).map(PersonalWealthView::from).orElse(null);
     }
 
     private static PersonalWealthView from(ValuationModel.PersonalWealth amount) {

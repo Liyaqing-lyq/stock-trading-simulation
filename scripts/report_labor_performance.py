@@ -77,7 +77,7 @@ def add_labor(report, evidence):
         cutoff["laborReceivable"] = str(values["receivable"])
         total = Decimal(investment) + values["receivable"] if investment is not None else None
         cutoff["netWorth"] = str(total) if total is not None else None
-        start = opening["netWorth"]
+        start = opening["netWorth"] if opening is not None else row["registrationNetWorth"]
         row["netWorthChange"] = str(total - Decimal(start)) if total is not None and start is not None else None
     for totals in (companies, people):
         for key, figures in totals.items():

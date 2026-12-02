@@ -32,6 +32,7 @@ import edu.cufe.auction.world.MediaModel;
 import edu.cufe.auction.world.MediaRun;
 import edu.cufe.auction.world.OpeningRegistry;
 import edu.cufe.auction.world.PersonalMarket;
+import edu.cufe.auction.world.PersonalProperty;
 import edu.cufe.auction.world.PendingTask;
 import edu.cufe.auction.world.PerformanceModel;
 import edu.cufe.auction.world.PeriodicActionPayload;
@@ -310,6 +311,37 @@ public final class WorldWebHost implements AutoCloseable {
         return Set.copyOf(people);
     }
 
+    Map<String,Object> propertyIdentity(String person, Long position) throws Exception {
+        return call(() -> {
+            var world=readyNow();
+            return world.personalPropertyIdentity(person,position == null ? world.snapshot().position() : position);
+        });
+    }
+
+    Map<String,Object> propertyIdentities(Long position) throws Exception {
+        return call(() -> {
+            var world=readyNow();
+            long cut=position == null ? world.snapshot().position() : position;
+            var names=new java.util.HashMap<String,String>();
+            world.openingRegistry().ifPresent(registry -> registry.parties().forEach(p ->
+                    names.put(p.partyId(),WorldOverviewView.displayName(p.partyId(),p.name()))));
+            var rows=world.propertyIdentitiesAt(cut).stream().map(identity -> {
+                var row=new LinkedHashMap<>(identity);
+                row.put("personName",names.get(identity.get("personPartyId")));
+                return row;
+            }).toList();
+            return Map.of("position",Long.toString(cut),"persons",rows);
+        });
+    }
+
+    Map<String,String> registerPropertyIdentity(String person, long observed, String command) throws Exception {
+        return call(() -> {
+            var world=readyNow();
+            if (!"TAKEOVER".equals(personActionMode(world))) throw new IllegalStateException("当前存档只读");
+            return world.schedulePersonalPropertyIdentity(world.openRoleSession(person),observed,command);
+        });
+    }
+
     Map<String,Object> opsLaborMandates(com.fasterxml.jackson.databind.JsonNode body, long expected, Long end) throws Exception {
         return call(() -> OpsMandateAdministration.visit(readyNow(),body,expected,end));
     }
@@ -490,7 +522,7 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
         return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.NAMED_LABOR_GUIDE_V4 : null;
+                ? DecisionRun.NAMED_LABOR_GUIDE_V5 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {
@@ -1337,7 +1369,7 @@ public final class WorldWebHost implements AutoCloseable {
             }
             Map<String, Object> research = new LinkedHashMap<>();
             if ("household-plans-v1".equals(current.profile().manifest().dataVersions().get("personal-opening-profiles"))) {
-                var input = current.autonomyRoleObservation(personId).path("engineering");
+                var input = current.autonomyRoleObservation(personId,null,null,null,decisionFieldGuidePolicy(current)).path("engineering");
                 for (var goal : input.at("/deliberation/objectives")) {
                     if (goal.has("personalPlan")) research.put("goal", goal);
                 }
@@ -2700,6 +2732,7 @@ public final class WorldWebHost implements AutoCloseable {
             RoleRun roles = snapshot.roles().orElse(null);
             long now = snapshot.timeMillis();
 
+            var ownersAtCut = registry == null ? List.<OpeningRegistry.PropertyOwner>of() : current.propertyOwnersAt(snapshot.position());
             List<Map<String, Object>> partyRows = new ArrayList<>();
             if (registry != null) {
                 for (OpeningRegistry.Party party : registry.parties()) {
@@ -2720,7 +2753,7 @@ public final class WorldWebHost implements AutoCloseable {
                         }
                     }
                     List<String> ownerIds = new ArrayList<>();
-                    for (OpeningRegistry.PropertyOwner owner : registry.owners()) {
+                    for (OpeningRegistry.PropertyOwner owner : ownersAtCut) {
                         if (party.partyId().equals(owner.partyId())) {
                             ownerIds.add(owner.ownerId());
                         }
@@ -2736,7 +2769,7 @@ public final class WorldWebHost implements AutoCloseable {
 
             List<Map<String, Object>> ownerRows = new ArrayList<>();
             if (registry != null) {
-                for (OpeningRegistry.PropertyOwner owner : registry.owners()) {
+                for (OpeningRegistry.PropertyOwner owner : ownersAtCut) {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("ownerId", owner.ownerId());
                     row.put("kind", owner.kind().name());
@@ -3174,6 +3207,8 @@ public final class WorldWebHost implements AutoCloseable {
             boolean longRun = RunManifest.usesCurrentTenCompany(current.profile().manifest().policyRunId());
             boolean performanceAvailable = longRun || position <= MAX_PERFORMANCE_FRAMES;
 
+            var ownersAtCut = new java.util.TreeMap<String,OpeningRegistry.PropertyOwner>();
+            if (registry != null) for (var owner : current.propertyOwnersAt(position)) ownersAtCut.put(owner.ownerId(),owner);
             var settlements = current.cashSettlementsAt(position);
             List<Map<String, Object>> accountRows = new ArrayList<>();
             for (var entry : snapshot.accounts().entrySet()) {
@@ -3182,7 +3217,8 @@ public final class WorldWebHost implements AutoCloseable {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("accountId", accountId);
                 row.put("ownerId", account.ownerId());
-                row.put("ownerName", ownerName(registry, account.ownerId()));
+                var owner=ownersAtCut.get(account.ownerId());
+                row.put("ownerName", owner == null ? null : partyName(registry,owner.partyId()));
                 row.put("cash", account.cash().toPlainString());
                 row.put("source", account.source());
                 var settlement = settlements.get(accountId);
@@ -3196,21 +3232,16 @@ public final class WorldWebHost implements AutoCloseable {
             List<Map<String, Object>> holdingRows = new ArrayList<>();
             // 同一笔资本流会同时出现在转出与转入两个主体的查询结果里；按 flowId 去重后再展示。
             Map<String, Map<String, Object>> flowById = new LinkedHashMap<>();
-            List<String> ownerIds = new ArrayList<>();
-            if (registry != null) {
-                for (OpeningRegistry.PropertyOwner owner : registry.owners()) {
-                    ownerIds.add(owner.ownerId());
-                }
-            }
-            ownerIds.sort(Comparator.naturalOrder());
+            var ownerIds = new ArrayList<>(ownersAtCut.keySet());
             var laborOwners = PersonalWealthView.owners(snapshot);
             var performances = performanceAvailable && !ownerIds.isEmpty() ? current.openingReturns() : Map.<String, WorldRuntime.OpeningReturn>of();
             for (String ownerId : ownerIds) {
                 ValuationModel.Value value = current.valuation(ownerId);
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("ownerId", ownerId);
-                row.put("ownerName", ownerName(registry, ownerId));
-                row.put("kind", ownerKind(registry, ownerId));
+                var owner=ownersAtCut.get(ownerId);
+                row.put("ownerName", partyName(registry,owner.partyId()));
+                row.put("kind", owner.kind().name());
                 row.put("valuationStatus", value.status().name());
                 row.put("cash", dec(value.cash()));
                 row.put("holdings", dec(value.holdings()));
@@ -3403,8 +3434,11 @@ public final class WorldWebHost implements AutoCloseable {
             boolean personalLabor = PersonalWealthView.owners(snapshot).contains(ownerId);
             var startWealth = personalLabor ? PersonalWealthView.forOwner(current,ownerId,startPosition) : null;
             var endWealth = !personalLabor || startPosition == endPosition ? startWealth : PersonalWealthView.forOwner(current,ownerId,endPosition);
+            var historicalOwner=registry == null ? null : registry.owner(ownerId);
+            if (historicalOwner==null && registry!=null)
+                historicalOwner=current.propertyOwnersAt(endPosition).stream().filter(o->o.ownerId().equals(ownerId)).findFirst().orElse(null);
             return new PerformanceHistoryView(runId, num(cut), num(snapshot.timeMillis()),
-                    ownerId, ownerName(registry, ownerId), num(startPosition),
+                    ownerId, historicalOwner==null ? null : partyName(registry,historicalOwner.partyId()), num(startPosition),
                     num(endPosition), startTime, endTime, num(pointRows.size()),
                     num(MAX_PERFORMANCE_FRAMES),
                     new PerformancePeriodView(performance.periodId(),
@@ -3468,17 +3502,6 @@ public final class WorldWebHost implements AutoCloseable {
         }
         OpeningRegistry.PropertyOwner owner = registry.owner(ownerId);
         return owner == null ? null : owner.partyId();
-    }
-
-    private static String ownerName(OpeningRegistry registry, String ownerId) {
-        String partyId = organizationPartyOf(registry, ownerId);
-        String name = partyName(registry, partyId);
-        return name == null ? null : name;
-    }
-
-    private static String ownerKind(OpeningRegistry registry, String ownerId) {
-        OpeningRegistry.PropertyOwner owner = registry == null ? null : registry.owner(ownerId);
-        return owner == null ? null : owner.kind().name();
     }
 
     private static Map<String, Object> inventoryRow(String label,
@@ -4910,7 +4933,7 @@ public final class WorldWebHost implements AutoCloseable {
     }
 
     private List<LivePerson> livePeople(WorldRuntime.Snapshot snapshot) {
-        OpeningRegistry registry = runtime.openingRegistry().orElse(null);
+        OpeningRegistry registry = PersonalProperty.at(runtime.openingRegistry().orElse(null), snapshot.roles().orElse(null));
         Map<String, LivePerson> people = new LinkedHashMap<>();
         if (RunManifest.usesBankCrisis(runtime.profile().manifest().policyRunId())) {
             for (var office : snapshot.roles().orElseThrow().access().appointments()) {

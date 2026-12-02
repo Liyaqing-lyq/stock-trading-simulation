@@ -26,6 +26,13 @@
 <button type="button" id="ops-mandates-refresh">刷新登记</button><p id="ops-mandates-clock" class="hint"></p>
 <div id="ops-mandates-history"></div><p id="ops-mandates-status" role="status"></p></details>
 <script defer src="/ops-mandates.js"></script>
+<details id="property-registry" class="card" hidden><summary>个人财产主体登记簿</summary>
+<form id="property-admin-search" class="inline-form"><label>截止确认帧 <input id="property-admin-cut" inputmode="numeric" pattern="[1-9][0-9]*" placeholder="当前"></label>
+<button type="submit">查询登记簿</button>
+<label>状态 <select id="property-admin-filter"><option value="">全部</option><option value="REGISTERED">本人办理</option><option value="PENDING">办理中</option><option value="ELIGIBLE">可自愿登记</option><option value="OPENING">开局已登记</option></select></label></form>
+<p id="property-admin-status" class="hint" role="status"></p>
+<div class="table-wrap"><table><thead><tr><th>人物</th><th>登记状态</th><th>财产主体</th><th>登记帧</th></tr></thead><tbody id="property-admin-rows"></tbody></table></div></details>
+<script defer src="/property-identity.js"></script>
 <section id="world-connected" hidden>
 <div class="card world-live-control"><div><h2>让世界继续发生</h2><p>每一步推进一个实验日，等待经营、阅读与交易的实际结果后再继续。</p><p id="world-connected-status" class="world-note" role="status" aria-live="polite"></p></div><div class="world-run-buttons"><button id="world-connected-toggle" class="primary" type="button">开始运行</button><button id="world-connected-day" type="button">运行一天</button></div></div>
 <div id="world-connections" class="world-connections" aria-label="本世界实际活动统计"></div>
@@ -305,6 +312,11 @@
 </section><section class="card" id="person-labor" hidden>
 <h2>我的劳务合同</h2><div id="labor-companies"></div><div id="labor-contracts"></div>
 <p id="labor-receipts" class="hint"></p><p id="labor-feedback" role="status"></p>
+</section><section class="card" id="personal-property-identity" hidden><h2>我的财产主体登记</h2>
+<p id="property-person-description"></p><p id="property-person-time" class="hint"></p>
+<button type="button" id="property-person-register" data-person-write hidden>本人自愿登记</button>
+<form id="property-person-search" class="inline-form"><label>查看截止确认帧 <input id="property-person-cut" inputmode="numeric" pattern="[1-9][0-9]*" placeholder="当前"></label><button type="submit">查询本人记录</button></form>
+<p id="property-person-status" role="status"></p>
 </section><section class="card" id="person-stock-orders" hidden>
 <h2>我的股票委托</h2>
 <div id="stock-account-opening" hidden><p>你可以用本人名义开立证券账户。开户时现金为 0 元，持股为 0 股。</p>

@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from audit_ten_company_run import checked_frames, check_policies, closing_book, decode, DAY, patch_field, PERSONAL_ACCOUNT_OPENED, personal_account_openings
+from audit_ten_company_run import checked_frames, check_policies, closing_book, decode, DAY, patch_field, PERSONAL_ACCOUNT_OPENED, PERSONAL_PROPERTY_REGISTERED, personal_account_openings, personal_property_registrations
 from audit_ten_company_settlements import audit as settled
 
 STAGES = {f'ROLE_TRADING_{s}_V1':s for s in ('RESEARCH','TARGET','REVIEW','CONFIRM','CHILD','CHILD_CANCEL','HALT','CANCEL')}
@@ -149,14 +149,14 @@ def complete_minutes(symbols, trade_frames, after, start, end, permanent_close, 
             'bySymbol': by_symbol, 'totals': dict(totals)}
 
 
-def market_request(decision, pending_tasks):
+def market_request(decision, pending_tasks, owner_id=None):
     matching = [task for task in pending_tasks if task['taskId'] == decision['taskId']]
     if len(matching) != 1:
         raise ValueError('个人市价决定缺少唯一的原委托任务')
     task = matching[0]
     request = decode(task['payload'])
     if (task['kind'], task['dueTimeMillis'], request['type'], request['actorOwnerId']) != (
-            'EXCHANGE_ORDER_V1', decision['dueMillis'], 'MARKET', decision['actor']):
+            'EXCHANGE_ORDER_V1', decision['dueMillis'], 'MARKET', owner_id if owner_id is not None else decision['actor']):
         raise ValueError('个人市价决定与原委托任务不符')
     return request
 
@@ -203,6 +203,7 @@ def report(path, after, settlement=None):
     refs={}; decision_owners={}; personal={}; founder_tasks={}; two_sided=Counter()
     permanent_close=None; issuer_halts={}
     registrations=[]
+    registered_properties={}
     for f in checked_frames(path,digest):
         pos=f['position']; events=f['events']
         patch=decode(next(e['payload'] for e in events if e['type']=='STATE_DELTA_V1'))['patch']
@@ -224,6 +225,7 @@ def report(path, after, settlement=None):
                 issuer_halts = {symbol: {'position': pos, 'timeMillis': at, 'source': 'OPENING_BANK_RESOLUTION'}
                                 for symbol, at in resolution_times(state['bank'], issuers).items()}
             owner={o['ownerId']:o['kind'] for o in registry['owners']}
+            personal_owners={o['partyId']:o['ownerId'] for o in registry['owners'] if o['kind']=='PERSON'}
             accounts={k:(v['ownerId'],owner[v['ownerId']]) for k,v in patch['value']['accounts'].items()}
             fund_accounts={account for mandate in opening['roles']['mandates']
                           if owner[mandate['productOwnerId']]=='PRODUCT' for account in mandate['accountIds']}
@@ -251,11 +253,14 @@ def report(path, after, settlement=None):
                         founder_tasks[ref['taskId']] = row
                         continue
                     if ref['tool'] == PERSONAL_MARKET:
-                        row['marketRequest'] = market_request(row, state['pending'])
+                        row['marketRequest'] = market_request(row, state['pending'], personal_owners[row['actor']])
                     personal[ref['taskId']] = row
         t=state['timeMillis']
+        if pos>1 and ('roles' in patch['changes'] or any(e['type']==PERSONAL_PROPERTY_REGISTERED for e in events)):
+            for r in personal_property_registrations(f,t,registry,registered_properties,state['roles'].get('personalProperties',{}),state['accounts']):
+                personal_owners[r['personPartyId']]=r['ownerId']
         if pos>1 and ('accounts' in patch['changes'] or any(e['type']==PERSONAL_ACCOUNT_OPENED for e in events)):
-            for receipt in personal_account_openings(f,t,registry,accounts.keys(),state['accounts'],state['roles']['access']['personAccounts']):
+            for receipt in personal_account_openings(f,t,registry,accounts.keys(),state['accounts'],state['roles']['access']['personAccounts'],registered_properties):
                 accounts[receipt['accountId']] = (receipt['ownerId'], 'PERSON')
                 registrations.append(receipt)
         if state['exchange']['closed'] and permanent_close is None:

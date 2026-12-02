@@ -54,6 +54,26 @@ def add_registered_accounts(report, audit):
         raise ValueError("逐户绩效缺少开户事件")
 
 
+def add_registered_properties(report, audit):
+    """把截止时新出现的本人估值与身份登记逐份对照，期间从该户取得身份时算起。"""
+    new_owners = {r["ownerId"]: r for r in report["owners"] if r["openingValuation"] is None}
+    seen = set()
+    for day in audit["daysWithConfirmedFrames"].values():
+        for r in day.get("personalPropertyRegistrations", []):
+            owner = r["ownerId"]
+            row = new_owners.get(owner)
+            if row is None or owner in seen or row["kind"] != "PERSON" or row["partyId"] != r["personPartyId"]:
+                raise ValueError("新增个人财产主体的逐户估值与原生登记不符")
+            if row["performance"] is not None and row["performance"]["segmentCount"] != report["endPosition"] - r["position"]:
+                raise ValueError("个人收益期间包含登记前的世界帧或遗漏登记后的区间")
+            row.update(registration=r, registrationNetWorth="0.00", performanceStartPosition=r["position"])
+            seen.add(owner)
+    if seen != new_owners.keys():
+        raise ValueError("新增个人财产主体缺少身份登记原件")
+    if seen:
+        report["performanceBasis"] += " 期内自愿登记的个人以登记时点的零资产为起点，开局估值留空。"
+
+
 def export(journal, build, scratch=None):
     journal = Path(journal).resolve(strict=True)
     java, cp = build_runtime(build)
@@ -87,6 +107,7 @@ def export(journal, build, scratch=None):
             audit = audit_ten_company(sealed_copy)
             if audit["journalSHA256"] != digest.hexdigest() or audit["lastPosition"] != result["endPosition"]:
                 raise ValueError("财产审计与绩效截止不同")
+            add_registered_properties(result, audit)
             if new_accounts:
                 add_registered_accounts(result, audit)
             if audit.get("namedLaborContracts"):

@@ -2,6 +2,7 @@ package edu.cufe.auction.web;
 
 import edu.cufe.auction.world.DecisionModel;
 import edu.cufe.auction.world.OpeningRegistry;
+import edu.cufe.auction.world.PersonalProperty;
 import edu.cufe.auction.world.RunManifest;
 import edu.cufe.auction.world.WorldExchange;
 import edu.cufe.auction.world.WorldRuntime;
@@ -94,7 +95,7 @@ final class CourseCompetition {
                 || snapshot.position() <= WorldWebHost.MAX_PERFORMANCE_FRAMES);
         List<Row> rows = new ArrayList<>();
         if (available) {
-            var registry = world.openingRegistry().orElseThrow();
+            var registry = PersonalProperty.at(world.openingRegistry().orElseThrow(), snapshot.roles().orElse(null));
             Map<String, String> names = new HashMap<>();
             registry.parties().forEach(p -> names.put(p.partyId(), WorldOverviewView.displayName(p.partyId(), p.name())));
             var returns = performanceAvailable ? world.openingReturns() : Map.<String, WorldRuntime.OpeningReturn>of();

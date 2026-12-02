@@ -2208,7 +2208,7 @@ public final class WorldRuntime implements AutoCloseable {
         if (state.usedTaskIds().contains(taskId)) {
             throw new IllegalArgumentException("任务标识运行内不复用：" + taskId);
         }
-        if (capital != null && (registry == null || registry.owner(actorOwnerId) == null)) {
+        if (capital != null && ownerAt(state,actorOwnerId) == null) {
             throw new IllegalArgumentException("未知财产主体：" + actorOwnerId);
         }
         CashLedger.CashAccount from = state.accounts().get(fromId);
@@ -2622,7 +2622,7 @@ public final class WorldRuntime implements AutoCloseable {
 
     private void requireManualOrderOwner(String person, String ownerId, String accountId) {
         var account = state.accounts().get(accountId);
-        var owner = registry.owner(ownerId);
+        var owner = ownerAt(state,ownerId);
         if (branchOrigin == null || branchOrigin.kind() != BranchOrigin.Kind.GOD_TAKEOVER
                 || !RunManifest.MARKED_TAKEOVER_BRANCH.equals(manifest.dataVersions().get(RunManifest.PERSON_TAKEOVER_POLICY))
                 || owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON || !person.equals(owner.partyId())
@@ -7169,8 +7169,9 @@ public final class WorldRuntime implements AutoCloseable {
     private List<RoleView.OwnerPortfolio> rolePortfolios(WorldState snap, String person, List<RoleView.Account> accounts) {
         if (!ownerBankValuation()) return null;
         var owners = new TreeMap<String, RoleView.OwnerPortfolio>();
+        var registered = PersonalProperty.at(registry, snap.roles());
         for (var account : accounts) {
-            if (!owners.containsKey(account.ownerId()) && OwnerPortfolioAccess.canView(snap.accounts(), registry, person, accounts, account)) {
+            if (!owners.containsKey(account.ownerId()) && OwnerPortfolioAccess.canView(snap.accounts(), registered, person, accounts, account)) {
                 owners.put(account.ownerId(), RoleView.OwnerPortfolio.from(account.kind(), valuationAt(snap, account.ownerId())));
             }
         }
@@ -9195,6 +9196,8 @@ public final class WorldRuntime implements AutoCloseable {
         TreeSet<String> tools = new TreeSet<>(view.tools());
         if (personalAccountOffered(snapshot, view.personPartyId(), fieldGuidePolicy))
             tools.add(PersonalAccountOpening.TOOL);
+        if (DecisionRun.NAMED_LABOR_GUIDE_V5.equals(fieldGuidePolicy) && propertyOffered(snapshot,view.personPartyId()))
+            tools.add(PersonalProperty.TOOL);
         if (DecisionRun.includesNamedLabor(fieldGuidePolicy))
             namedLaborView(snapshot, view.personPartyId(), fieldGuidePolicy).path("tools").forEach(t -> tools.add(t.asText()));
         if (onsiteDecisionClock() && tools.contains(OnsiteVisit.TOOL)
@@ -9338,7 +9341,7 @@ public final class WorldRuntime implements AutoCloseable {
                     throw new IOException("具名劳务须经本人的原始观察授权");
                 var targetContract=base.engineering().namedLabor().contracts().get(args.path("offerId").asText());
                 boolean opsAction=args.has("grantId") || targetContract!=null && targetContract.opsMandateId()!=null;
-                if (opsAction && DecisionRun.NAMED_LABOR_GUIDE_V4.equals(binding.decisionFieldGuidePolicy())
+                if (opsAction && DecisionRun.includesOpsLabor(binding.decisionFieldGuidePolicy())
                         && !observedOpsAction(mapper.readTree(recorded.inputText()).at("/engineering/namedLabor"), tool, args))
                     return focusRejection(recorded, args, "CONTRACT_OR_GRANT_NOT_OBSERVED");
                 String task = forcedTaskId == null ? freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
@@ -9360,6 +9363,18 @@ public final class WorldRuntime implements AutoCloseable {
                 return new PlacedAction(recorded.actionId(),tool,PendingTask.OPEN_FUND_ORDER_V1,task,
                         DecisionRun.actionCommandId(recorded.actionId()),due,mapper.writeValueAsString(order),null,null);
             }
+            case PersonalProperty.TOOL -> {
+                if (!DecisionRun.NAMED_LABOR_GUIDE_V5.equals(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool)
+                        || !args.isObject() || !args.isEmpty()) throw new IOException("本人产权登记须来自本人观察且不带代办参数");
+                long due=DecisionModel.actionDueMillis(model,recorded.actionId());
+                if (forcedTaskId==null && (!accountFocusAvailable(base,binding.personPartyId(),recorded.barrierAtMillis(),due,null)
+                        || personalOrderInProgress(base,binding.personPartyId(),recorded.barrierAtMillis())))
+                    return focusRejection(recorded,args,"FOCUS_CONFLICT");
+                String task=forcedTaskId==null ? freeTaskId(base,DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
+                var request=new PersonalProperty.Application(binding.personPartyId(),recorded.actionId(),recorded.barrierAtMillis(),recorded.actionId());
+                return new PlacedAction(recorded.actionId(),tool,PersonalProperty.TASK,task,DecisionRun.actionCommandId(recorded.actionId()),
+                        due,mapper.writeValueAsString(request),null,null);
+            }
             case PersonalAccountOpening.TOOL -> {
                 if (!DecisionRun.includesPersonalAccount(binding.decisionFieldGuidePolicy())
                         || !recorded.allowedTools().contains(tool) || !args.isObject() || !args.isEmpty())
@@ -9376,7 +9391,7 @@ public final class WorldRuntime implements AutoCloseable {
                 String accountId = args.path("accountId").asText("");
                 var observed = mapper.readTree(recorded.inputText());
                 var account = base.accounts().get(accountId);
-                var owner = account == null ? null : registry.owner(account.ownerId());
+                var owner = account == null ? null : ownerAt(base,account.ownerId());
                 var agent = FounderAgentTrading.observed(observed, binding.personPartyId(), accountId, owner);
                 if (agent == null && (!PersonalMarket.observedAccount(observed, accountId) || owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON
                         || !binding.personPartyId().equals(owner.partyId())
@@ -10114,7 +10129,7 @@ public final class WorldRuntime implements AutoCloseable {
             var row = DividendClaimDecisions.row(visible,"ownClaims","claimId",draft.claimId());
             kind = PendingTask.DIVIDEND_IMPAIR_V1;
             if (row != null && row.has("failureRef") && row.path("failureRef").asText().equals(draft.evidenceRef())) {
-                var owner = registry.owner(base.accounts().get(row.required("accountId").asText()).ownerId());
+                var owner = ownerAt(base,base.accounts().get(row.required("accountId").asText()).ownerId());
                 if (owner.kind() == OpeningRegistry.OwnerKind.PERSON && person.equals(owner.partyId()))
                     payload = new DividendActionPayload(command,"",owner.ownerId(),"",draft.claimId(),
                             new BigDecimal(draft.amount()),draft.evidenceRef(),List.of(),null,work);
@@ -10951,7 +10966,7 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 continue;
             }
-            if (PersonalAccountOpening.TASK.equals(replanned.kind()) || NamedLabor.TASK.equals(replanned.kind()) || PendingTask.BANK_ACTION_BEGIN_V1.equals(replanned.kind()) || PendingTask.OPEN_FUND_ORDER_V1.equals(replanned.kind())) {
+            if (PersonalAccountOpening.TASK.equals(replanned.kind()) || PersonalProperty.TASK.equals(replanned.kind()) || NamedLabor.TASK.equals(replanned.kind()) || PendingTask.BANK_ACTION_BEGIN_V1.equals(replanned.kind()) || PendingTask.OPEN_FUND_ORDER_V1.equals(replanned.kind())) {
                 if (task != null) {
                     if (!task.kind().equals(replanned.kind()) || task.dueTimeMillis() != ref.dueMillis()
                             || !task.payload().equals(replanned.payloadJson())) throw new IOException("资金决定待办与原文不同");
@@ -12161,7 +12176,7 @@ public final class WorldRuntime implements AutoCloseable {
                 payload.founderGrantId(), payload.representativePerson(), payload.actorOwnerId(), payload.accountId(), payload.symbol(), payload.side(), now)))
             denial = FounderAgentTrading.DENIED;
         if (denial == null && materialTradingEnabled()) {
-            var owner = registry.owner(payload.actorOwnerId());
+            var owner = ownerAt(state,payload.actorOwnerId());
             if (payload.founderGrantId() != null) denial = materialOrderRejection(state, payload.representativePerson(), payload.symbol());
             else if (owner != null && owner.kind() == OpeningRegistry.OwnerKind.PERSON)
                 denial = materialOrderRejection(state, owner.partyId(), payload.symbol());
@@ -18079,7 +18094,7 @@ public final class WorldRuntime implements AutoCloseable {
                  PendingTask.MANUFACTURING_COLLECT_RECEIVABLE_V1,
                  PendingTask.MANUFACTURING_PAY_EXPENSE_BILL_V1,
                  PendingTask.SOCIAL_BLOCK_V1, PendingTask.SOCIAL_UNBLOCK_V1,
-                 PendingTask.SOCIAL_FINISH_V1, PersonalAccountOpening.MANUAL_TASK, NamedLabor.TASK -> requireReplayedSchedule(commit, candidate,
+                 PendingTask.SOCIAL_FINISH_V1, PersonalAccountOpening.MANUAL_TASK, PersonalProperty.TASK, NamedLabor.TASK -> requireReplayedSchedule(commit, candidate,
                     previous, task);
             case PendingTask.CASH_TRANSFER_V1 -> {
                 // 现金排程已由 validateCashSchedule 按原 ScheduleCommand 整批重建（含通知到期）
@@ -18507,6 +18522,7 @@ public final class WorldRuntime implements AutoCloseable {
             case PersonalAccountOpening.MANUAL_TASK -> schedulePersonalAccountOpening(
                     readScheduleContent(commit, PersonalAccountOpening.Manual.class, "本人开户"));
             case NamedLabor.TASK -> scheduleLaborManual(readScheduleContent(commit, NamedLabor.Task.class, "具名劳务"));
+            case PersonalProperty.TASK -> schedulePersonalProperty(readScheduleContent(commit,PersonalProperty.Application.class,"本人产权登记"));
             case PendingTask.EXCHANGE_ORDER_V1 -> {
                 OrderCommand command = readScheduleContent(commit, OrderCommand.class, "订单");
                 scheduleOrder(command.commandId(), command.taskId(), command.dueTimeMillis(),
@@ -19600,7 +19616,7 @@ public final class WorldRuntime implements AutoCloseable {
                 if (bankOrg == null || !activeManager(base.roles(), person, bankOrg, now)) {
                     return new BankActorResolution(null, "ACTOR_NOT_AUTHORIZED:bank-manager");
                 }
-                String owner = personOwnerOf(person);
+                String owner = personOwnerOf(base,person);
                 if (owner == null) {
                     return new BankActorResolution(null, "ACTOR_NOT_AUTHORIZED:owner");
                 }
@@ -19636,10 +19652,12 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     /** 人物自己的财产主体：取登记里第一个属于该人物的 owner（产品/聚合 owner 的 partyId 合法为 null）。 */
-    private String personOwnerOf(String person) {
+    private String personOwnerOf(WorldState cut,String person) {
         if (registry == null) {
             return null;
         }
+        if (cut.roles()!=null && cut.roles().personalProperties().containsKey(person))
+            return cut.roles().personalProperties().get(person).ownerId();
         for (OpeningRegistry.PropertyOwner owner : registry.owners()) {
             if (person.equals(owner.partyId())) {
                 return owner.ownerId();
@@ -19653,7 +19671,7 @@ public final class WorldRuntime implements AutoCloseable {
         if (registry == null) {
             return null;
         }
-        OpeningRegistry.PropertyOwner owner = registry.owner(ownerId);
+        OpeningRegistry.PropertyOwner owner = ownerAt(base,ownerId);
         return owner == null ? null : owner.partyId();
     }
 
@@ -20100,6 +20118,10 @@ public final class WorldRuntime implements AutoCloseable {
     private void executeTask(PendingTask task) throws IOException {
         switch (task.kind()) {
             case NamedLabor.TASK, NamedLabor.DEADLINE -> completeNamedLabor(task);
+            case PersonalProperty.TASK -> {
+                var frame=propertyTaskFrame(state,task);
+                commitAndApply(frame.commandId(),frame.content(),frame.result(),frame.events(),frame.state());
+            }
             case PersonalAccountOpening.TASK, PersonalAccountOpening.MANUAL_TASK -> {
                 var frame = personalAccountTaskFrame(state, task);
                 commitAndApply(frame.commandId(), frame.content(), frame.result(), frame.events(), frame.state());
@@ -22741,6 +22763,10 @@ public final class WorldRuntime implements AutoCloseable {
                                                       String excludeTaskId) {
         List<InterviewModel.Interval> busy = new ArrayList<>();
         for (PendingTask task : base.pending()) {
+            if (PersonalProperty.TASK.equals(task.kind()) && !task.taskId().equals(excludeTaskId)) {
+                var request=propertyApplication(task);
+                if(person.equals(request.personPartyId())) busy.add(new InterviewModel.Interval(request.observedMillis(),task.dueTimeMillis()));
+            }
             if (NamedLabor.TASK.equals(task.kind()) && !task.taskId().equals(excludeTaskId)) {
                 var work = laborRequest(task);
                 if (person.equals(work.person())) busy.add(new InterviewModel.Interval(work.observedMillis(), task.dueTimeMillis()));
@@ -24456,6 +24482,14 @@ public final class WorldRuntime implements AutoCloseable {
     private void validateRoleTransition(WorldState candidate, WorldState previous, WorldCommit commit)
             throws IOException {
         if (previous == null) return; // 首帧已有完整冻结开局比较。
+        var registrationTask=commit.commandId().startsWith("task:") ? pendingOf(previous,commit.commandId().substring(5)) : null;
+        if (registrationTask!=null && PersonalProperty.TASK.equals(registrationTask.kind())) {
+            requireDerivedTaskFrame(candidate,commit,previous,registrationTask);
+            return;
+        }
+        if (!previous.roles().personalProperties().equals(candidate.roles().personalProperties())
+                || commit.events().stream().anyMatch(e->PersonalProperty.EVENT.equals(e.type())))
+            throw new IOException("个人产权主体仅可由实际本人登记任务产生");
         if (commit.commandId().startsWith(PersonalAccountOpening.COMMAND)
                 || commit.events().stream().anyMatch(event -> PersonalAccountOpening.EVENT.equals(event.type()))
                 || commit.commandId().startsWith("founder-mandate:") || commit.commandId().startsWith("person-decision-pause:")) {
@@ -24515,7 +24549,7 @@ public final class WorldRuntime implements AutoCloseable {
             requireLegacyRole(appointment.role());
         }
         var registered = PersonalAccountOpening.registeredAccounts(orderedOpenings, candidate.accounts());
-        RoleAccess.validateAgainst(registry, registered, access);
+        RoleAccess.validateAgainst(PersonalProperty.at(registry,candidate.roles()),registered,access);
         RoleAccess.State baseline = roleStateOf(roleConfig);
         if (registered == orderedOpenings && !access.accounts().equals(baseline.accounts())) {
             throw new IOException("任职账户集合与冻结开局不一致");
@@ -27127,7 +27161,7 @@ public final class WorldRuntime implements AutoCloseable {
         }
         for (PendingTask task : candidate.pending()) {
             if (isDividendKind(task.kind())) {
-                requireStrictDividendPayload(task);
+                requireStrictDividendPayload(candidate,task);
             }
         }
         if (previous == null) {
@@ -27174,7 +27208,7 @@ public final class WorldRuntime implements AutoCloseable {
             validateDividendPublication(commit, candidate, previous);
             return;
         }
-        if (isDividendKind(consumed.kind())) requireStrictDividendPayload(consumed);
+        if (isDividendKind(consumed.kind())) requireStrictDividendPayload(previous,consumed);
         if (candidate.timeMillis() != consumed.dueTimeMillis()
                 || !candidate.lastPhase().equals(consumed.phase().name())
                 || !commit.commandContent().equals(consumed.payload())) {
@@ -27874,7 +27908,7 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     /** 严格解析分红任务 payload：未知字段、尾随、重复键、浮点整数与空必填都拒绝。 */
-    private void requireStrictDividendPayload(PendingTask task) throws IOException {
+    private void requireStrictDividendPayload(WorldState cut, PendingTask task) throws IOException {
         try {
             if (PendingTask.DIVIDEND_MEETING_V1.equals(task.kind())) {
                 DividendMeetingPayload payload = decisionMapper.readValue(task.payload(),
@@ -27891,7 +27925,7 @@ public final class WorldRuntime implements AutoCloseable {
                     throw new IOException("此版本没有本人分红决定合同");
                 if (payload.decisionWork() != null) {
                     var work = payload.decisionWork();
-                    if (!nativeDividendDecision(kind) || work.duration() <= 0 || !dividendActorMatches(kind,payload))
+                    if (!nativeDividendDecision(kind) || work.duration() <= 0 || !dividendActorMatches(cut,kind,payload))
                         throw new IOException("分红执行主体或个人授时不合当前档");
                 }
                 if (PendingTask.GOVERNANCE_DIVIDEND_PROPOSAL_V1.equals(kind)) {
@@ -29662,7 +29696,7 @@ public final class WorldRuntime implements AutoCloseable {
     public synchronized List<CapitalFlowReport> capitalFlows(String ownerId) {
         requireDividend();
         requireText(ownerId, "财产主体");
-        if (registry.owner(ownerId) == null) {
+        if (ownerAt(state,ownerId) == null) {
             throw new IllegalArgumentException("未知财产主体：" + ownerId);
         }
         List<CapitalFlowReport> flows = new ArrayList<>();
@@ -29720,14 +29754,22 @@ public final class WorldRuntime implements AutoCloseable {
             try {
                 if (compactState() && RunManifest.usesCurrentTenCompany(manifest.policyRunId())) {
                     fields = StateDeltaCodec.ReturnFields.next(commit, lastReturnFields, hasOpenFund());
-                    frame = projectedReturnFrame(fields);
+                    frame = projectedReturnFrame(fields,commit);
                 } else frame = capitalFrame(commit);
             } catch (IOException invalid) { throw new IllegalStateException("已确认经济快照无法读取", invalid); }
             boolean hasFlows = commit.events().stream().anyMatch(event -> switch (event.type()) {
                 case "CAPITAL_FLOW_V1", "RESOURCE_PRIMARY_CAPITAL_V1", "OPEN_FUND_EQUITY_FLOW_V1", NamedLaborAccounting.FLOW_EVENT -> true;
                 default -> false;
             });
-            if (hasFlows || !frame.sameEconomyAtSameTime(lastReturnFrame)) {
+            boolean newOwner=false;
+            for(var e:commit.events()) if(PersonalProperty.EVENT.equals(e.type())) {
+                try {
+                    var r=mapper.readValue(e.payload(),PersonalProperty.Registration.class);
+                    openingPeriods.put(r.ownerId(),new PerformanceModel.OpeningPeriod());
+                    newOwner=true;
+                } catch(IOException invalid) {throw new IllegalStateException("本人产权登记凭据无效",invalid);}
+            }
+            if (newOwner || hasFlows || !frame.sameEconomyAtSameTime(lastReturnFrame)) {
                 var prices = pricesAt(frame, frame.timeMillis());
                 for (var entry : openingPeriods.entrySet()) {
                     String owner = entry.getKey();
@@ -29750,13 +29792,18 @@ public final class WorldRuntime implements AutoCloseable {
         for (var entry : openingPeriods.entrySet()) {
             String error = openingReturnErrors.get(entry.getKey());
             var period = entry.getValue();
-            out.put(entry.getKey(), new OpeningReturn(error == null ? period.at(state.position()) : null, error,
+            long frames=state.position();
+            if(entry.getKey().startsWith(PersonalProperty.PREFIX) && state.roles()!=null) {
+                var registered=state.roles().personalProperties().get(entry.getKey().substring(PersonalProperty.PREFIX.length()));
+                if(registered!=null) frames=state.position()-registered.position()+1;
+            }
+            out.put(entry.getKey(), new OpeningReturn(error == null ? period.at(frames) : null, error,
                     error == null ? period.competitionReturn() : null, error == null ? period.dailySharpe() : null));
         }
         return Map.copyOf(out);
     }
 
-    private CapitalFrame projectedReturnFrame(StateDeltaCodec.ReturnFields next) throws IOException {
+    private CapitalFrame projectedReturnFrame(StateDeltaCodec.ReturnFields next, WorldCommit commit) throws IOException {
         var old = lastReturnFrame;
         var fields = next.fields();
         var accounts = next.changed("accounts",lastReturnFields) ? mapper.convertValue(fields.get("accounts"),
@@ -29768,15 +29815,17 @@ public final class WorldRuntime implements AutoCloseable {
         OpenFundUnits.Book units = null;
         if (hasOpenFund()) units = next.changed("fundUnits",lastReturnFields)
                 ? mapper.treeToValue(fields.get("fundUnits"),OpenFundUnits.Book.class) : old.fundUnits();
+        var registered = old != null && commit.events().stream().noneMatch(e -> PersonalProperty.EVENT.equals(e.type()))
+                ? old.registered() : PersonalProperty.at(registry,state.roles(),next.position());
         return new CapitalFrame(next.position(),fields.get("timeMillis").longValue(),accounts,securities,exchange,
-                dividends == null ? DividendModel.empty() : dividends, bank, units);
+                dividends == null ? DividendModel.empty() : dividends, bank, units, registered);
     }
 
     /** 某确认帧的经济快照；表现查询按帧独立估值，不读当前状态。 */
     private record CapitalFrame(long position, long timeMillis,
                                 Map<String, CashLedger.CashAccount> accounts,
                                 SecuritiesLedger.State securities, WorldExchange.State exchange,
-                                DividendModel.State dividends, BankRun bank, OpenFundUnits.Book fundUnits) {
+                                DividendModel.State dividends, BankRun bank, OpenFundUnits.Book fundUnits, OpeningRegistry registered) {
         boolean sameEconomyAtSameTime(CapitalFrame previous) {
             return previous != null && timeMillis == previous.timeMillis && accounts.equals(previous.accounts)
                     && Objects.equals(securities, previous.securities) && Objects.equals(exchange, previous.exchange)
@@ -29796,7 +29845,7 @@ public final class WorldRuntime implements AutoCloseable {
     public synchronized PerformanceModel.Performance performance(String ownerId, long startPosition,
                                                                  long endPosition) {
         List<PerformanceModel.Point> points = performancePoints(ownerId, startPosition, endPosition);
-        return PerformanceModel.calculate(ownerId, performancePeriodId(ownerId, startPosition),
+        return PerformanceModel.calculate(ownerId, performancePeriodId(ownerId, points.get(0).position()),
                 points);
     }
 
@@ -29815,7 +29864,7 @@ public final class WorldRuntime implements AutoCloseable {
                                                                    long startPosition,
                                                                    long endPosition) {
         List<PerformanceModel.Point> points = performancePoints(ownerId, startPosition, endPosition);
-        return PerformanceModel.history(ownerId, performancePeriodId(ownerId, startPosition), points);
+        return PerformanceModel.history(ownerId, performancePeriodId(ownerId, points.get(0).position()), points);
     }
 
     /** 同一批量查询中单个主体的表现或单独读取失败的原因。 */
@@ -29835,7 +29884,7 @@ public final class WorldRuntime implements AutoCloseable {
             try {
                 var points = performancePoints(ownerId, startPosition, endPosition,
                         pos -> frames.computeIfAbsent(pos, this::capitalFrameAt));
-                var value = PerformanceModel.calculate(ownerId, performancePeriodId(ownerId, startPosition), points);
+                var value = PerformanceModel.calculate(ownerId, performancePeriodId(ownerId, points.get(0).position()), points);
                 results.put(ownerId, new OwnerPerformance(value, null));
             } catch (RuntimeException invalid) {
                 String reason = invalid.getMessage() == null ? invalid.getClass().getSimpleName() : invalid.getMessage();
@@ -29866,13 +29915,20 @@ public final class WorldRuntime implements AutoCloseable {
                                                            java.util.function.LongFunction<CapitalFrame> frameAt) {
         requireDividend();
         requireText(ownerId, "财产主体");
-        if (registry.owner(ownerId) == null) {
+        if (ownerAt(state,ownerId) == null) {
             throw new IllegalArgumentException("未知财产主体：" + ownerId);
         }
         if (startPosition <= 0 || endPosition < startPosition
                 || endPosition > state.position()) {
             throw new IllegalArgumentException("表现区间必须落在已确认位置内："
                     + startPosition + "-" + endPosition);
+        }
+        if (ownerId.startsWith(PersonalProperty.PREFIX)) {
+            var registered=state.roles().personalProperties().get(ownerId.substring(PersonalProperty.PREFIX.length()));
+            if(registered!=null) {
+                if(endPosition<registered.position()) throw new IllegalArgumentException("所查区间早于本人产权登记");
+                startPosition=Math.max(startPosition,registered.position());
+            }
         }
         Map<Long, List<CapitalFlowReport>> flowsByPosition = new TreeMap<>();
         for (CapitalFlowReport flow : capitalFlows(ownerId)) {
@@ -29940,7 +29996,7 @@ public final class WorldRuntime implements AutoCloseable {
                 WorldState frame = decodeSnapshot(commit);
                 return new CapitalFrame(frame.position(), frame.timeMillis(), frame.accounts(),
                         frame.securities(), frame.exchange(), frame.dividends() == null ? DividendModel.empty() : frame.dividends(), frame.bank(),
-                        hasOpenFund() ? frame.trading().fundUnits() : null);
+                        hasOpenFund() ? frame.trading().fundUnits() : null, PersonalProperty.at(registry,frame.roles()));
             } catch (IOException invalid) { throw new IllegalStateException("确认帧状态差量无法解析", invalid); }
         }
         for (WorldEvent event : commit.events()) {
@@ -29966,7 +30022,8 @@ public final class WorldRuntime implements AutoCloseable {
                         root.path("timeMillis").asLong(), accounts, securities, exchange,
                         dividends, root.hasNonNull("bank") && ownerBankValuation()
                                 ? mapper.treeToValue(root.path("bank"), BankRun.class) : null, hasOpenFund()
-                                ? mapper.treeToValue(root.path("trading").path("fundUnits"), OpenFundUnits.Book.class) : null);
+                                ? mapper.treeToValue(root.path("trading").path("fundUnits"), OpenFundUnits.Book.class) : null,
+                        PersonalProperty.at(registry,state.roles(),commit.position()));
             } catch (IOException | RuntimeException invalid) {
                 throw new IllegalStateException("确认帧快照无法解析：" + commit.position(), invalid);
             }
@@ -29999,7 +30056,8 @@ public final class WorldRuntime implements AutoCloseable {
 
     private ValuationModel.Value navOf(CapitalFrame frame, String ownerId, long cutoffMillis, ValuationModel.PriceBook book) {
         var securities = frame.securities() == null ? new SecuritiesLedger.State(List.of(), List.of(), java.util.Set.of(), Map.of()) : frame.securities();
-        return valueWithFund(ownerId, frame.position(), cutoffMillis, frame.accounts(), securities, frame.dividends(), book, frame.bank(), frame.fundUnits());
+        return valueWithFund(ownerId, frame.position(), cutoffMillis, frame.accounts(), securities, frame.dividends(),
+                book, frame.bank(), frame.fundUnits(), frame.registered());
     }
 
     /**
@@ -30203,7 +30261,7 @@ public final class WorldRuntime implements AutoCloseable {
                     || payload.fromId().equals(company) || payload.toId().equals(company)) {
                 throw new IOException("普通转账排程资格非法");
             }
-        } else if (registry.owner(payload.actorOwnerId()) == null
+        } else if (ownerAt(previous,payload.actorOwnerId()) == null
                 || from.ownerId().equals(to.ownerId())) {
             throw new IOException("资本排程主体或账户非法");
         }
@@ -30592,9 +30650,9 @@ public final class WorldRuntime implements AutoCloseable {
     public synchronized Optional<ValuationModel.PersonalWealth> personalWealthAt(String ownerId, long position) throws IOException {
         requireDividend();
         if (position <= 0 || position > state.position()) throw new IllegalArgumentException("估值位置不存在或尚未确认");
-        var owner = registry.owner(ownerId);
-        if (owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON) return Optional.empty();
         var cut = position == state.position() ? state : frameAt(position);
+        var owner=ownerAt(cut,ownerId);
+        if (owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON) return Optional.empty();
         var book = cut.engineering() == null ? null : cut.engineering().labor();
         return Optional.of(ValuationModel.PersonalWealth.of(valuationAt(cut, ownerId), book));
     }
@@ -30602,7 +30660,7 @@ public final class WorldRuntime implements AutoCloseable {
     synchronized Optional<ValuationModel.PersonalWealth> personalWealthAt(WorldRoleSession session, long position) throws IOException {
         if (session.runtime() != this || session.observedPosition() == null || position > session.observedPosition()
                 || position <= 0) throw new IllegalArgumentException("只能查看本人已观察截止以内的财产");
-        String ownerId = personOwnerOf(session.personPartyId());
+        String ownerId = personOwnerOf(state,session.personPartyId());
         return ownerId == null ? Optional.empty() : personalWealthAt(ownerId, position);
     }
 
@@ -30627,13 +30685,13 @@ public final class WorldRuntime implements AutoCloseable {
         ValuationModel.PriceBook book = ValuationModel.prices(cut.position(),
                 at, cut.exchange(), registry, symbols, cut.dividends());
         return valueWithFund(ownerId, cut.position(), at, cut.accounts(), cut.securities(), cut.dividends(), book,
-                cut.bank(), hasOpenFund() ? cut.trading().fundUnits() : null);
+                cut.bank(), hasOpenFund() ? cut.trading().fundUnits() : null, PersonalProperty.at(registry,cut.roles()));
     }
 
     private ValuationModel.Value valueWithFund(String owner, long position, long at, Map<String,CashLedger.CashAccount> accounts,
                                                 SecuritiesLedger.State securities, DividendModel.State dividends, ValuationModel.PriceBook prices,
-                                                BankRun bank, OpenFundUnits.Book units) {
-        var raw = ValuationModel.value(owner, position, at, registry, accounts, securities, dividends, prices,
+                                                BankRun bank, OpenFundUnits.Book units, OpeningRegistry valuationRegistry) {
+        var raw = ValuationModel.value(owner, position, at, valuationRegistry, accounts, securities, dividends, prices,
                 ownerBankValuation() ? ownerBankClaims.at(bank, accounts, owner) : null);
         if (units == null) return raw;
         boolean product = owner.equals(OpenFundUnits.PRODUCT);
@@ -30643,7 +30701,7 @@ public final class WorldRuntime implements AutoCloseable {
         BigDecimal market = ZERO, liability = product ? units.restrictedCash() : ZERO;
         var missing = new TreeSet<>(raw.missingSymbols());
         if (quantity.signum() > 0) {
-            var basis = ValuationModel.value(OpenFundUnits.PRODUCT, position, at, registry, accounts, securities, dividends, prices,
+            var basis = ValuationModel.value(OpenFundUnits.PRODUCT, position, at, valuationRegistry, accounts, securities, dividends, prices,
                     ownerBankClaims.at(bank, accounts, OpenFundUnits.PRODUCT));
             if (basis.netWorth() == null || basis.netWorth().compareTo(units.restrictedCash()) <= 0) {
                 market = null;
@@ -30793,10 +30851,10 @@ public final class WorldRuntime implements AutoCloseable {
                         || PendingTask.DIVIDEND_IMPAIR_V1.equals(kind));
     }
 
-    private boolean dividendActorMatches(String kind, DividendActionPayload payload) {
+    private boolean dividendActorMatches(WorldState cut,String kind, DividendActionPayload payload) {
         String person = payload.decisionWork().person();
         if (PendingTask.DIVIDEND_IMPAIR_V1.equals(kind)) {
-            var owner = registry.owner(payload.seatId());
+            var owner = ownerAt(cut,payload.seatId());
             return owner != null && owner.kind() == OpeningRegistry.OwnerKind.PERSON && person.equals(owner.partyId());
         }
         if (PendingTask.DIVIDEND_SETTLE_V1.equals(kind))
@@ -31277,7 +31335,7 @@ public final class WorldRuntime implements AutoCloseable {
 
     private com.fasterxml.jackson.databind.node.ObjectNode dividendClaimsView(WorldState snap, String person) {
         var view = mapper.createObjectNode();
-        DividendClaimDecisions.append(view,person,person.equals(chairPerson()),registry,snap.roles(),snap.accounts(),
+        DividendClaimDecisions.append(view,person,person.equals(chairPerson()),PersonalProperty.at(registry,snap.roles()),snap.roles(),snap.accounts(),
                 snap.dividends(),scheme -> originalPaymentFailure(snap,scheme));
         return view;
     }
@@ -32066,7 +32124,8 @@ public final class WorldRuntime implements AutoCloseable {
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
                 || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
-        var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null);
+        var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null,
+                DecisionRun.NAMED_LABOR_GUIDE_V5.equals(fieldGuidePolicy));
         if (fieldGuidePolicy != null) {
             boolean laborGuide = DecisionRun.includesNamedLabor(fieldGuidePolicy);
             boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy) || laborGuide;
@@ -32086,6 +32145,9 @@ public final class WorldRuntime implements AutoCloseable {
             if (personalAccountOffered(cut, view.personPartyId(), fieldGuidePolicy))
                 ((com.fasterxml.jackson.databind.node.ObjectNode) input).putObject("personalAccountApplication")
                         .put("version", fieldGuidePolicy).put("personPartyId", view.personPartyId());
+            if (DecisionRun.NAMED_LABOR_GUIDE_V5.equals(fieldGuidePolicy) && propertyOffered(cut,view.personPartyId()))
+                ((com.fasterxml.jackson.databind.node.ObjectNode) input).putObject("personalPropertyApplication")
+                        .put("version",fieldGuidePolicy).put("personPartyId",view.personPartyId()).put("initialCash","0.00").put("initialShares",0);
         }
         if (fundPolicy != null) {
             if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)
@@ -32105,10 +32167,11 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private JsonNode engineeringInput(WorldState snap, String person, long now) {
-        return engineeringInput(snap, person, now, false);
+        return engineeringInput(snap, person, now, false, false);
     }
 
-    private JsonNode engineeringInput(WorldState snap, String person, long now, boolean boardAttendance) {
+    private JsonNode engineeringInput(WorldState snap, String person, long now, boolean boardAttendance,
+                                      boolean includeOpenedPersonalAccounts) {
         if (!manifest.hasEngineering() || snap.engineering() == null || engineeringConfig == null) {
             return null;
         }
@@ -32644,8 +32707,10 @@ public final class WorldRuntime implements AutoCloseable {
                 for (var item : materialRestrictions(snap, person, security)) own.add(mapper.<JsonNode>valueToTree(item));
         }
         if (PersonalOpeningProfiles.VERSION.equals(manifest.dataVersions().get("personal-opening-profiles"))) {
-            PersonalOpeningProfiles.append(root, person, now, PersonalMarket.accounts(snap.roles(), person),
-                    orderedOpenings, snap.accounts(), snap.exchange(), hasCashSettlement());
+            var owned = PersonalMarket.accounts(snap.roles(), person);
+            var sources = includeOpenedPersonalAccounts && !owned.isEmpty()
+                    ? PersonalAccountOpening.registeredAccounts(orderedOpenings, snap.accounts()) : orderedOpenings;
+            PersonalOpeningProfiles.append(root, person, now, owned, sources, snap.accounts(), snap.exchange(), hasCashSettlement());
         }
         if (RunManifest.usesMarketSessions(manifest.policyRunId())) MarketSessions.describe(root, now, snap.exchange().closed());
         if (DailyPriceBand.VERSION.equals(manifest.dataVersions().get("limit-band"))) {
@@ -39929,7 +39994,7 @@ public final class WorldRuntime implements AutoCloseable {
         var persons = new TreeSet<>(base.roles().pausedPersons());
         boolean changed = request.paused() ? persons.add(person) : persons.remove(person);
         if (!changed) throw new IllegalStateException("该人物已处于所选状态");
-        var roles = new RoleRun(base.roles().access(),base.roles().reports(),List.copyOf(persons));
+        var roles = new RoleRun(base.roles().access(),base.roles().reports(),List.copyOf(persons),base.roles().personalProperties());
         var candidate = nextRoleAdministrationFrame(base, roles);
         String id = "person-decision-pause:" + candidate.position();
         String content = mapper.writeValueAsString(request);
@@ -39957,8 +40022,155 @@ public final class WorldRuntime implements AutoCloseable {
         return personalAccountReceipt(state, personPartyId) != null;
     }
 
+    private OpeningRegistry.PropertyOwner ownerAt(WorldState cut,String ownerId) {
+        var original=registry==null ? null : registry.owner(ownerId);
+        if(original!=null || ownerId==null || !ownerId.startsWith(PersonalProperty.PREFIX) || cut==null || cut.roles()==null) return original;
+        var r=cut.roles().personalProperties().get(ownerId.substring(PersonalProperty.PREFIX.length()));
+        return r==null ? null : r.owner();
+    }
+
+    private boolean propertyEligible(WorldState cut,String person) {
+        return RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) && cut.roles()!=null && registry!=null
+                && person!=null && !"research-system".equals(person)
+                && registry.parties().stream().anyMatch(p -> p.kind()==OpeningRegistry.PartyKind.PERSON && person.equals(p.partyId()))
+                && laborWorkerOwner(cut,person)==null && ownerAt(cut,PersonalProperty.ownerId(person))==null;
+    }
+
+    private PersonalProperty.Application propertyApplication(PendingTask task) {
+        try {return mapper.readValue(task.payload(),PersonalProperty.Application.class);}
+        catch(IOException invalid) {throw new IllegalArgumentException("本人产权登记待办正文有误",invalid);}
+    }
+
+    private PendingTask pendingProperty(WorldState cut,String person) {
+        for(var task:cut.pending()) if(PersonalProperty.TASK.equals(task.kind()) && person.equals(propertyApplication(task).personPartyId())) return task;
+        return null;
+    }
+
+    private boolean propertyOffered(WorldState cut,String person) {
+        return propertyEligible(cut,person) && pendingProperty(cut,person)==null && activeInterviewTurn(cut,person)==null;
+    }
+
+    private WorldState propertyCut(long position) throws IOException {
+        requireOpen();
+        if(position<1 || position>state.position()) throw new IllegalArgumentException("未知个人产权截止帧");
+        return position==state.position() ? state : frameAt(position);
+    }
+
+    /** 取得截止帧已经登记的财产主体，含开局登记和本人后续自愿登记。
+     * @param position 当前卷的已确认位置
+     * @return 此时实际存在的产权主体
+     * @throws IOException 历史帧读取失败 */
+    public synchronized List<OpeningRegistry.PropertyOwner> propertyOwnersAt(long position) throws IOException {
+        var cut=propertyCut(position);
+        var records=PersonalProperty.at(registry,cut.roles());
+        return records==null ? List.of() : records.owners();
+    }
+
+    /** 按同一截止帧查看一个人物的产权登记或在办申请。
+     * @param person 人物标识
+     * @param position 当前卷的已确认位置
+     * @return 本人的登记状态、办理时点和已有产权号
+     * @throws IOException 历史帧读取失败 */
+    public synchronized Map<String,Object> personalPropertyIdentity(String person,long position) throws IOException {
+        return propertyIdentity(propertyCut(position),person);
+    }
+
+    /** 管理员在同一帧取得逐人登记情况。
+     * @param position 当前卷的已确认位置
+     * @return 同时点的自然人登记名册
+     * @throws IOException 历史帧读取失败 */
+    public synchronized List<Map<String,Object>> propertyIdentitiesAt(long position) throws IOException {
+        var cut=propertyCut(position);
+        if(registry==null) return List.of();
+        return registry.parties().stream().filter(p->p.kind()==OpeningRegistry.PartyKind.PERSON && !"research-system".equals(p.partyId()))
+                .map(p->propertyIdentity(cut,p.partyId())).toList();
+    }
+
+    private Map<String,Object> propertyIdentity(WorldState cut,String person) {
+        var row=new LinkedHashMap<String,Object>();
+        row.put("personPartyId",person);row.put("position",Long.toString(cut.position()));row.put("timeMillis",Long.toString(cut.timeMillis()));
+        var r=cut.roles()==null ? null : cut.roles().personalProperties().get(person);
+        var owner=registry==null ? null : laborWorkerOwner(cut,person);
+        boolean enabled=RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) && cut.decisions()!=null;
+        if(enabled) row.put("workDurationMillis",Long.toString(DecisionRun.toolDuration(cut.decisions().state().config(),PersonalProperty.TOOL)));
+        var pending=enabled ? pendingProperty(cut,person) : null;
+        row.put("status",r!=null ? "REGISTERED" : owner!=null ? "OPENING" : pending!=null ? "PENDING" : propertyEligible(cut,person) ? "ELIGIBLE" : "UNAVAILABLE");
+        if(owner!=null) row.put("ownerId",owner.ownerId());
+        if(r!=null) {
+            row.put("registeredPosition",Long.toString(r.position()));row.put("registeredMillis",Long.toString(r.timeMillis()));
+        }
+        if(pending!=null) row.put("pendingDueMillis",Long.toString(pending.dueTimeMillis()));
+        return row;
+    }
+
+    /** 接管分支上的人物申请独立产权主体，到期时登记，初始现金和持股为零。
+     * @param session 此卷的本人会话
+     * @param observedMillis 本人申请所据的世界时点
+     * @param commandId 本次申请的幂等编号
+     * @return 排程回执和预计办结时点
+     * @throws IOException 排程记录读写失败 */
+    public synchronized Map<String,String> schedulePersonalPropertyIdentity(WorldRoleSession session,long observedMillis,String commandId) throws IOException {
+        if(session.runtime()!=this || session.observedPosition()==null) throw new IllegalArgumentException("需要本卷本人会话");
+        return schedulePersonalProperty(new PersonalProperty.Application(session.personPartyId(),commandId,observedMillis,null));
+    }
+
+    private Map<String,String> schedulePersonalProperty(PersonalProperty.Application request) throws IOException {
+        requireOpen();requireWriter();requireNotPaused();
+        if(branchOrigin==null || branchOrigin.kind()!=BranchOrigin.Kind.GOD_TAKEOVER || request.decisionId()!=null
+                || !RunManifest.MARKED_TAKEOVER_BRANCH.equals(manifest.dataVersions().get(RunManifest.PERSON_TAKEOVER_POLICY))
+                || request.clientId()==null || request.clientId().isBlank() || request.clientId().length()>128)
+            throw new IllegalArgumentException("本人产权登记需要接管分支和有效命令号");
+        String command=request.command(),id=command+":task",body=mapper.writeValueAsString(request);
+        long due=personalAccountDue(request.observedMillis());
+        String receipt=state.commandOutcomes().get(command);
+        if(receipt!=null) requireSameSchedule(command,id,due,WorldScheduler.Phase.COMPLETION,PersonalProperty.TASK,body);
+        else {
+            if(request.observedMillis()!=state.timeMillis()) throw new IllegalStateException("办理观察时点已变化");
+            if(!propertyOffered(state,request.personPartyId()) || !accountFocusAvailable(state,request.personPartyId(),state.timeMillis(),due,null)
+                    || personalOrderInProgress(state,request.personPartyId(),state.timeMillis()))
+                throw new IllegalArgumentException("当前无法提出本人产权登记");
+            requireSchedulable(due,id);
+            receipt=scheduleCompletionTask(new PendingTask(id,due,WorldScheduler.Phase.COMPLETION,PersonalProperty.TASK,body),command,body);
+        }
+        return Map.of("receipt",receipt,"dueTimeMillis",Long.toString(due));
+    }
+
+    private ReplayedFrame propertyTaskFrame(WorldState base, PendingTask task) throws IOException {
+        var request=propertyApplication(task);
+        String person=request.personPartyId();
+        if(request.decisionId()==null) {
+            if(!task.taskId().equals(request.command()+":task") || !task.payload().equals(base.commandContents().get(request.command())))
+                throw new IllegalArgumentException("缺少本人的原始产权登记申请");
+        } else {
+            var binding=base.decisions().binding(request.decisionId());var ref=base.decisions().actionRef(request.decisionId());
+            if(ref==null || binding==null || !task.taskId().equals(ref.taskId()) || !PersonalProperty.TOOL.equals(ref.tool())
+                    || !person.equals(binding.personPartyId()) || !DecisionRun.NAMED_LABOR_GUIDE_V5.equals(binding.decisionFieldGuidePolicy()))
+                throw new IllegalArgumentException("产权登记缺少本人决定的原始授权");
+        }
+        long now=task.dueTimeMillis();
+        var roles=base.roles();
+        var pending=new ArrayList<>(base.pending());
+        if(!pending.remove(task)) throw new IllegalStateException("没有这份到期申请");
+        var events=new ArrayList<WorldEvent>();
+        events.add(new WorldEvent("task-completed:"+task.taskId(),"TASK_COMPLETED_V1",task.payload()));
+        String result="REJECTED:PROPERTY_INELIGIBLE";
+        if(!accountFocusAvailable(base,person,request.observedMillis(),now,task.taskId())) result="REJECTED:FOCUS_CONFLICT";
+        else if(propertyEligible(base,person)) {
+            var registration=new PersonalProperty.Registration(person,PersonalProperty.ownerId(person),base.position()+1,now);
+            roles=roles.withPersonalProperty(registration);
+            events.add(new WorldEvent("property-registration:"+person,PersonalProperty.EVENT,mapper.writeValueAsString(registration)));
+            result="PERSONAL_PROPERTY_REGISTERED";
+        }
+        var candidate=new WorldState(base.schemaVersion(),base.runId(),base.position()+1,now,task.phase().name(),
+                base.accounts(),pending,base.delivered(),base.usedTaskIds(),base.commandContents(),base.commandOutcomes(),base.securities(),base.exchange(),
+                base.manufacturing(),base.governance(),roles,base.information(),base.trading(),base.decisions(),base.dividends(),base.beliefs(),base.media(),
+                base.interviews(),base.evidence(),base.social(),base.engineering(),base.bank(),base.bankActions(),base.companyGovernance(),
+                base.groups(),base.research(),base.companyOperations());
+        return new ReplayedFrame(candidate,"task:"+task.taskId(),task.payload(),result,List.copyOf(events),1);
+    }
+
     private PersonalAccountOpening.Receipt personalAccountReceipt(WorldState base, String person) {
-        return PersonalAccountOpening.eligible(manifest.policyRunId(), registry, base.roles() == null ? null : base.roles().access(),
+        return PersonalAccountOpening.eligible(manifest.policyRunId(), PersonalProperty.at(registry,base.roles()), base.roles() == null ? null : base.roles().access(),
                 base.accounts(), person, base.position()+1, base.timeMillis());
     }
 
@@ -39987,7 +40199,7 @@ public final class WorldRuntime implements AutoCloseable {
                     .put("periodEndMillis",Long.toString(Math.multiplyExact(period + 1, PeriodicModel.PERIOD_MILLIS)));
             var people = view.putArray("contacts");
             for (String target : laborContacts(base, person, now))
-                if (!DecisionRun.includesEligibleLaborContacts(guide) || laborWorkerOwner(target) != null)
+                if (!DecisionRun.includesEligibleLaborContacts(guide) || laborWorkerOwner(base,target) != null)
                     people.add(target);
             var rows = view.putArray("opportunities");
             for (var plan : company.contracts()) {
@@ -40003,7 +40215,7 @@ public final class WorldRuntime implements AutoCloseable {
             if ((!rows.isEmpty() || !completed.isEmpty()) && !people.isEmpty() && budget.signum() > 0 && cash.signum() > 0) allowed.add(NamedLabor.PROPOSE);
         }
         var book = base.engineering().namedLabor();
-        boolean opsGuide = DecisionRun.NAMED_LABOR_GUIDE_V4.equals(guide);
+        boolean opsGuide = DecisionRun.includesOpsLabor(guide);
         if (opsGuide) for (var grant : book.opsMandates().values()) {
             if (!person.equals(grant.personPartyId()) || !grant.activeAt(now)) continue;
             var factory = OpsSubcontracts.factory(base.companyOperations(),base.accounts(),grant.ownerId());
@@ -40014,7 +40226,7 @@ public final class WorldRuntime implements AutoCloseable {
                     .put("availableLaborBudget",budget.toPlainString()).put("availableCash",cash.max(ZERO).toPlainString())
                     .put("periodEndMillis",Long.toString(grant.endsAt()));
             var contacts = view.putArray("contacts");
-            laborContacts(base,person,now).stream().filter(p -> laborWorkerOwner(p)!=null).forEach(contacts::add);
+            laborContacts(base,person,now).stream().filter(p -> laborWorkerOwner(base,p)!=null).forEach(contacts::add);
             view.putArray("opportunities");
             var work = view.putArray("completedWorkOrders");
             for (var batch : factory.ledger().batches().values()) {
@@ -40131,8 +40343,10 @@ public final class WorldRuntime implements AutoCloseable {
                 && ownerId.equals(base.accounts().get(id).ownerId())).sorted().findFirst().orElse(null);
     }
 
-    private OpeningRegistry.PropertyOwner laborWorkerOwner(String person) {
+    private OpeningRegistry.PropertyOwner laborWorkerOwner(WorldState base,String person) {
         if ("research-system".equals(person)) return null;
+        if (base.roles()!=null && base.roles().personalProperties().containsKey(person))
+            return base.roles().personalProperties().get(person).owner();
         return registry.owners().stream().filter(owner -> owner.kind() == OpeningRegistry.OwnerKind.PERSON
                 && person.equals(owner.partyId())).findFirst().orElse(null);
     }
@@ -40167,6 +40381,10 @@ public final class WorldRuntime implements AutoCloseable {
 
     private boolean laborOverlaps(WorldState base, String person, long start, long due) {
         for (var task : base.pending()) {
+            if(PersonalProperty.TASK.equals(task.kind()) && task.dueTimeMillis()>start) {
+                var application=propertyApplication(task);
+                if(person.equals(application.personPartyId()) && application.observedMillis()<due) return true;
+            }
             if (!NamedLabor.TASK.equals(task.kind()) || task.dueTimeMillis() <= start) continue;
             var work = laborRequest(task);
             if (person.equals(work.person()) && work.observedMillis() < due) return true;
@@ -40245,7 +40463,7 @@ public final class WorldRuntime implements AutoCloseable {
         var company=base.engineering().config().specOf(draft.companyPartyId());
         requireLabor(company!=null && activeManager(base.roles(),request.person(),draft.companyPartyId(),now),"NOT_AUTHORIZED");
         requireLabor(!request.person().equals(draft.workerPartyId()) && laborContacts(base,request.person(),now).contains(draft.workerPartyId()),"WORKER_NOT_REACHABLE");
-        var owner=laborWorkerOwner(draft.workerPartyId());
+        var owner=laborWorkerOwner(base,draft.workerPartyId());
         requireLabor(owner!=null,"WORKER_NOT_ELIGIBLE");
         requireLabor(!base.engineering().namedLabor().contracts().containsKey(draft.offerId()),"OFFER_ID_ALREADY_USED");
         requireLabor(company.contracts().stream().anyMatch(p -> p.contractId().equals(draft.opportunityId()))
@@ -40282,7 +40500,7 @@ public final class WorldRuntime implements AutoCloseable {
         var book=base.engineering().namedLabor();
         var grant=book.opsMandates().get(p.grantId());
         requireLabor(grant!=null && grant.activeAt(now) && request.person().equals(grant.personPartyId()),"NOT_AUTHORIZED");
-        var owner=laborWorkerOwner(p.workerPartyId());
+        var owner=laborWorkerOwner(base,p.workerPartyId());
         requireLabor(owner!=null && !request.person().equals(p.workerPartyId()) && laborContacts(base,request.person(),now).contains(p.workerPartyId()),"WORKER_NOT_REACHABLE");
         requireLabor(!book.contracts().containsKey(p.offerId()),"OFFER_ID_ALREADY_USED");
         requireLabor(p.acceptByMillis()>now,"INVALID_DEADLINE");
@@ -40347,7 +40565,7 @@ public final class WorldRuntime implements AutoCloseable {
         boolean ops=c.opsMandateId()!=null;
         if (ops && request.decisionId()!=null) {
             var binding=base.decisions().binding(request.decisionId());
-            requireLabor(binding!=null && DecisionRun.NAMED_LABOR_GUIDE_V4.equals(binding.decisionFieldGuidePolicy()),"NOT_AUTHORIZED");
+            requireLabor(binding!=null && DecisionRun.includesOpsLabor(binding.decisionFieldGuidePolicy()),"NOT_AUTHORIZED");
         }
         String command=request.decisionId()==null?request.manualCommand():DecisionRun.actionCommandId(request.decisionId());
         if (draft instanceof NamedLabor.MandateRef ref) {
@@ -40600,7 +40818,7 @@ public final class WorldRuntime implements AutoCloseable {
                 throw new IllegalArgumentException("开户待办没有本人决定的原始授权");
             person = action.personPartyId();
         }
-        var receipt = PersonalAccountOpening.eligible(manifest.policyRunId(), registry, base.roles().access(), base.accounts(),
+        var receipt = PersonalAccountOpening.eligible(manifest.policyRunId(), PersonalProperty.at(registry,base.roles()), base.roles().access(), base.accounts(),
                 person, base.position()+1, now);
         if (!focused) receipt = null;
         var pending = new ArrayList<>(base.pending());

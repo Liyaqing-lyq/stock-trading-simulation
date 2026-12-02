@@ -23,7 +23,7 @@ final class WorldExposureMatrix {
         var state=world.snapshot();
         if (world.openingRegistry().isEmpty() || state.securities().isEmpty() || state.exchange().isEmpty())
             return new View(false,Long.toString(state.position()),Long.toString(state.timeMillis()),SHOCK.toPlainString(),List.of(),List.of());
-        var registry=world.openingRegistry().orElseThrow();
+        var registry=PersonalProperty.at(world.openingRegistry().orElseThrow(),state.roles().orElse(null));
         var securities=state.securities().orElseThrow();
         var exchange=state.exchange().orElseThrow();
         var symbols=registry.securities().stream().map(OpeningRegistry.Security::symbol).toList();

@@ -409,7 +409,7 @@ public record PendingTask(String taskId, long dueTimeMillis, WorldScheduler.Phas
         }
         switch (kind) {
             case EXTERNAL_DEMAND_SETTLE_V1, CASH_TRANSFER_V1, SELL_RESERVE_V1, SELL_CANCEL_V1, FILL_SETTLE_V1,
-                 EXCHANGE_ORDER_V1, EXCHANGE_CANCEL_V1, EXCHANGE_CLOSE_V1, PersonalAccountOpening.TASK, PersonalAccountOpening.MANUAL_TASK, NamedLabor.TASK,
+                 EXCHANGE_ORDER_V1, EXCHANGE_CANCEL_V1, EXCHANGE_CLOSE_V1, PersonalAccountOpening.TASK, PersonalAccountOpening.MANUAL_TASK, PersonalProperty.TASK, NamedLabor.TASK,
                  MANUFACTURING_PURCHASE_ORDER_V1, MANUFACTURING_GOODS_RECEIPT_V1,
                  MANUFACTURING_PRODUCTION_V1, MANUFACTURING_BATCH_COMPLETION_V1,
                  MANUFACTURING_SALES_CONTRACT_V1, MANUFACTURING_DELIVERY_V1,

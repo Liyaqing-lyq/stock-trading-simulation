@@ -8,11 +8,18 @@
     "role": "原盘旧报表兼容检查",
     "subcontractPayments": 0
   },
-  "controlledWorld": {
-    "runId": "web-ten-company-autonomy-v25",
-    "journal": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-one.journal",
+  "earlierControlledEvidence": {
     "position": 500,
-    "sha256": "120e48a67c7bfe1595dc750cac61f88e0709b267cc1752faf293c9b3b3ecb414",
+    "journal": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-one.journal",
+    "accounting": "logs/operating-cycle/20261203-ops-labor-accounting/native-prefix-comparison.json",
+    "sourceCompatibility": "早期集成构建可读；其V6输入先于最终canOffer字段。该卷的9个截面和原收据独立保存在本机。"
+  },
+  "controlledWorld": {
+    "frozenSource": "c266ff2f161bf77da62ee6a4a1e2910f3c8491e6",
+    "runId": "web-ten-company-autonomy-v25",
+    "journal": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-c266ff2.journal",
+    "position": 506,
+    "sha256": "1a324c72d50db37a37eb835d6b07c781f90c431dccc5dee026718beaa569dcb8",
     "baselineJournal": "logs/operating-cycle/20261203-ops-subcontract-factories/prepared-three.journal",
     "baselineSha256": "3b5b0214dfefbd1aede9e64f1ff44950a0940e740742b1b72a5da0cadda0489b",
     "baselinePosition": 393,
@@ -35,7 +42,7 @@
       "worker": "nina",
       "payee": "HOUSE-NINA",
       "wagePaid": "2.00",
-      "wagePosition": 440
+      "wagePosition": 446
     },
     {
       "company": "mfg-struct",
@@ -52,7 +59,7 @@
       "worker": "omar",
       "payee": "HOUSE-OMAR",
       "wagePaid": "2.00",
-      "wagePosition": 468
+      "wagePosition": 474
     },
     {
       "company": "mfg-versa",
@@ -69,13 +76,13 @@
       "worker": "alice",
       "payee": "PERSON-SEC-alice",
       "wagePaid": "2.00",
-      "wagePosition": 500
+      "wagePosition": 506
     }
   ],
   "reconciliation": {
     "manufacturerProductionLaborPaid": "26.00",
     "operatorSubcontractPayrollPaid": "6.00",
-    "unchangedManufacturerCashFrom393Through500": {
+    "unchangedManufacturerCashFrom393Through506": {
       "MFG-TECH-CASH": "11944.00",
       "MFG-STRUCT-CASH": "8908.00",
       "MFG-VERSA-CASH": "6964.00"
@@ -95,14 +102,14 @@
   ],
   "cutoffs": [
     [393, "三厂均已完工，尚无具名分包", 0, "0.00", "8.00", "12.00", "6.00", null],
-    [435, "科技工人提交报告", 0, "0.00", "8.00", "12.00", "6.00", null],
-    [440, "科技代表验收并付Nina", 1, "2.00", "6.00", "12.00", "6.00", null],
-    [459, "结构工人提交报告", 1, "2.00", "6.00", "12.00", "6.00", null],
-    [468, "结构继任代表Bob验收并付Omar", 2, "4.00", "6.00", "10.00", "6.00", null],
-    [486, "通用工人Alice提交报告", 2, "4.00", "6.00", "10.00", "6.00", null],
-    [491, "通用代表验收，尚无本人收款账户", 2, "4.00", "6.00", "10.00", "6.00", null],
-    [495, "Alice本人开户", 2, "4.00", "6.00", "10.00", "6.00", "0.00"],
-    [500, "通用代表付Alice", 3, "6.00", "6.00", "10.00", "4.00", "2.00"]
+    [441, "科技工人提交报告", 0, "0.00", "8.00", "12.00", "6.00", null],
+    [446, "科技代表验收并付Nina", 1, "2.00", "6.00", "12.00", "6.00", null],
+    [465, "结构工人提交报告", 1, "2.00", "6.00", "12.00", "6.00", null],
+    [474, "结构继任代表Bob验收并付Omar", 2, "4.00", "6.00", "10.00", "6.00", null],
+    [492, "通用工人Alice提交报告", 2, "4.00", "6.00", "10.00", "6.00", null],
+    [497, "通用代表验收，尚无本人收款账户", 2, "4.00", "6.00", "10.00", "6.00", null],
+    [501, "Alice本人开户", 2, "4.00", "6.00", "10.00", "6.00", "0.00"],
+    [506, "通用代表付Alice", 3, "6.00", "6.00", "10.00", "4.00", "2.00"]
   ],
   "aliceWealthColumns": [
     "position",
@@ -114,10 +121,10 @@
     "收益率"
   ],
   "aliceWealth": [
-    [486, "0.00", "0.00", "0.00", false, "NON_POSITIVE_EQUITY", null],
-    [491, "2.00", "0.00", "2.00", false, "NON_POSITIVE_EQUITY", null],
-    [495, "2.00", "0.00", "2.00", true, "NON_POSITIVE_EQUITY", null],
-    [500, "2.00", "2.00", "0.00", true, "NON_POSITIVE_EQUITY", null]
+    [492, "0.00", "0.00", "0.00", false, "NON_POSITIVE_EQUITY", null],
+    [497, "2.00", "0.00", "2.00", false, "NON_POSITIVE_EQUITY", null],
+    [501, "2.00", "0.00", "2.00", true, "NON_POSITIVE_EQUITY", null],
+    [506, "2.00", "2.00", "0.00", true, "NON_POSITIVE_EQUITY", null]
   ],
   "finalSecuritiesReturns": {
     "nina": "0.000000000000",
@@ -171,10 +178,10 @@
     "encoding": "UTF8 LF json indent2"
   },
   "evidence": {
-    "independentNinePrefixes": "logs/operating-cycle/20261203-ops-labor-accounting/native-prefix-comparison.json",
-    "strictOwnerExports": "logs/operating-cycle/20261203-ops-labor-accounting/owner-export-comparison.json",
+    "independentNinePrefixes": "logs/operating-cycle/20261203-ops-labor-frozen-c266ff2/native-prefix-comparison.json",
+    "strictOwnerExports": "logs/operating-cycle/20261203-ops-labor-frozen-c266ff2/owner-export-comparison.json",
     "legacyComparison": "logs/operating-cycle/20261203-ops-labor-accounting/legacy-byte-comparison.json",
-    "strictNativeReopen": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-one.log",
+    "strictNativeReopen": "logs/operating-cycle/20261203-ops-subcontract-factories/paid-c266ff2.log",
     "nativeScenario": "src/test/java/edu/cufe/auction/world/composed/OpsSubcontractWorldTest.java",
     "independentRegression": "scripts/test_ten_company_ops_labor.py",
     "auditTestLog": "logs/operating-cycle/20261203-ops-labor-accounting/ten-company-unit.log",
