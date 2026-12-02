@@ -259,6 +259,7 @@ public final class WorldWebHost implements AutoCloseable {
         List<WakeGroup> groups = List.of();
         List<WakeGroup> roster = List.of();
         Set<String> selectedPersons = Set.of();
+        boolean marketOnly;
         final Map<String, com.fasterxml.jackson.databind.JsonNode> observed = new HashMap<>();
         final Map<String, Long> lastWake = new HashMap<>();
         final Set<String> busy = new HashSet<>();
@@ -288,22 +289,39 @@ public final class WorldWebHost implements AutoCloseable {
         startAutonomy(expectedPosition, expectedRevision, targetMillis, stepMillis, Set.of());
     }
 
-    /** 在当前十公司世界唤醒三名拥有个人证券账户的参与者，共用正常角色调度和交易簿。 */
+    /** 在当前十公司世界按个人证券账户和在任的基金产品授权唤醒市场角色。 */
     void startMarketParticipation(long expectedPosition, long expectedRevision,
                                   long targetMillis, long stepMillis) throws Exception {
-        if (!call(() -> RunManifest.BOARD_AUDIENCE_RUN_ID.equals(readyNow().profile().manifest().runId()))) {
-            throw new SceneRejected("市场参与者运行适用于当前十公司世界");
+        startAutonomy(expectedPosition, expectedRevision, targetMillis, stepMillis, Set.of(), true);
+    }
+
+    static Set<String> marketParticipants(RoleAccess.State access, long now) {
+        var people = new HashSet<String>();
+        for (var personal : access.personAccounts()) people.add(personal.personPartyId());
+        for (var mandate : access.mandates()) {
+            var target = RoleAccess.Target.account(mandate.organizationPartyId(), mandate.productOwnerId(), mandate.accountIds().get(0));
+            for (var appointment : access.appointments()) {
+                if (appointment.organizationPartyId().equals(mandate.organizationPartyId()) && appointment.activeAt(now)
+                        && RoleAccess.authorize(access, appointment.personPartyId(), RoleAccess.Action.READ_PRODUCT_ACCOUNT,
+                                target, now) == RoleAccess.Decision.ALLOW) people.add(appointment.personPartyId());
+            }
         }
-        startAutonomy(expectedPosition, expectedRevision, targetMillis, stepMillis,
-                Set.of("investor", "nina", "omar"));
+        return Set.copyOf(people);
     }
 
     /** 专项研究的显式人员名单；空集合沿用网页默认的全体在岗人员。 */
     void startAutonomy(long expectedPosition, long expectedRevision, long targetMillis, long stepMillis,
                        Set<String> selectedPersons) throws Exception {
-        var selection = Set.copyOf(selectedPersons);
+        startAutonomy(expectedPosition, expectedRevision, targetMillis, stepMillis, Set.copyOf(selectedPersons), false);
+    }
+
+    private void startAutonomy(long expectedPosition, long expectedRevision, long targetMillis, long stepMillis,
+                               Set<String> selectedPersons, boolean marketOnly) throws Exception {
         call(() -> {
             var current = readyNow();
+            if (marketOnly && !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())) {
+                throw new SceneRejected("市场角色运行适用于当前十公司世界");
+            }
             if (current.snapshot().position() != expectedPosition)
                 throw new PositionMismatch(current.snapshot().position());
             if (!autonomyAvailable() || livePaused || liveFault != null || current.isPaused()
@@ -312,6 +330,9 @@ public final class WorldWebHost implements AutoCloseable {
             if (routes.view().revision() != expectedRevision)
                 throw new SceneRoutes.RevisionMismatch(routes.view().revision());
             long now = current.snapshot().timeMillis();
+            var selection = marketOnly ? marketParticipants(current.snapshot().roles().orElseThrow().access(), now)
+                    : selectedPersons;
+            if (marketOnly && selection.isEmpty()) throw new SceneRejected("当前没有获授权的市场角色");
             if (targetMillis <= now || targetMillis - now > 180L * 86_400_000L
                     || stepMillis != 3_600_000L)
                 throw new IllegalArgumentException("目标须在未来180日内，本版本窗口固定为1小时");
@@ -338,6 +359,7 @@ public final class WorldWebHost implements AutoCloseable {
             next.roster = groups;
             next.groups = groups;
             next.selectedPersons = selection;
+            next.marketOnly = marketOnly;
             autonomy = next;
             if (eventAutonomy()) {
                 for (var decision : current.snapshot().decisions().orElseThrow().state().decisions()) {
@@ -430,13 +452,21 @@ public final class WorldWebHost implements AutoCloseable {
                 Long.toString(error.maxChars()), Long.toString(error.maxBytes()));
     }
 
+    private String marketObservationPolicy(WorldRuntime current, String person) {
+        if (!(provider instanceof LiveDecisionProvider live) || !live.marketObservationsEnabled()
+                || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())) return null;
+        var cut = current.snapshot();
+        return marketParticipants(cut.roles().orElseThrow().access(), cut.timeMillis()).contains(person)
+                ? DecisionRun.MARKET_OBSERVATION_V1 : null;
+    }
+
     private boolean inputBlocked(String person) throws IOException {
         // 输入仅取当前state及本Host冻结的manifest/decisionConfig；付费wakeFacts会剥离影响尺寸的提示，不能用于免费检查缓存。
         var snapshot = runtime.snapshot();
         var previous = blockedInputs.get(person);
         if (previous != null && previous.position() == snapshot.position()
                 && previous.timeMillis() == snapshot.timeMillis()) return true;
-        var violation = runtime.autonomyInputLimitViolation(person);
+        var violation = runtime.autonomyInputLimitViolation(person, marketObservationPolicy(runtime, person));
         if (violation.isPresent()) {
             setInputBlock(person, new BlockedInput(snapshot.position(), snapshot.timeMillis(), inputSize(violation.get())),null);
             return true;
@@ -668,6 +698,14 @@ public final class WorldWebHost implements AutoCloseable {
             if (runtime.snapshot().timeMillis() != target) { endAutonomy("UNRESOLVED_BARRIER"); return; }
             autonomy.cycles++;
             if (target == autonomy.target) { endAutonomy("TARGET_REACHED"); return; }
+            if (autonomy.marketOnly) {
+                autonomy.selectedPersons = marketParticipants(runtime.snapshot().roles().orElseThrow().access(), target);
+                if (autonomy.selectedPersons.isEmpty()) {
+                    autonomy.roster = List.of();
+                    endAutonomy("NO_ELIGIBLE_ROLES");
+                    return;
+                }
+            }
             autonomy.roster = selectedGroups(autonomy.selectedPersons);
             autonomy.groups = eventAutonomy() ? eventWakeGroups(autonomy.roster) : autonomy.roster;
             autonomy.next = 0;
@@ -680,7 +718,10 @@ public final class WorldWebHost implements AutoCloseable {
         Set<String> alreadyDecided = new HashSet<>();
         decisions.stream().filter(d -> d.decisionAtMillis() == runtime.snapshot().timeMillis()
                 && !d.attempts().isEmpty()).forEach(d -> alreadyDecided.add(d.personPartyId()));
+        Set<String> authorizedNow = autonomy.marketOnly ? marketParticipants(runtime.snapshot().roles().orElseThrow().access(),
+                runtime.snapshot().timeMillis()) : Set.of();
         List<String> pendingPeople = group.persons().stream()
+                .filter(p -> !autonomy.marketOnly || authorizedNow.contains(p))
                 .filter(p -> !alreadyDecided.contains(p) && !runtime.personDecisionsPaused(p)).toList();
         if (pendingPeople.isEmpty()) return;
         autonomy.decisionStart = decisions.size();
@@ -6802,7 +6843,7 @@ public final class WorldWebHost implements AutoCloseable {
             try {
                 openResult = current.openDecisions(commandId,
                         List.of(new DecisionRun.Request(person, actionId, "wake",
-                                decisionRoute(route, snapshot.revision()))));
+                                decisionRoute(route, snapshot.revision()), marketObservationPolicy(current, person))));
             } catch (WorldRuntime.DecisionInputTooLargeException tooLarge) {
                 round.skipped.put(person, "INPUT_TOO_LARGE");
                 round.inputSizes.put(person, inputSize(tooLarge));

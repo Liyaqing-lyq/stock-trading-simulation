@@ -923,6 +923,11 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     private static String renderInput(ObjectNode root, String format, long maxChars, long maxBytes) {
         try {
             String ordinary = MAPPER.writeValueAsString(root);
+            if (root.get("engineering") instanceof ObjectNode fields && fields.has("marketDecisionFacts")
+                    && !fitsInput(ordinary, maxChars, maxBytes)) {
+                fields.remove("marketDecisionFacts");
+                ordinary = MAPPER.writeValueAsString(root);
+            }
             if (!RoleInputTables.enabled(format) || fitsInput(ordinary, maxChars, maxBytes)) return ordinary;
             RoleInputTables.compact(root);
             String tables = MAPPER.writeValueAsString(root);
@@ -945,10 +950,19 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
         return text.length() <= maxChars && text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= maxBytes;
     }
 
+    /** 本人同帧的证券交易与持仓观察版本。 */
+    public static final String MARKET_OBSERVATION_V1 = "role-market-minute-cost-v1";
+
     /** 一次开决定的请求；字段全部由可信宿主填充，模型不可见。 */
     public record Request(String personPartyId, String actionId, String wakeReason,
                           @JsonInclude(JsonInclude.Include.NON_NULL)
-                          DecisionModel.Route route) {
+                          DecisionModel.Route route,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy) {
+
+        /** 既有决定请求沿用其原始观察字段。 */
+        public Request(String personPartyId, String actionId, String wakeReason, DecisionModel.Route route) {
+            this(personPartyId, actionId, wakeReason, route, null);
+        }
 
         /** 旧三参构造：没有场景路由（schema1..9）。 */
         public Request(String personPartyId, String actionId, String wakeReason) {
@@ -960,6 +974,9 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             requireText(personPartyId, "人物");
             requireText(actionId, "动作标识");
             requireText(wakeReason, "唤醒原因");
+            if (marketObservationPolicy != null && !MARKET_OBSERVATION_V1.equals(marketObservationPolicy)) {
+                throw new IllegalArgumentException("未知证券观察版本");
+            }
         }
     }
 
@@ -1441,7 +1458,13 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
 
     /** 决定打开时冻结的人物与观察任职。 */
     public record Binding(String actionId, String personPartyId, String wakeReason,
-                          Map<String, String> appointments) {
+                          Map<String, String> appointments,
+                          @JsonInclude(JsonInclude.Include.NON_NULL) String marketObservationPolicy) {
+
+        /** 旧记录按其原有任职与观察内容恢复。 */
+        public Binding(String actionId, String personPartyId, String wakeReason, Map<String, String> appointments) {
+            this(actionId, personPartyId, wakeReason, appointments, null);
+        }
 
         /** 校验字段并冻结映射。 */
         public Binding {

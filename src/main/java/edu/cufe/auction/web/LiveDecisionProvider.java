@@ -173,6 +173,11 @@ public final class LiveDecisionProvider implements WorldWebHost.DecisionProvider
         return evaluateAudited(call, timeoutMillis).completion();
     }
 
+    /** 仅工作台的显式市场配置采用补充行情；冻结研究、分支和旧配置沿用原请求。 */
+    boolean marketObservationsEnabled() {
+        return marketMandateAuditDirectory != null;
+    }
+
     /** 显式审计入口：同一请求的完成候选和安全来源分开返回。市场重点运行的增强请求另留逐字记录。 */
     AuditedEvaluation evaluateAudited(DecisionRun.Call call, long timeoutMillis) {
         if (call == null) {

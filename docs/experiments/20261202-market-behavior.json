@@ -1,0 +1,494 @@
+{
+  "audit": "scripts/audit_ten_company_market.py",
+  "after": 0,
+  "definitions": {
+    "units": "世界时间使用毫秒，成交金额用元。",
+    "admittedNewOrders": "交易所已受理且与原始创建任务绑定的新单，包括受理后仅部分成交或余撤的委托。自然人取开局注册 owner，基金取正式产品授权账号。",
+    "minutesWithFills": "按世界时钟整分钟分桶，只计该证券有真实成交的分钟。",
+    "minuteCloseChanges": "按回执顺序取每个有成交分钟的最后一笔，与该证券上一个有成交分钟逐一比较。",
+    "twoSidedOpenMillis": "从开局到各自末帧，累计上一确认盘口同时有买价与卖价时的交易所开市毫秒。同一世界时刻之内的簿变时长为零。"
+  },
+  "samples": [
+    {
+      "sample": "workbenchBeforeReopen",
+      "context": "V25 现有同盘，含三户重点运行与全员运行。",
+      "journal": "logs/operating-cycle/20261202-workbench-reboot-a8a759f/before-reopen.journal",
+      "journalSHA256": "be54355dc9466e575b976d23c512d9d976e6b426d9426d8c2c9c82ffb1ea9780",
+      "runId": "web-ten-company-autonomy-v25",
+      "start": {
+        "position": 1,
+        "timeMillis": 0
+      },
+      "end": {
+        "position": 2048,
+        "timeMillis": 37470600
+      },
+      "marketOpenMillis": 3270600,
+      "settledTotals": {
+        "fills": 5,
+        "shares": 46,
+        "turnover": "414.00"
+      },
+      "participantsWithFills": [
+        "investor",
+        "nina",
+        "omar"
+      ],
+      "admittedNewOrders": {
+        "person": 13,
+        "fund": 0,
+        "other": 0
+      },
+      "symbolsWithMinuteCloseChanges": [],
+      "symbolBehavior": {
+        "AGED": {
+          "fills": 2,
+          "shares": 25,
+          "turnover": "225.00",
+          "distinctPrices": [
+            "9.00"
+          ],
+          "distinctPriceCount": 1,
+          "buyOwners": [
+            "investor",
+            "omar"
+          ],
+          "sellOwners": [
+            "nina"
+          ],
+          "buyerCount": 2,
+          "sellerCount": 1,
+          "minutesWithFills": 1,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 3,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "BNK1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "CUFE-A": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 3,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "DIGITAL": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "HY1": {
+          "fills": 1,
+          "shares": 8,
+          "turnover": "72.00",
+          "distinctPrices": [
+            "9.00"
+          ],
+          "distinctPriceCount": 1,
+          "buyOwners": [
+            "omar"
+          ],
+          "sellOwners": [
+            "nina"
+          ],
+          "buyerCount": 1,
+          "sellerCount": 1,
+          "minutesWithFills": 1,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 2,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "MS1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 1,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "MT1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "MV1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "PH1": {
+          "fills": 1,
+          "shares": 5,
+          "turnover": "45.00",
+          "distinctPrices": [
+            "9.00"
+          ],
+          "distinctPriceCount": 1,
+          "buyOwners": [
+            "omar"
+          ],
+          "sellOwners": [
+            "nina"
+          ],
+          "buyerCount": 1,
+          "sellerCount": 1,
+          "minutesWithFills": 1,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 2,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "RESOURCE": {
+          "fills": 1,
+          "shares": 8,
+          "turnover": "72.00",
+          "distinctPrices": [
+            "9.00"
+          ],
+          "distinctPriceCount": 1,
+          "buyOwners": [
+            "omar"
+          ],
+          "sellOwners": [
+            "nina"
+          ],
+          "buyerCount": 1,
+          "sellerCount": 1,
+          "minutesWithFills": 1,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 2,
+            "fund": 0,
+            "other": 0
+          }
+        }
+      }
+    },
+    {
+      "sample": "controlledMarketOrder",
+      "context": "V13 既有受控市价单回归，买方扫两档并撤销未成交余量。",
+      "journal": "logs/operating-cycle/20261127-natural-study/v13-auditor/frozen-798af5c/market/parent/market-orders.journal",
+      "journalSHA256": "883139b31bc88009952fcfa226b2842c9e17f0cc90047d8c12aa4643b09195e7",
+      "runId": "web-ten-company-autonomy-v13",
+      "start": {
+        "position": 1,
+        "timeMillis": 0
+      },
+      "end": {
+        "position": 87,
+        "timeMillis": 34212000
+      },
+      "marketOpenMillis": 12000,
+      "settledTotals": {
+        "fills": 2,
+        "shares": 3,
+        "turnover": "30.20"
+      },
+      "participantsWithFills": [
+        "investor",
+        "nina",
+        "omar"
+      ],
+      "admittedNewOrders": {
+        "person": 3,
+        "fund": 0,
+        "other": 0
+      },
+      "symbolsWithMinuteCloseChanges": [],
+      "symbolBehavior": {
+        "AGED": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "BNK1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "CUFE-A": {
+          "fills": 2,
+          "shares": 3,
+          "turnover": "30.20",
+          "distinctPrices": [
+            "10.00",
+            "10.10"
+          ],
+          "distinctPriceCount": 2,
+          "buyOwners": [
+            "omar"
+          ],
+          "sellOwners": [
+            "investor",
+            "nina"
+          ],
+          "buyerCount": 1,
+          "sellerCount": 2,
+          "minutesWithFills": 1,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 3,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "DIGITAL": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "HY1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "MS1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "MT1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "MV1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "PH1": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        },
+        "RESOURCE": {
+          "fills": 0,
+          "shares": 0,
+          "turnover": "0.00",
+          "distinctPrices": [],
+          "distinctPriceCount": 0,
+          "buyOwners": [],
+          "sellOwners": [],
+          "buyerCount": 0,
+          "sellerCount": 0,
+          "minutesWithFills": 0,
+          "minuteCloseChanges": 0,
+          "twoSidedOpenMillis": 0,
+          "admittedNewOrders": {
+            "person": 0,
+            "fund": 0,
+            "other": 0
+          }
+        }
+      }
+    }
+  ]
+}

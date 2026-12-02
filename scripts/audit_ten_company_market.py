@@ -1,6 +1,7 @@
 """封存的普通十公司日志：实缴对账、交易时间、真实报价与基金经营回报。--after 是不计入流量的已确认起点。"""
 import argparse
 from collections import Counter
+from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
@@ -33,6 +34,56 @@ def phase(t,closed):
 def compact_book(exchange, symbols):
     return {k:v for k,v in closing_book(exchange['orders'],symbols).items()
             if v['bestBid'] is not None or v['bestAsk'] is not None}
+
+
+def accrue_open_quotes(previous_books, previous_time, time, closed, two_sided):
+    """上一确认帧的盘口持续到本帧；只累计交易日历内的开市毫秒。"""
+    elapsed = 0 if closed else open_until(time) - open_until(previous_time)
+    if elapsed:
+        for symbol, book in previous_books.items():
+            if book['bestBid'] is not None and book['bestAsk'] is not None:
+                two_sided[symbol] += elapsed
+    return elapsed
+
+
+def symbol_behavior(symbols, frames, receipts, native_orders, accounts, fund_accounts, two_sided):
+    """逐证券核对成交、实际买卖持有人、非空分钟收价与交易所新单。"""
+    fills = {symbol: [] for symbol in symbols}
+    admitted = {symbol: Counter() for symbol in symbols}
+    for frame in frames:
+        for trade in frame['trades']:
+            fills[trade['symbol']].append(trade)
+    for receipt in receipts:
+        if not receipt['accepted'] or receipt['kind'] not in ('EXCHANGE_ORDER_V1', 'ROLE_TRADING_CHILD_V1'):
+            continue
+        order = native_orders.get(receipt['orderId'])
+        if order is None or order['taskId'] != receipt['taskId']:
+            raise ValueError('受理的新单无法对应交易所原订单')
+        account = order['accountId']
+        category = 'person' if accounts[account][1] == 'PERSON' else 'other'
+        if account in fund_accounts:
+            category = 'fund'
+        admitted[order['symbol']][category] += 1
+    result = {}
+    for symbol, trades in fills.items():
+        minute_closes = {}
+        for trade in trades:
+            minute_closes[trade['timeMillis'] // MINUTE] = trade['price']
+        prices = sorted({trade['price'] for trade in trades})
+        closes = list(minute_closes.values())
+        buyers = sorted({accounts[trade['buyAccountId']][0] for trade in trades})
+        sellers = sorted({accounts[trade['sellAccountId']][0] for trade in trades})
+        result[symbol] = {
+            'fills': len(trades), 'shares': sum(t['quantity'] for t in trades),
+            'turnover': sum((t['amount'] for t in trades), Decimal('0.00')),
+            'distinctPrices': prices, 'distinctPriceCount': len(prices),
+            'buyOwners': buyers, 'sellOwners': sellers, 'buyerCount': len(buyers), 'sellerCount': len(sellers),
+            'minutesWithFills': len(closes),
+            'minuteCloseChanges': sum(a != b for a, b in zip(closes, closes[1:])),
+            'twoSidedOpenMillis': two_sided[symbol],
+            'admittedNewOrders': {k: admitted[symbol][k] for k in ('person', 'fund', 'other')}
+        }
+    return result
 
 def market_request(decision, pending_tasks):
     matching = [task for task in pending_tasks if task['taskId'] == decision['taskId']]
@@ -68,14 +119,15 @@ def report(path, after, settlement=None):
     digest=hashlib.sha256()
     state={}; scheduled={}; stages=[]; completed=set(); orders=[]; quotes={}
     actual_reads=Counter(); opening_offices=[]; first_quote=None; closing_quotes={}; open_ms=0; start=None; saw_open=False
-    refs={}; decision_owners={}; personal={}
+    refs={}; decision_owners={}; personal={}; two_sided=Counter()
     for f in checked_frames(path,digest):
         pos=f['position']; events=f['events']
         patch=decode(next(e['payload'] for e in events if e['type']=='STATE_DELTA_V1'))['patch']
         old_time=state.get('timeMillis',0)
         closed=state['exchange']['closed'] if state else False
         if pos==1:
-            manifest=decode(f['commandContent'])['manifest']
+            opening=decode(f['commandContent'])
+            manifest=opening['manifest']
             check_policies(f['runId'],manifest['dataVersions'])
             if manifest['dataVersions'].get('exchange-sessions')!='weekday-hy1-v1': raise ValueError('unrecognized calendar')
             state={k:patch['value'][k] for k in FIELDS}
@@ -83,6 +135,8 @@ def report(path, after, settlement=None):
             symbols=[s['symbol'] for s in registry['securities']]
             owner={o['ownerId']:o['kind'] for o in registry['owners']}
             accounts={k:(v['ownerId'],owner[v['ownerId']]) for k,v in patch['value']['accounts'].items()}
+            fund_accounts={account for mandate in opening['roles']['mandates']
+                          if owner[mandate['productOwnerId']]=='PRODUCT' for account in mandate['accountIds']}
             opening_offices=[a for a in state['roles']['access']['appointments'] if a['role'] in DESK]
             refs=patch['value']['decisions']['actionRefs']
         else:
@@ -105,7 +159,8 @@ def report(path, after, settlement=None):
                     personal[ref['taskId']] = row
         t=state['timeMillis']
         if pos==max(after,1): start={'position':pos,'timeMillis':t}
-        if start and pos>start['position'] and not closed: open_ms+=open_until(t)-open_until(old_time)
+        if start and pos>start['position']:
+            open_ms+=accrue_open_quotes(closing_quotes,old_time,t,closed,two_sided)
         if pos>=max(after,1):
             saw_open |= phase(t,state['exchange']['closed'])=='OPEN'
             if pos==max(after,1) or 'exchange' in patch.get('changes',{}):
@@ -184,6 +239,7 @@ def report(path, after, settlement=None):
     return {'journalSHA256':digest.hexdigest(),'runId':manifest['runId'],'intervalStart':start,'intervalEnd':{'position':pos,'timeMillis':t},
             'phaseAtEnd':phase(t,state['exchange']['closed']),'marketOpenMillis':open_ms,'marketOpenedInWindow':saw_open or open_ms>0,
             'quotePresence':quotes,'firstObservedLiveBook':first_quote,'closingNonemptyBooks':closing_quotes,
+            'symbolBehavior':symbol_behavior(symbols,frames,orders,book_orders,accounts,fund_accounts,two_sided),
             'openingFundOffices':opening_offices,'completedReadsByInOfficeDeskPerson':actual_reads,
             'personalModelOrderTasks':[dict(r,exchangeReceipt=reports.get(task)) for task,r in personal.items()
                                        if r['scheduledAt']>after or task in reports],

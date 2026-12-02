@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.cufe.auction.world.DecisionModel;
 import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.LiveCompletionInbox;
+import edu.cufe.auction.world.RoleAccess;
 import edu.cufe.auction.world.RunManifest;
 import edu.cufe.auction.world.WorldRuntime;
 import edu.cufe.auction.world.composed.ComposedIndustryScenario;
@@ -16,6 +17,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -27,8 +30,31 @@ class MarketParticipationControlTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final long OPEN = 34_200_000L;
     private static final Set<String> HOUSEHOLDS = Set.of("investor", "nina", "omar");
+    private static final Set<String> MARKET = Set.of("investor","nina","omar","alice","bob","carol","dave");
     @TempDir Path dir;
     private final HttpClient client = HttpClient.newHttpClient();
+
+    @Test void marketRosterFollowsMandatesTermsAndPersonalAccountOverlap() throws Exception {
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(dir.resolve("eligibility.journal"))) {
+            var access = world.snapshot().roles().orElseThrow().access();
+            var appointments = new ArrayList<RoleAccess.Appointment>();
+            for (var appt : access.appointments()) {
+                if (appt.personPartyId().equals("dave")) appointments.add(new RoleAccess.Appointment(appt.id(),
+                        appt.personPartyId(), appt.organizationPartyId(), appt.role(), appt.startsAt(), appt.endsAt(), OPEN));
+                else if (appt.personPartyId().equals("alice") && appt.role() == RoleAccess.Role.RESEARCHER) {
+                    appointments.add(new RoleAccess.Appointment(appt.id(), "nina", appt.organizationPartyId(),
+                            appt.role(), appt.startsAt(), appt.endsAt(), null));
+                }
+                else appointments.add(appt);
+            }
+            var scoped = new RoleAccess.State(access.accounts(), access.personAccounts(), access.mandates(), appointments);
+            assertEquals(Set.of("investor","nina","omar","bob","carol","dave"), WorldWebHost.marketParticipants(scoped, OPEN - 1));
+            assertEquals(Set.of("investor","nina","omar","bob","carol"), WorldWebHost.marketParticipants(scoped, OPEN));
+            assertEquals(HOUSEHOLDS, WorldWebHost.marketParticipants(scoped, Long.MAX_VALUE));
+            var withoutProduct = new RoleAccess.State(access.accounts(), access.personAccounts(), List.of(), appointments);
+            assertEquals(HOUSEHOLDS, WorldWebHost.marketParticipants(withoutProduct, OPEN));
+        }
+    }
 
     @Test void marketAndFullControlsContinueTheSameExistingTenCompanyJournal() throws Exception {
         Path file = dir.resolve("world.journal");
@@ -43,17 +69,17 @@ class MarketParticipationControlTest {
             String url = server.baseUrl(), cookie = login(url);
             var focus = start(url, cookie, "startMarket", host.autonomyStatus(), routes, OPEN + 2_000);
             assertEquals(200, focus.statusCode(), focus.body());
-            assertEquals(3, JSON.readTree(focus.body()).required("persons").intValue());
+            assertEquals(7, JSON.readTree(focus.body()).required("persons").intValue());
             var finish = finished(host);
             assertEquals("TARGET_REACHED", finish.reason());
-            assertEquals(HOUSEHOLDS, Set.copyOf(called));
+            assertEquals(MARKET, Set.copyOf(called));
             assertEquals(0, finish.failures());
             called.clear();
             var all = start(url, cookie, "start", finish, routes, OPEN + 4_000);
             assertEquals(200, all.statusCode(), all.body());
             assertEquals(61, JSON.readTree(all.body()).required("persons").intValue());
             assertEquals("TARGET_REACHED", finished(host).reason());
-            assertTrue(called.stream().anyMatch(person -> !HOUSEHOLDS.contains(person)));
+            assertTrue(called.stream().anyMatch(person -> !MARKET.contains(person)));
         }
         try (var reopened = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
             assertEquals(RunManifest.BOARD_AUDIENCE_RUN_ID, reopened.profile().manifest().runId());
@@ -61,7 +87,7 @@ class MarketParticipationControlTest {
             var decisions = reopened.snapshot().decisions().orElseThrow().state().decisions();
             var early = decisions.stream().filter(d -> d.decisionAtMillis() < OPEN + 2_000)
                     .map(DecisionModel.Decision::personPartyId).collect(java.util.stream.Collectors.toSet());
-            assertEquals(HOUSEHOLDS, early);
+            assertEquals(MARKET, early);
             assertTrue(decisions.stream().anyMatch(d -> !HOUSEHOLDS.contains(d.personPartyId())));
         }
     }

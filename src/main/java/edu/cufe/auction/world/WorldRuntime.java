@@ -6421,7 +6421,7 @@ public final class WorldRuntime implements AutoCloseable {
      * @throws IOException 输入序列化失败
      */
     public synchronized JsonNode autonomyRoleObservation(String personPartyId) throws IOException {
-        return mapper.readTree(autonomyRoleInputText(personPartyId));
+        return mapper.readTree(autonomyRoleInputText(personPartyId, null));
     }
 
     /**
@@ -6431,7 +6431,13 @@ public final class WorldRuntime implements AutoCloseable {
      * @throws IOException 同一输入序列化失败
      */
     public synchronized Optional<DecisionInputTooLargeException> autonomyInputLimitViolation(String personPartyId) throws IOException {
-        String input = autonomyRoleInputText(personPartyId);
+        return autonomyInputLimitViolation(personPartyId, null);
+    }
+
+    /** 按本次请求将启用的证券观察版本核对完整输入大小。 */
+    public synchronized Optional<DecisionInputTooLargeException> autonomyInputLimitViolation(String personPartyId,
+                                                                                             String marketPolicy) throws IOException {
+        String input = autonomyRoleInputText(personPartyId, marketPolicy);
         try {
             requireInputWithinLimits(input, decisionConfig.limits());
             return Optional.empty();
@@ -6440,13 +6446,13 @@ public final class WorldRuntime implements AutoCloseable {
         }
     }
 
-    private String autonomyRoleInputText(String personPartyId) throws IOException {
+    private String autonomyRoleInputText(String personPartyId, String marketPolicy) throws IOException {
         requireOpen();
         var view = roleTradingViewAt(state, openRoleSessionAt(state, personPartyId, state.timeMillis()));
         return DecisionRun.inputText(view, "wake", state.timeMillis(),
                 pendingActionsAt(state, requireDecisions(), personPartyId), allowedToolsOf(state, view, "wake"), decisionConfig,
                 toolContractVersion(), manifest.hasDialogue() ? interviewInput(state, personPartyId, state.timeMillis(), "wake") : null,
-                engineeringInput(state, personPartyId, state.timeMillis()), manifest.hasGroups()
+                decisionEngineeringInput(state, view, marketPolicy, state.timeMillis()), manifest.hasGroups()
                         ? groupsInput(state, state.information().information(), view.profile(), state.timeMillis()) : null, ownVisibleReadTimes(state, view), visibleReadingDurations(state, view), roleInputFormat());
     }
 
@@ -7891,7 +7897,7 @@ public final class WorldRuntime implements AutoCloseable {
                     toolContractVersion(),
                     manifest.hasDialogue()
                             ? interviewInput(state, request.personPartyId(), cutoffTime, request.wakeReason()) : null,
-                    engineeringInput(state, request.personPartyId(), cutoffTime),
+                    decisionEngineeringInput(state, view, request.marketObservationPolicy(), cutoffTime),
                     manifest.hasGroups()
                             ? groupsInput(state, view.profile(), cutoffTime, feed)
                             : null, ownVisibleReadTimes(state, view), visibleReadingDurations(state, view), roleInputFormat());
@@ -7915,7 +7921,7 @@ public final class WorldRuntime implements AutoCloseable {
                     model = result.state();
                     candidate = candidate.withState(model).withBinding(new DecisionRun.Binding(
                             request.actionId(), request.personPartyId(), request.wakeReason(),
-                            session.appointments()));
+                            session.appointments(), request.marketObservationPolicy()));
                     created++;
                     if (result.verdict() == DecisionModel.Verdict.ACCEPTED) {
                         opened++;
@@ -11246,7 +11252,7 @@ public final class WorldRuntime implements AutoCloseable {
                     decisionConfig, toolContractVersion(),
                     manifest.hasDialogue()
                             ? interviewInput(previous, request.personPartyId(), cutoffTime, request.wakeReason()) : null,
-                    engineeringInput(previous, request.personPartyId(), cutoffTime),
+                    decisionEngineeringInput(previous, view, request.marketObservationPolicy(), cutoffTime),
                     manifest.hasGroups()
                             ? groupsInput(previous, view.profile(), cutoffTime, feed)
                             : null, ownVisibleReadTimes(previous, view), visibleReadingDurations(previous, view), roleInputFormat());
@@ -11269,7 +11275,7 @@ public final class WorldRuntime implements AutoCloseable {
                     model = result.state();
                     candidate = candidate.withState(model).withBinding(new DecisionRun.Binding(
                             request.actionId(), request.personPartyId(), request.wakeReason(),
-                            session.appointments()));
+                            session.appointments(), request.marketObservationPolicy()));
                     created++;
                     if (result.verdict() == DecisionModel.Verdict.ACCEPTED) {
                         opened++;
@@ -11655,8 +11661,7 @@ public final class WorldRuntime implements AutoCloseable {
                 manifest.hasDialogue()
                         ? interviewInput(previous, decision.personPartyId(),
                         decision.cutoffTimeMillis(), decision.wakeReason()) : null,
-                engineeringInput(previous, decision.personPartyId(),
-                        decision.cutoffTimeMillis()),
+                decisionEngineeringInput(previous, view, binding.marketObservationPolicy(), decision.cutoffTimeMillis()),
                 manifest.hasGroups()
                         ? groupsInput(previous, previous.information() == null ? null
                                 : previous.information().information(),
@@ -31751,6 +31756,18 @@ public final class WorldRuntime implements AutoCloseable {
                         .put("available", money(BoardModel.availableBudget(board, period, budget.category())));
             }
         }
+    }
+
+    private JsonNode decisionEngineeringInput(WorldState cut, RoleTradingView view, String policy, long now) {
+        var input = engineeringInput(cut, view.personPartyId(), now);
+        if (policy == null) return input;
+        if (!DecisionRun.MARKET_OBSERVATION_V1.equals(policy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())
+                || !(input instanceof com.fasterxml.jackson.databind.node.ObjectNode fields)) {
+            throw new IllegalArgumentException("当前世界未启用证券观察");
+        }
+        var facts = MarketDecisionFacts.project(snapshotOf(cut), view);
+        if (facts != null) fields.set("marketDecisionFacts", facts);
+        return fields;
     }
 
     private JsonNode engineeringInput(WorldState snap, String person, long now) {

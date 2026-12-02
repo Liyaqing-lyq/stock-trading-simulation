@@ -1,8 +1,11 @@
 """校验个人市价决定的原任务、交易所拒绝及未成交余量。"""
 import json
 import unittest
+from collections import Counter
+from decimal import Decimal
 
-from audit_ten_company_market import PERSONAL_MARKET, PERSONAL_ORDERS, attach_market_fill, market_request
+from audit_ten_company_market import (MINUTE, PERSONAL_MARKET, PERSONAL_ORDERS, accrue_open_quotes,
+                                      attach_market_fill, market_request, symbol_behavior)
 
 
 class PersonalMarketAttributionTest(unittest.TestCase):
@@ -47,6 +50,50 @@ class PersonalMarketAttributionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             attach_market_fill(dict(self.receipt, commandId="another-command"),
                                dict(self.decision, marketRequest=self.request), {3:self.order})
+
+
+class SymbolBehaviorTest(unittest.TestCase):
+    def test_quote_duration_uses_previous_book_and_only_open_session_time(self):
+        books = {'A': {'bestBid': 9, 'bestAsk': 11}, 'B': {'bestBid': None, 'bestAsk': 10}}
+        durations = Counter()
+        # 11:29 至 13:01 的开市时间是两分钟，随后同一时点的簿变没有时长。
+        self.assertEqual(2*MINUTE, accrue_open_quotes(books, 689*MINUTE, 781*MINUTE, False, durations))
+        self.assertEqual(0, accrue_open_quotes(books, 781*MINUTE, 781*MINUTE, False, durations))
+        self.assertEqual(0, accrue_open_quotes(books, 781*MINUTE, 900*MINUTE, True, durations))
+        self.assertEqual(MINUTE, accrue_open_quotes({}, 781*MINUTE, 782*MINUTE, False, durations))
+        self.assertEqual({'A': 2*MINUTE}, durations)
+
+    def test_nonempty_minute_closes_prices_and_owners_are_per_symbol(self):
+        accounts = {'a1': ('alice', 'PERSON'), 'a2': ('alice', 'PERSON'), 'b': ('bob', 'PERSON')}
+        def fill(symbol, minute, price, buyer):
+            price = Decimal(price)
+            return dict(symbol=symbol,timeMillis=minute*MINUTE,price=price,quantity=2,
+                        amount=price*2,buyAccountId=buyer,sellAccountId='b')
+        frames = [{'trades': [fill('A',0,'9.00','a1'), fill('A',0,'10.00','a2')]},
+                  {'trades': [fill('B',1,'20.00','a1')]},
+                  {'trades': [fill('A',3,'10.00','a2')]}, {'trades': [fill('A',4,'12.00','a1')]}]
+        result = symbol_behavior(['A','B','C'],frames,[],{},accounts,set(),Counter())
+        a = result['A']
+        self.assertEqual((4,8,Decimal('82.00')), (a['fills'],a['shares'],a['turnover']))
+        self.assertEqual((3,3,1), (a['distinctPriceCount'],a['minutesWithFills'],a['minuteCloseChanges']))
+        self.assertEqual((['alice'],['bob'],1,1), (a['buyOwners'],a['sellOwners'],a['buyerCount'],a['sellerCount']))
+        self.assertEqual((0,0), (result['B']['minuteCloseChanges'],result['C']['fills']))
+
+    def test_admitted_new_orders_use_origin_task_and_fund_mandate(self):
+        accounts = {'a': ('alice','PERSON'), 'f': ('portfolio','PRODUCT'), 'o': ('outside','ORGANIZATION')}
+        orders = {i:dict(taskId=str(i),accountId=account,symbol='A')
+                  for i,account in enumerate(accounts,1)}
+        def receipt(order, kind='EXCHANGE_ORDER_V1', accepted=True):
+            return dict(kind=kind,orderId=order,taskId=str(order),accepted=accepted)
+        receipts = [receipt(1),receipt(2,'ROLE_TRADING_CHILD_V1'),receipt(3),
+                    receipt(None,accepted=False),receipt(1,'EXCHANGE_CANCEL_V1'),
+                    receipt(None,'ROLE_TRADING_CHILD_CANCEL_V1')]
+        result = symbol_behavior(['A','B'],[],receipts,orders,accounts,{'f'},Counter())
+        self.assertEqual({'person':1,'fund':1,'other':1},result['A']['admittedNewOrders'])
+        self.assertEqual(0,result['A']['fills'])
+        self.assertEqual({'person':0,'fund':0,'other':0},result['B']['admittedNewOrders'])
+        with self.assertRaises(ValueError):
+            symbol_behavior(['A'],[],[dict(receipt(1),taskId='cancel')],orders,accounts,{'f'},Counter())
 
 
 if __name__ == "__main__":
