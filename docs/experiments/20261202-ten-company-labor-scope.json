@@ -1,0 +1,121 @@
+{
+  "sha256": "fa01db242bb6926dbc5ba682c9737c456054ce24047f43313421b35a4ff9daef",
+  "position": 5641,
+  "timeMillis": 42000000,
+  "period": 0,
+  "includedInstitutions": 10,
+  "allRequirementsMet": 0,
+  "companies": [
+    {
+      "company": "aged-company",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "真实批次、订单、销售、发货批次均0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "digital-company",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "实际开发阶段、合同、应收、应付单据均0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "hydro",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "天然来水7000立方米、强制下泄700立方米；发电量、交付电量为0。原生运行费已付11.66。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "mfg-struct",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "实际生产批次、采购、客户合同、应收均0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "mfg-tech",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": "120.00",
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": "120.00",
+      "evidenceAtCut": "实际生产批次、采购、客户合同、应收均0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "mfg-versa",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "实际生产批次、采购、客户合同、应收均0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "north",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "银行拥有历史贷款1笔，授信承诺/授信承诺记录/资产收购均0；历史债权及银行岗位不授予工程劳务佣金。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "pharma",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "四项设计项目，实际研发项目状态0、已确认阶段0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "resources",
+      "activeManager": null,
+      "recordedManagerAppointments": [],
+      "authorizedLaborCap": null,
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": null,
+      "evidenceAtCut": "资源作业、扩建、应收和应付单据均0。",
+      "eligibleToPayNamedLaborAtCut": false
+    },
+    {
+      "company": "eng-a",
+      "activeManager": null,
+      "recordedManagerAppointments": [
+        {
+          "endsAt": 5184000000,
+          "id": "eng-a-mgr-bob-1",
+          "organizationPartyId": "eng-a",
+          "personPartyId": "bob",
+          "revokedAt": null,
+          "role": "COMPANY_MANAGER",
+          "startsAt": 43000000
+        }
+      ],
+      "authorizedLaborCap": "1200.00",
+      "laborCommitted": "0.00",
+      "uncommittedAuthorizedLabor": "1200.00",
+      "evidenceAtCut": "两份开局工程机会资料已有，已签工程合同0，完工单0。",
+      "eligibleToPayNamedLaborAtCut": false
+    }
+  ],
+  "basis": "现有十家公司，逐户核对有效期、审批人工科目、承诺与已实际发生的工程/经营对象。具名合同付款仅接入eng-a。北辰银行不把救助基金/处置办公室负责人记为银行经营经理。"
+}
