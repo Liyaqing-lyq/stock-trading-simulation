@@ -57,6 +57,9 @@ def add_registered_accounts(report, audit):
 def export(journal, build, scratch=None):
     journal = Path(journal).resolve(strict=True)
     java, cp = build_runtime(build)
+    if scratch is None:
+        scratch = Path(__file__).resolve().parents[1] / "logs" / "report-scratch"
+        scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as temporary:
         work = Path(temporary)
         sealed_copy = work / "cut.journal"
@@ -96,7 +99,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal", type=Path)
     parser.add_argument("--build", type=Path, required=True, help="已通过 Maven 测试的冻结构建目录")
-    parser.add_argument("--scratch", type=Path, help="临时副本所在目录")
+    parser.add_argument("--scratch", type=Path, help="临时副本所在目录，默认使用项目的 logs/report-scratch")
     parser.add_argument("--output", type=Path, help="新建的 JSON 路径，默认写到标准输出")
     args = parser.parse_args()
     result = export(args.journal, args.build, args.scratch)
