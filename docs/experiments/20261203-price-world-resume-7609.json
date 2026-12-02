@@ -1,0 +1,106 @@
+{
+  "source": "21c48b269c02382b306ac1c0b0109ff289f4082f",
+  "originalAddress": "http://127.0.0.1:18080",
+  "before": {
+    "position": 7609,
+    "timeMillis": 46910600,
+    "sha256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "bytes": 88222458,
+    "orders": 27,
+    "trades": 9
+  },
+  "reopenedAt": {
+    "position": "7609",
+    "timeMillis": "46910600",
+    "routeRevision": "4",
+    "founderGrants": 9,
+    "physicalInFlight": 0,
+    "usedCalls": "1725"
+  },
+  "history": {
+    "beforePosition": 7609,
+    "afterPosition": 7615,
+    "beforeSha256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "afterSha256": "40b687f49cf6805e49e1d1b1313c00b66f33df5b90564bcfffc60b303d6ec30a",
+    "oldRequestsEqual": 1725,
+    "extraDispatches": 1,
+    "reusedClosedActions": 0,
+    "firstNewDispatch": [
+      "ATT-1726",
+      {
+        "actionId": "person-decision:erin:46",
+        "attemptId": "ATT-1726",
+        "attemptNo": 1,
+        "authorizedAtEpochMillis": 1796251410601,
+        "dispatchPosition": 7615,
+        "dispatchTimeMillis": 46912600,
+        "inputDigest": "74fb48d6a4c74a57ea2df222563c33929d63f5d4be5dc1d5c7f91905eb8262fa",
+        "planDigest": "c17173b0755f24bad8f4b7a598977a76d6074dfe47761ed88567de122d250465",
+        "recoveryGeneration": 9
+      }
+    ]
+  },
+  "personalIdentityCounts": {
+    "OPENING": 12,
+    "ELIGIBLE": 49,
+    "PENDING": 0,
+    "REGISTERED": 0,
+    "UNAVAILABLE": 0
+  },
+  "target": {
+    "available": true,
+    "running": true,
+    "reason": "RUNNING",
+    "position": "7611",
+    "timeMillis": "46911600",
+    "targetMillis": "54000000",
+    "cycles": 1,
+    "calls": 0,
+    "failures": 0,
+    "companies": 10,
+    "persons": 61
+  },
+  "firstNewDecision": {
+    "source": "21c48b269c02382b306ac1c0b0109ff289f4082f",
+    "cutPosition": 7609,
+    "cutPrefixSha256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "firstDecisionAt": 7614,
+    "nativeDispatchAt": 7615,
+    "role": "erin",
+    "action": "person-decision:erin:46",
+    "attempt": "ATT-1726",
+    "confirmedPolicy": "role-decision-field-guide-labor-v7",
+    "businessRequestsFromMonitor": 0
+  },
+  "firstNewReceipt": {
+    "actionId": "person-decision:erin:46",
+    "attemptId": "ATT-1726",
+    "usageSource": "DEEPSEEK_HTTP",
+    "declaredUsage": {
+      "attempts": 1,
+      "inputTokens": 27344,
+      "outputTokens": 837,
+      "cost": null,
+      "costStatus": "UNKNOWN"
+    },
+    "bodySha256": "7a77cf12035187a2e572af7e6aa6caf2cc927208c54965596bc86efe2672d2b2",
+    "outcome": "RECORDED",
+    "receivedAtEpochMillis": 1796251417075,
+    "source": "21c48b269c02382b306ac1c0b0109ff289f4082f",
+    "prefixAt7609": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "receiptPrefix": "8143fc4709596fe5f3fdbe4b22478296ace83686c1132ea1b72007e21a153100",
+    "stateDigest": "d762448e8fc3ad941a36d983b9b8af641df9db4f2ddb02164e8d6caf8cd077ea",
+    "tool": "role.reading.start",
+    "args": {
+      "docId": "company-governance:north:1",
+      "version": 1
+    },
+    "frame": 7616,
+    "events": [
+      "DECISION_ACTION_SCHEDULED_V1",
+      "DECISION_AUDIT_V1",
+      "STATE_DELTA_V1"
+    ],
+    "result": "RECORDED"
+  }
+}
