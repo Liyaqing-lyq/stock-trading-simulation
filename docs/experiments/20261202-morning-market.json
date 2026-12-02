@@ -1,0 +1,353 @@
+{
+  "worldCut": {
+    "position": 4849,
+    "timeMillis": 41400000
+  },
+  "journalSHA256": "4bde408e8efe6180e49c6ad24683254e5429a866b04b2d77ab52ca960c71dd85",
+  "tradeTotals": {
+    "fills": 9,
+    "shares": 105,
+    "turnover": "945.00"
+  },
+  "world": {
+    "eligibleMinutes": 1170,
+    "minutesWithTrades": 7,
+    "eligibleAdjacentPairs": 1159,
+    "comparableAdjacentPairs": 0,
+    "up": 0,
+    "down": 0,
+    "flat": 0,
+    "completeMinuteFills": 9,
+    "completeMinuteShares": 105,
+    "completeMinuteTurnover": "945.00",
+    "incompleteMinuteFills": 0,
+    "incompleteMinuteShares": 0,
+    "incompleteMinuteTurnover": "0.00"
+  },
+  "referenceDates": [
+    "2026-11-27",
+    "2026-11-30",
+    "2026-12-01"
+  ],
+  "reference": {
+    "eligible": 3510,
+    "withTrades": 3510
+  },
+  "referenceAdjacentMinutes": {
+    "down": 1551,
+    "up": 1478,
+    "flat": 448
+  },
+  "securities": {
+    "AGED": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 1,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 2,
+        "completeMinuteShares": 25,
+        "completeMinuteTurnover": "225.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "BNK1": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "CUFE-A": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "DIGITAL": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 1,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 2,
+        "completeMinuteShares": 25,
+        "completeMinuteTurnover": "225.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "HY1": {
+      "simulated": {
+        "eligibleMinutes": 90,
+        "minutesWithTrades": 2,
+        "eligibleAdjacentPairs": 88,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 2,
+        "completeMinuteShares": 25,
+        "completeMinuteTurnover": "225.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 90,
+          "withTrades": 90
+        },
+        "2026-11-30": {
+          "eligible": 90,
+          "withTrades": 90
+        },
+        "2026-12-01": {
+          "eligible": 90,
+          "withTrades": 90
+        }
+      }
+    },
+    "MS1": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "MT1": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "MV1": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "PH1": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 1,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 1,
+        "completeMinuteShares": 5,
+        "completeMinuteTurnover": "45.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    },
+    "RESOURCE": {
+      "simulated": {
+        "eligibleMinutes": 120,
+        "minutesWithTrades": 2,
+        "eligibleAdjacentPairs": 119,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 2,
+        "completeMinuteShares": 25,
+        "completeMinuteTurnover": "225.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "reference": {
+        "2026-11-27": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-11-30": {
+          "eligible": 120,
+          "withTrades": 120
+        },
+        "2026-12-01": {
+          "eligible": 120,
+          "withTrades": 120
+        }
+      }
+    }
+  }
+}

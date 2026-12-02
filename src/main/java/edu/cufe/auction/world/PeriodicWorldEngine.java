@@ -745,12 +745,15 @@ final class PeriodicWorldEngine {
             revenue = revenue.add(claim.revenue());
             cogs = cogs.add(claim.cogs());
         }
+        var labor = NamedLaborAccounting.accrued(run, company);
+        String laborLines = labor == null ? "" : "\n工程资料核验劳务费（累计）=" + money(labor.expense())
+                + "\n应付工程资料核验劳务款=" + money(labor.payable());
         return "周期报表\n公司=" + company + "\n期间=" + period + "\n截至=" + capturedAt
                 + "\n现金=" + money(cash) + "\n合同资产=" + money(asset) + "\n应收="
                 + money(arCurrent) + "\n质保应收=" + money(arRetention) + "\n减值="
                 + money(allowance) + "\n应付=" + money(state.payable()) + "\n累计收入="
                 + money(revenue) + "\n累计成本=" + money(cogs) + "\n合同数="
-                + state.contracts().size();
+                + state.contracts().size() + laborLines;
     }
 
     /** 制造公司期末真实报表正文：只由该帧制造台账与账户表现算。 */

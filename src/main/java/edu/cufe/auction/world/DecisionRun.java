@@ -806,7 +806,11 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             node.put("name", tool);
             if (PersonalAccountOpening.TOOL.equals(tool))
                 node.put("procedure", "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
-            Long millis = PersonalAccountOpening.duration(config, tool);
+            if (NamedLabor.PROPOSE.equals(tool))
+                node.put("procedure", "从本人 namedLabor.companies 选择公司、可委托事项和联系人，自定报酬。核验机会选 opportunities 中的 opportunityId；核验已完工工单选 completedWorkOrders 中的 opportunityId 和 workId。要约占用本期人工预算。答复截止须早于交付截止，两者使用绝对模拟毫秒，交付截至 periodEndMillis。");
+            if (NamedLabor.PERFORM.equals(tool))
+                node.put("procedure", "从本人已接受的合同中选择 offerId。读完指定文号与版次后，提交核得的单位价格、总工作量和本人意见。实际交付后才确认报酬。");
+            Long millis = toolDuration(config, tool);
             node.put("actionMillis", millis == null ? 0L : millis);
             if (RoleTradingView.TOOL_ISSUER_DIVIDEND_AMEND.equals(tool)
                     || (RoleTradingView.TOOL_ISSUER_DIVIDEND_PROPOSE.equals(tool)
@@ -982,6 +986,17 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 新的工作台决定允许具备资格的本人自愿开立证券账户。 */
     public static final String PERSONAL_ACCOUNT_GUIDE_V1 = "role-decision-field-guide-account-v2";
 
+    /** 具名工程核验合同及本人开户的角色工具说明版本。 */
+    public static final String NAMED_LABOR_GUIDE_V1 = "role-decision-field-guide-labor-v3";
+
+    static boolean includesPersonalAccount(String guide) {
+        return PERSONAL_ACCOUNT_GUIDE_V1.equals(guide) || NAMED_LABOR_GUIDE_V1.equals(guide);
+    }
+
+    static Long toolDuration(DecisionModel.Config config, String tool) {
+        return tool.startsWith("labor.") ? NamedLabor.duration(config, tool) : PersonalAccountOpening.duration(config, tool);
+    }
+
     /** 一次开决定的请求；字段全部由可信宿主填充，模型不可见。 */
     public record Request(String personPartyId, String actionId, String wakeReason,
                           @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -1032,7 +1047,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             if (fundOfficeContextPolicy != null && !FUND_OFFICE_CONTEXT_V1.equals(fundOfficeContextPolicy))
                 throw new IllegalArgumentException("未知基金岗位观察版本");
             if (decisionFieldGuidePolicy != null && !DECISION_FIELD_GUIDE_V1.equals(decisionFieldGuidePolicy)
-                    && !PERSONAL_ACCOUNT_GUIDE_V1.equals(decisionFieldGuidePolicy))
+                    && !includesPersonalAccount(decisionFieldGuidePolicy))
                 throw new IllegalArgumentException("未知决定字段说明版本");
         }
     }
@@ -1122,6 +1137,19 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 }
                 case "fund.cancel" -> { return List.<String[]>of(new String[]{"requestId","string"}); }
                 case PersonalAccountOpening.TOOL -> { return List.of(); }
+                case "labor.propose" -> {
+                    return List.of(new String[]{"companyPartyId","string"}, new String[]{"offerId","string"},
+                            new String[]{"workerPartyId","string"}, new String[]{"opportunityId","string"}, new String[]{"workId","string (optional)"},
+                            new String[]{"wage","decimal"}, new String[]{"acceptByMillis","long"},
+                            new String[]{"deliverByMillis","long"});
+                }
+                case "labor.accept", "labor.decline", "labor.pay" -> {
+                    return List.<String[]>of(new String[]{"offerId","string"});
+                }
+                case "labor.perform" -> {
+                    return List.of(new String[]{"offerId","string"}, new String[]{"unitPrice","decimal"},
+                            new String[]{"totalUnits","long"}, new String[]{"findings","string"});
+                }
                 case PersonalMarket.SUBMIT -> {
                     return List.of(new String[]{"accountId", "string"}, new String[]{"symbol", "string"},
                             new String[]{"side", "BUY|SELL"}, new String[]{"limitPrice", "decimal"},

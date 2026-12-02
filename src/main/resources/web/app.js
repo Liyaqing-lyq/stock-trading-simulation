@@ -215,6 +215,7 @@ function clearAdminDom() {
 
 function clearPersonDom() {
   globalThis.PersonOrders?.clear();
+  globalThis.NamedLaborDesk?.clear();
   globalThis.Newsletters?.clear();
   globalThis.PersonLibrary?.clear();
   state.personChart = null;
@@ -781,7 +782,8 @@ async function refreshPerson() {
   });
   renderPersonChart(view);
   const personMode = result.headers?.get("X-Person-Action-Mode");
-  await Promise.all([globalThis.PersonOrders?.load(personMode, generation), globalThis.Newsletters?.load(personMode, generation)]);
+  await Promise.all([globalThis.PersonOrders?.load(personMode, generation), globalThis.Newsletters?.load(personMode, generation),
+    globalThis.NamedLaborDesk?.load(personMode, generation)]);
   if (!current()) return;
   const depthVisible = (view.market || []).some(row => row.bestBidQuantity != null);
   $("person-best-bid-quantity").hidden = !depthVisible;

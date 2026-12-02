@@ -645,6 +645,10 @@ public final class WorldWebServer implements AutoCloseable {
                 requirePerson(exchange, session.get(), () -> personalOrders(exchange, session.get()));
                 return;
             }
+            if ("/api/me/labor".equals(path) && ("GET".equals(method) || "POST".equals(method))) {
+                requirePerson(exchange, session.get(), () -> namedLabor(exchange, session.get()));
+                return;
+            }
             if ("/api/me/fund-units".equals(path) && "POST".equals(method)) {
                 requirePerson(exchange, session.get(), () -> fundUnitsAction(exchange, session.get()));
                 return;
@@ -737,6 +741,7 @@ public final class WorldWebServer implements AutoCloseable {
         if ("/api/me/newsletters".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/me/media/withdraw".equals(path) && "POST".equals(method)) return true;
         if ("/api/me/orders".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
+        if ("/api/me/labor".equals(path) && ("GET".equals(method) || "POST".equals(method))) return true;
         if ("/api/me/fund-units".equals(path) && "POST".equals(method)) return true;
         if ("/api/me/dialogue".equals(path) && "GET".equals(method)) {
             return true;
@@ -2199,6 +2204,28 @@ public final class WorldWebServer implements AutoCloseable {
         }
     }
 
+    private void namedLabor(HttpExchange exchange, WebSessions.Session session) throws IOException, WorldWebHost.BusyException {
+        try {
+            if ("GET".equals(exchange.getRequestMethod())) {
+                send(exchange, 200, mapper.writeValueAsString(host.namedLabor(session.personId())));
+                return;
+            }
+            var body = jsonBody(exchange, Set.of("observedMillis", "commandId", "tool", "args"));
+            if (!body.path("args").isObject()) throw new IllegalArgumentException("缺少业务字段");
+            var receipt = host.scheduleNamedLabor(session.personId(), researchInteger(body, "observedMillis"),
+                    requiredText(body, "commandId"), requiredText(body, "tool"), body.get("args"));
+            send(exchange, 200, mapper.writeValueAsString(receipt));
+        } catch (WorldWebHost.BusyException busy) {
+            throw busy;
+        } catch (IllegalStateException stale) {
+            send(exchange, 409, error("LABOR_CHANGED", "本人合同状态或时点已变化，请刷新。"));
+        } catch (IllegalArgumentException | ArithmeticException | com.fasterxml.jackson.core.JsonProcessingException invalid) {
+            send(exchange, 400, error("INVALID", "请核对本人可办理的合同、资料版本、报酬及期限。"));
+        } catch (Exception failure) {
+            throw new WorldIoFailure();
+        }
+    }
+
     private void personalOrders(HttpExchange exchange, WebSessions.Session session) throws IOException, WorldWebHost.BusyException {
         try {
             if ("GET".equals(exchange.getRequestMethod())) {
@@ -3545,6 +3572,7 @@ public final class WorldWebServer implements AutoCloseable {
             case "/interview-coordination.js" -> "interview-coordination.js";
             case "/person-takeover.js" -> "person-takeover.js";
             case "/person-orders.js" -> "person-orders.js";
+            case "/named-labor.js" -> "named-labor.js";
             case "/newsletters.js" -> "newsletters.js";
             case "/person-library.js" -> "person-library.js";
             case "/groups.js" -> "groups.js";

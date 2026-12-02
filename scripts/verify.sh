@@ -111,7 +111,8 @@ else
   bad "黑盒复算未通过"; cat "$LOG/csv.log"
 fi
 
-if PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_ten_company*.py' > "$LOG/ten-company-audit.log" 2>&1; then
+if PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_ten_company*.py' > "$LOG/ten-company-audit.log" 2>&1 \
+    && PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_named_labor_accounting.py' >> "$LOG/ten-company-audit.log" 2>&1; then
   ok "十公司原生账本审计回归"
 else
   bad "十公司原生账本审计回归失败"
@@ -125,6 +126,7 @@ if node --check src/main/resources/web/app.js > "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/research.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/newsletters.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/person-orders.js >> "$LOG/web-chart.log" 2>&1 \
+    && node --check src/main/resources/web/named-labor.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/interview-coordination.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/market-chart.js >> "$LOG/web-chart.log" 2>&1 \
     && node --check src/main/resources/web/world-home.js >> "$LOG/web-chart.log" 2>&1 \

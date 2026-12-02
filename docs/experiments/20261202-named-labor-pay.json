@@ -1,0 +1,48 @@
+{
+  "controlled" : true,
+  "provider" : "offline-accounting-control",
+  "position" : 176,
+  "companyExpense" : 75.00,
+  "companyPayable" : 0.00,
+  "companyProfitBefore" : 0.00,
+  "companyProfitAfter" : -75.00,
+  "companyBalanced" : true,
+  "workerOpeningReturnBefore" : {
+    "value" : {
+      "status" : "COMPLETE",
+      "returnRate" : 0,
+      "index" : 1,
+      "maxDrawdown" : 0,
+      "segmentCount" : 157
+    },
+    "error" : null,
+    "competitionReturn" : 0,
+    "dailySharpe" : null
+  },
+  "workerOpeningReturnAfter" : {
+    "value" : {
+      "status" : "COMPLETE",
+      "returnRate" : 0,
+      "index" : 1,
+      "maxDrawdown" : 0,
+      "segmentCount" : 175
+    },
+    "error" : null,
+    "competitionReturn" : 0,
+    "dailySharpe" : null
+  },
+  "workerWageCapital" : [ {
+    "flowId" : "labor-capital:accounting-a1",
+    "taskId" : "decT:11:acc-deliver:11",
+    "commandId" : "dec:11:acc-deliver:11",
+    "position" : 176,
+    "atMillis" : 32725723,
+    "actorOwnerId" : "eng-a",
+    "fromAccountId" : "ENG-A",
+    "toAccountId" : "HOUSE-NINA",
+    "fromOwnerId" : "eng-a",
+    "toOwnerId" : "nina",
+    "amount" : 75,
+    "evidenceRef" : "labor-report:accounting-a1"
+  } ]
+}

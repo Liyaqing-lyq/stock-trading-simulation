@@ -2083,14 +2083,25 @@ public final class DecisionModel {
     }
 
     private static Long actionDuration(Config config, String tool, String input) {
-        if (PersonalAccountOpening.TOOL.equals(tool)) {
+        if (PersonalAccountOpening.TOOL.equals(tool) || tool.startsWith("labor.")) {
             try {
                 var root = MAPPER.readTree(input);
-                if (root == null || !DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(root.at("/engineering/personalAccountApplication/version").textValue())
-                        || !root.path("person").isTextual() || !root.path("person").equals(root.at("/engineering/personalAccountApplication/personPartyId"))) return null;
+                if (root == null || !root.path("person").isTextual()) return null;
+                if (PersonalAccountOpening.TOOL.equals(tool)) {
+                    var offer = root.at("/engineering/personalAccountApplication");
+                    if (!DecisionRun.includesPersonalAccount(offer.path("version").textValue())
+                            || !root.path("person").equals(offer.path("personPartyId"))) return null;
+                } else {
+                    var labor = root.at("/engineering/namedLabor");
+                    if (!DecisionRun.NAMED_LABOR_GUIDE_V1.equals(labor.path("version").textValue())
+                            || !root.path("person").equals(labor.path("personPartyId"))) return null;
+                    boolean offered = false;
+                    for (var name : labor.path("tools")) if (tool.equals(name.textValue())) offered = true;
+                    if (!offered) return null;
+                }
             } catch (JsonProcessingException invalid) { return null; }
         }
-        return PersonalAccountOpening.duration(config, tool);
+        return DecisionRun.toolDuration(config, tool);
     }
 
     private static long actionDue(Decision decision, Config config, String tool) {

@@ -39,7 +39,7 @@ public final class RolePlanningContext {
         for (var tool : input.path("tools")) {
             String name = tool.path("name").asText();
             var row = actions.putObject(name);
-            Long action = PersonalAccountOpening.duration(config, name);
+            Long action = DecisionRun.toolDuration(config, name);
             if ("role.wait".equals(name)) action = 0L;
             if (action == null || think == null) { row.put("timingStatus", "UNKNOWN"); continue; }
             row.put("actionMillis", action);

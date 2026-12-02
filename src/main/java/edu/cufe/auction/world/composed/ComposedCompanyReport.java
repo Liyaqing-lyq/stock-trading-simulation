@@ -116,6 +116,10 @@ public record ComposedCompanyReport(String companyPartyId, String basis,
             assets.put("履约成本", engineering.contractCost());
             liabilities.put("应付", engineering.payable());
             liabilities.put("合同负债", engineering.contractLiability());
+            if (engineering.namedLabor() != null) {
+                liabilities.put("应付工程资料核验劳务款", engineering.namedLabor().payable());
+                expense.put("工程资料核验劳务费（累计）", engineering.namedLabor().expense());
+            }
             income.put("营业收入（累计）", engineering.revenue());
             expense.put("销售成本（累计）", engineering.cogs());
             expense.put("减值损失（累计）", engineering.impairmentLoss());

@@ -1,5 +1,6 @@
 package edu.cufe.auction.world;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import edu.cufe.auction.world.CashLedger.CashAccount;
 import edu.cufe.auction.world.bank.BankingProfile;
 import edu.cufe.auction.world.bank.FundState;
@@ -677,6 +678,7 @@ public final class EngineeringModel {
      * @param equity          期末权益
      * @param worldCash       世界现金合计
      * @param balanced        资产=负债+权益且世界现金守恒
+     * @param namedLabor      已交付的具名资料核验费用及其未付余额；无此业务时为空
      */
     public record Report(BigDecimal companyCash, BigDecimal arCurrent, BigDecimal arRetention,
                          BigDecimal arGross, BigDecimal allowance, BigDecimal contractAsset,
@@ -685,7 +687,33 @@ public final class EngineeringModel {
                          BigDecimal obligation, BigDecimal revenue, BigDecimal cogs,
                          BigDecimal impairmentLoss, BigDecimal recoveryIncome,
                          BigDecimal terminationLoss, BigDecimal waiverLoss, BigDecimal profit,
-                         BigDecimal equity, BigDecimal worldCash, boolean balanced) {
+                         BigDecimal equity, BigDecimal worldCash, boolean balanced,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) LaborExpense namedLabor) {
+        /** 兼容未发生具名劳务的工程报表。 */
+        public Report(BigDecimal companyCash, BigDecimal arCurrent, BigDecimal arRetention,
+                      BigDecimal arGross, BigDecimal allowance, BigDecimal contractAsset,
+                      BigDecimal contractCost, BigDecimal contractLiability, BigDecimal payable,
+                      BigDecimal memo, BigDecimal netClaim, BigDecimal obligation, BigDecimal revenue,
+                      BigDecimal cogs, BigDecimal impairmentLoss, BigDecimal recoveryIncome,
+                      BigDecimal terminationLoss, BigDecimal waiverLoss, BigDecimal profit,
+                      BigDecimal equity, BigDecimal worldCash, boolean balanced) {
+            this(companyCash, arCurrent, arRetention, arGross, allowance, contractAsset, contractCost,
+                    contractLiability, payable, memo, netClaim, obligation, revenue, cogs, impairmentLoss,
+                    recoveryIncome, terminationLoss, waiverLoss, profit, equity, worldCash, balanced, null);
+        }
+    }
+
+    /** 完工核验报告的累计费用及期末应付。开工中的核验和同项目的施工人工各按原科目办理。
+     * @param expense 已确认报告对应的累计合同劳务报酬
+     * @param payable 已确认且尚未实付的报酬 */
+    public record LaborExpense(BigDecimal expense, BigDecimal payable) {
+        /** 校验精确到分的非负应付及其对应的已履约费用。 */
+        public LaborExpense {
+            expense = CashLedger.money(expense);
+            payable = CashLedger.money(payable);
+            if (expense.signum() <= 0 || payable.signum() < 0 || payable.compareTo(expense) > 0)
+                throw new IllegalArgumentException("已履约劳务费和应付劳务款不符");
+        }
     }
 
     /**
@@ -700,10 +728,18 @@ public final class EngineeringModel {
      * @param externalAssets     组合派生资产（存款 + 应收存款利息 + 证券成本）；旧档为 0
      * @param externalLiabilities 组合派生负债（借款本金 + 应计未付利息）；旧档为 0
      * @param externalEquity     组合派生权益（已实现投资损益 + 利息净额 + 开局证券成本）；旧档为 0
+     * @param namedLabor         来自公司具名且已确认报告的费用及未付余额
      */
     public record ReportContext(BigDecimal netExternalCapital, BigDecimal declaredDividends,
                                 BigDecimal unpaidDividends, BigDecimal externalAssets,
-                                BigDecimal externalLiabilities, BigDecimal externalEquity) {
+                                BigDecimal externalLiabilities, BigDecimal externalEquity,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) LaborExpense namedLabor) {
+
+        /** 兼容原组合资金上下文，尚无具名劳务。 */
+        public ReportContext(BigDecimal netExternalCapital, BigDecimal declaredDividends, BigDecimal unpaidDividends,
+                             BigDecimal externalAssets, BigDecimal externalLiabilities, BigDecimal externalEquity) {
+            this(netExternalCapital, declaredDividends, unpaidDividends, externalAssets, externalLiabilities, externalEquity, null);
+        }
 
         /**
          * 旧三参上下文：无组合派生项，口径与历史逐字一致。
@@ -2068,10 +2104,12 @@ public final class EngineeringModel {
         BigDecimal obligation = CashLedger.money(gross.add(asset).add(memo));
         BigDecimal assets = CashLedger.money(cash.add(gross).subtract(allowance)
                 .add(asset).add(cost).add(context.externalAssets()));
-        BigDecimal liabilities = CashLedger.money(state.payable().add(liability)
+        BigDecimal laborExpense = context.namedLabor() == null ? ZERO : context.namedLabor().expense();
+        BigDecimal laborPayable = context.namedLabor() == null ? ZERO : context.namedLabor().payable();
+        BigDecimal liabilities = CashLedger.money(state.payable().add(liability).add(laborPayable)
                 .add(context.unpaidDividends()).add(context.externalLiabilities()));
         BigDecimal profit = CashLedger.money(revenue.subtract(cogs).subtract(impairment)
-                .add(recovery).subtract(termination).subtract(waiver));
+                .add(recovery).subtract(termination).subtract(waiver).subtract(laborExpense));
         BigDecimal equity = CashLedger.money(state.initialEquity().add(profit)
                 .add(context.netExternalCapital()).subtract(context.declaredDividends())
                 .add(context.externalEquity()));
@@ -2085,7 +2123,7 @@ public final class EngineeringModel {
                 CashLedger.money(revenue), CashLedger.money(cogs),
                 CashLedger.money(impairment), CashLedger.money(recovery),
                 CashLedger.money(termination), CashLedger.money(waiver), profit, equity,
-                world, balanced);
+                world, balanced, context.namedLabor());
     }
 
     /**
@@ -2157,7 +2195,8 @@ public final class EngineeringModel {
                 .add(base.contractAsset()).add(base.contractCost())
                 .add(context.externalAssets()));
         BigDecimal liabilities = CashLedger.money(base.payable().add(base.contractLiability())
-                .add(context.unpaidDividends()).add(context.externalLiabilities()));
+                .add(context.unpaidDividends()).add(context.externalLiabilities())
+                .add(context.namedLabor() == null ? ZERO : context.namedLabor().payable()));
         boolean balanced = assets.compareTo(liabilities.add(base.equity())) == 0
                 && base.worldCash().compareTo(state.initialWorldCash()) == 0;
         return new FundedReport(CashLedger.money(base.companyCash()), deposits, beneficial, assets,

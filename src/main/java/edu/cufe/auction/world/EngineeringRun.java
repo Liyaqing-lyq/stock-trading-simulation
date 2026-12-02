@@ -39,7 +39,22 @@ import java.util.TreeMap;
 public record EngineeringRun(Config config, Map<String, EngineeringModel.State> companies,
                              Map<String, BoardRun> boards, Map<String, Report> reports,
                              Customer customer, List<BoardModel.DebtWaiver> waivers,
-                             PeriodicModel.State periodic) {
+                             PeriodicModel.State periodic,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) NamedLabor.Book labor) {
+
+    /** 既有档案的构造入口，尚无具名工程资料核验合同。 */
+    public EngineeringRun(Config config, Map<String, EngineeringModel.State> companies,
+                          Map<String, BoardRun> boards, Map<String, Report> reports, Customer customer,
+                          List<BoardModel.DebtWaiver> waivers, PeriodicModel.State periodic) {
+        this(config, companies, boards, reports, customer, waivers, periodic, null);
+    }
+
+    /** 读取本档已签发的具名劳务合同。 */
+    public NamedLabor.Book namedLabor() { return labor == null ? new NamedLabor.Book(Map.of()) : labor; }
+
+    EngineeringRun withLabor(NamedLabor.Book next) {
+        return new EngineeringRun(config, companies, boards, reports, customer, waivers, periodic, next);
+    }
 
     /** 旧六参构造：没有周期治理状态（旧档与≤17 路径）。 */
     public EngineeringRun(Config config, Map<String, EngineeringModel.State> companies,
@@ -72,7 +87,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
      */
     public EngineeringRun withPeriodic(PeriodicModel.State next) {
         return new EngineeringRun(config, companies, boards, reports, customer, waivers,
-                next);
+                next, labor);
     }
 
     /**
@@ -1068,7 +1083,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
         }
         Map<String, EngineeringModel.State> next = new LinkedHashMap<>(companies);
         next.put(companyPartyId, Objects.requireNonNull(state, "经营状态"));
-        return new EngineeringRun(config, next, boards, reports, customer, waivers, periodic);
+        return new EngineeringRun(config, next, boards, reports, customer, waivers, periodic, labor);
     }
 
     /**
@@ -1085,7 +1100,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
         }
         Map<String, BoardRun> next = new LinkedHashMap<>(boards);
         next.put(companyPartyId, Objects.requireNonNull(board, "工程董事会"));
-        return new EngineeringRun(config, companies, next, reports, customer, waivers, periodic);
+        return new EngineeringRun(config, companies, next, reports, customer, waivers, periodic, labor);
     }
 
     /**
@@ -1096,7 +1111,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
      */
     public EngineeringRun withCustomer(Customer next) {
         return new EngineeringRun(config, companies, boards, reports,
-                Objects.requireNonNull(next, "客户审计"), waivers, periodic);
+                Objects.requireNonNull(next, "客户审计"), waivers, periodic, labor);
     }
 
     /**
@@ -1115,7 +1130,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
         Map<String, BoardRun> boardCopy = new LinkedHashMap<>(boards);
         boardCopy.put(companyPartyId, Objects.requireNonNull(board, "工程董事会"));
         return new EngineeringRun(config, companies, boardCopy, reports, customer,
-                next == null ? List.of() : next, periodic);
+                next == null ? List.of() : next, periodic, labor);
     }
 
     /**
@@ -1126,7 +1141,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
      */
     public EngineeringRun withWaivers(List<BoardModel.DebtWaiver> next) {
         return new EngineeringRun(config, companies, boards, reports, customer,
-                next == null ? List.of() : next, periodic);
+                next == null ? List.of() : next, periodic, labor);
     }
 
     /**
@@ -1163,7 +1178,7 @@ public record EngineeringRun(Config config, Map<String, EngineeringModel.State> 
         }
         Map<String, Report> next = new TreeMap<>(reports);
         next.put(entry.taskId(), entry);
-        return new EngineeringRun(config, companies, boards, next, customer, waivers, periodic);
+        return new EngineeringRun(config, companies, boards, next, customer, waivers, periodic, labor);
     }
 
     /**

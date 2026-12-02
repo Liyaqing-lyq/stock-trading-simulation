@@ -6150,7 +6150,7 @@ public final class WorldRuntime implements AutoCloseable {
         return new EngineeringModel.ReportContext(net, declared,
                 unpaid.max(BigDecimal.ZERO.setScale(2)),
                 position.assets().add(researchAssets), position.liabilities(),
-                position.equity().add(researchProfit));
+                position.equity().add(researchProfit), NamedLaborAccounting.accrued(base.engineering(), companyPartyId));
     }
 
     /**
@@ -9189,6 +9189,8 @@ public final class WorldRuntime implements AutoCloseable {
         TreeSet<String> tools = new TreeSet<>(view.tools());
         if (personalAccountOffered(snapshot, view.personPartyId(), fieldGuidePolicy))
             tools.add(PersonalAccountOpening.TOOL);
+        if (DecisionRun.NAMED_LABOR_GUIDE_V1.equals(fieldGuidePolicy))
+            namedLaborView(snapshot, view.personPartyId()).path("tools").forEach(t -> tools.add(t.asText()));
         if (onsiteDecisionClock() && tools.contains(OnsiteVisit.TOOL)
                 && decisionSiteVisits(snapshot, view.personPartyId(), view.timeMillis(), wake).appointments().stream()
                 .noneMatch(row -> !row.actions().isEmpty())) tools.remove(OnsiteVisit.TOOL);
@@ -9324,6 +9326,18 @@ public final class WorldRuntime implements AutoCloseable {
         String kind;
         Object body;
         switch (tool) {
+            case NamedLabor.PROPOSE, NamedLabor.ACCEPT, NamedLabor.DECLINE, NamedLabor.PERFORM, NamedLabor.PAY -> {
+                if (!DecisionRun.NAMED_LABOR_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool))
+                    throw new IOException("具名劳务须经本人的原始观察授权");
+                String task = forcedTaskId == null ? freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
+                long due = DecisionModel.actionDueMillis(model, recorded.actionId());
+                if (forcedTaskId == null && !accountFocusAvailable(base, binding.personPartyId(), recorded.barrierAtMillis(), due, null))
+                    return focusRejection(recorded, args, "FOCUS_CONFLICT");
+                var request = new NamedLabor.Task(binding.personPartyId(), tool, recorded.actionId(), recorded.barrierAtMillis(),
+                        recorded.cutoffPosition(), recorded.actionId(), mapper.writeValueAsString(laborDraft(tool, args)));
+                return new PlacedAction(recorded.actionId(),tool,NamedLabor.TASK,task,DecisionRun.actionCommandId(recorded.actionId()),
+                        due,mapper.writeValueAsString(request),null,null);
+            }
             case "fund.subscribe", "fund.redeem", "fund.cancel" -> {
                 if (!hasOpenFund()) throw new IOException("当前产品未登记开放式份额");
                 var order = OpenFundTools.command(mapper.readTree(recorded.inputText()),binding.personPartyId(),tool,args);
@@ -9333,7 +9347,7 @@ public final class WorldRuntime implements AutoCloseable {
                         DecisionRun.actionCommandId(recorded.actionId()),due,mapper.writeValueAsString(order),null,null);
             }
             case PersonalAccountOpening.TOOL -> {
-                if (!DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(binding.decisionFieldGuidePolicy())
+                if (!DecisionRun.includesPersonalAccount(binding.decisionFieldGuidePolicy())
                         || !recorded.allowedTools().contains(tool) || !args.isObject() || !args.isEmpty())
                     throw new IOException("本人开户工具合同或参数无效");
                 String task = forcedTaskId == null ? freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
@@ -10920,7 +10934,7 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 continue;
             }
-            if (PersonalAccountOpening.TASK.equals(replanned.kind()) || PendingTask.BANK_ACTION_BEGIN_V1.equals(replanned.kind()) || PendingTask.OPEN_FUND_ORDER_V1.equals(replanned.kind())) {
+            if (PersonalAccountOpening.TASK.equals(replanned.kind()) || NamedLabor.TASK.equals(replanned.kind()) || PendingTask.BANK_ACTION_BEGIN_V1.equals(replanned.kind()) || PendingTask.OPEN_FUND_ORDER_V1.equals(replanned.kind())) {
                 if (task != null) {
                     if (!task.kind().equals(replanned.kind()) || task.dueTimeMillis() != ref.dueMillis()
                             || !task.payload().equals(replanned.payloadJson())) throw new IOException("资金决定待办与原文不同");
@@ -18037,6 +18051,7 @@ public final class WorldRuntime implements AutoCloseable {
             return;
         }
         switch (task.kind()) {
+            case NamedLabor.DEADLINE -> throw new IOException("劳务期限只能随真实本人的委托或承接生成");
             case PendingTask.EXCHANGE_ORDER_V1, PendingTask.EXCHANGE_CANCEL_V1,
                  PendingTask.EXCHANGE_CLOSE_V1, PendingTask.EXCHANGE_EXPIRY_V1, PendingTask.SELL_RESERVE_V1,
                  PendingTask.SELL_CANCEL_V1, PendingTask.FILL_SETTLE_V1,
@@ -18047,7 +18062,7 @@ public final class WorldRuntime implements AutoCloseable {
                  PendingTask.MANUFACTURING_COLLECT_RECEIVABLE_V1,
                  PendingTask.MANUFACTURING_PAY_EXPENSE_BILL_V1,
                  PendingTask.SOCIAL_BLOCK_V1, PendingTask.SOCIAL_UNBLOCK_V1,
-                 PendingTask.SOCIAL_FINISH_V1, PersonalAccountOpening.MANUAL_TASK -> requireReplayedSchedule(commit, candidate,
+                 PendingTask.SOCIAL_FINISH_V1, PersonalAccountOpening.MANUAL_TASK, NamedLabor.TASK -> requireReplayedSchedule(commit, candidate,
                     previous, task);
             case PendingTask.CASH_TRANSFER_V1 -> {
                 // 现金排程已由 validateCashSchedule 按原 ScheduleCommand 整批重建（含通知到期）
@@ -18474,6 +18489,7 @@ public final class WorldRuntime implements AutoCloseable {
         switch (task.kind()) {
             case PersonalAccountOpening.MANUAL_TASK -> schedulePersonalAccountOpening(
                     readScheduleContent(commit, PersonalAccountOpening.Manual.class, "本人开户"));
+            case NamedLabor.TASK -> scheduleLaborManual(readScheduleContent(commit, NamedLabor.Task.class, "具名劳务"));
             case PendingTask.EXCHANGE_ORDER_V1 -> {
                 OrderCommand command = readScheduleContent(commit, OrderCommand.class, "订单");
                 scheduleOrder(command.commandId(), command.taskId(), command.dueTimeMillis(),
@@ -20066,6 +20082,7 @@ public final class WorldRuntime implements AutoCloseable {
      */
     private void executeTask(PendingTask task) throws IOException {
         switch (task.kind()) {
+            case NamedLabor.TASK, NamedLabor.DEADLINE -> completeNamedLabor(task);
             case PersonalAccountOpening.TASK, PersonalAccountOpening.MANUAL_TASK -> {
                 var frame = personalAccountTaskFrame(state, task);
                 commitAndApply(frame.commandId(), frame.content(), frame.result(), frame.events(), frame.state());
@@ -22697,6 +22714,10 @@ public final class WorldRuntime implements AutoCloseable {
                                                       String excludeTaskId) {
         List<InterviewModel.Interval> busy = new ArrayList<>();
         for (PendingTask task : base.pending()) {
+            if (NamedLabor.TASK.equals(task.kind()) && !task.taskId().equals(excludeTaskId)) {
+                var work = laborRequest(task);
+                if (person.equals(work.person())) busy.add(new InterviewModel.Interval(work.observedMillis(), task.dueTimeMillis()));
+            }
             if (PersonalAccountOpening.MANUAL_TASK.equals(task.kind()) && !task.taskId().equals(excludeTaskId)) {
                 var manual = manualAccountApplication(task);
                 if (person.equals(manual.personPartyId()))
@@ -25639,6 +25660,14 @@ public final class WorldRuntime implements AutoCloseable {
                     + charter.companyPartyId());
         }
         if (previous == null || previous.engineering() == null) {
+            return;
+        }
+        if (!Objects.equals(previous.engineering().labor(), run.labor()) ||
+                commit.events().stream().anyMatch(e -> "NAMED_LABOR_CONTRACT_V1".equals(e.type()))) {
+            var original = commit.commandId().startsWith("task:") ? pendingOf(previous, commit.commandId().substring(5)) : null;
+            if (original == null || !(NamedLabor.TASK.equals(original.kind()) || NamedLabor.DEADLINE.equals(original.kind())))
+                throw new IOException("具名劳务合同或回执只能由原劳务待办产生");
+            requireDerivedTaskFrame(candidate, commit, previous, original);
             return;
         }
         if (researchOnly(previous, commit)) {
@@ -29611,7 +29640,8 @@ public final class WorldRuntime implements AutoCloseable {
         for (WorldEvent event : commit.events()) {
             boolean primaryCapital = resourceEquity(ownerId) && "OPERATIONS_OK:PRIMARY_SHARES_DELIVERED".equals(commit.result())
                     && "RESOURCE_PRIMARY_CAPITAL_V1".equals(event.type());
-            if (!"CAPITAL_FLOW_V1".equals(event.type()) && !primaryCapital && !(hasOpenFund() && OpenFundUnits.PRODUCT.equals(ownerId)
+            boolean laborIncome = NamedLaborAccounting.FLOW_EVENT.equals(event.type());
+            if (!"CAPITAL_FLOW_V1".equals(event.type()) && !laborIncome && !primaryCapital && !(hasOpenFund() && OpenFundUnits.PRODUCT.equals(ownerId)
                     && commit.commandId().startsWith("task:open-fund-cycle:") && "FUND_CONFIRMED".equals(commit.result())
                     && "OPEN_FUND_EQUITY_FLOW_V1".equals(event.type()))) {
                 continue;
@@ -29622,7 +29652,7 @@ public final class WorldRuntime implements AutoCloseable {
             } catch (IOException | RuntimeException invalid) {
                 throw new IllegalStateException("资本事实无法解析：" + event.eventId(), invalid);
             }
-            if (report.fromOwnerId().equals(ownerId) || report.toOwnerId().equals(ownerId)) {
+            if (report.toOwnerId().equals(ownerId) || (!laborIncome && report.fromOwnerId().equals(ownerId))) {
                 flows.add(report);
             }
         }
@@ -29658,7 +29688,7 @@ public final class WorldRuntime implements AutoCloseable {
                 } else frame = capitalFrame(commit);
             } catch (IOException invalid) { throw new IllegalStateException("已确认经济快照无法读取", invalid); }
             boolean hasFlows = commit.events().stream().anyMatch(event -> switch (event.type()) {
-                case "CAPITAL_FLOW_V1", "RESOURCE_PRIMARY_CAPITAL_V1", "OPEN_FUND_EQUITY_FLOW_V1" -> true;
+                case "CAPITAL_FLOW_V1", "RESOURCE_PRIMARY_CAPITAL_V1", "OPEN_FUND_EQUITY_FLOW_V1", NamedLaborAccounting.FLOW_EVENT -> true;
                 default -> false;
             });
             if (hasFlows || !frame.sameEconomyAtSameTime(lastReturnFrame)) {
@@ -31972,35 +32002,42 @@ public final class WorldRuntime implements AutoCloseable {
 
     private JsonNode decisionEngineeringInput(WorldState cut, RoleTradingView view, String policy, String boardPolicy,
                                               String fundPolicy, String fieldGuidePolicy, long now) {
+        String observedRun = DecisionRun.NAMED_LABOR_GUIDE_V1.equals(fieldGuidePolicy) ? manifest.policyRunId() : cut.runId();
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
-                || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())))
+                || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
         var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null);
         if (fieldGuidePolicy != null) {
-            boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy);
+            boolean laborGuide = DecisionRun.NAMED_LABOR_GUIDE_V1.equals(fieldGuidePolicy);
+            boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy) || laborGuide;
             if (!(DecisionRun.DECISION_FIELD_GUIDE_V1.equals(fieldGuidePolicy) || accountGuide)
                     || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(accountGuide ? manifest.policyRunId() : cut.runId())
                     || !(input.path("contactHistory") instanceof com.fasterxml.jackson.databind.node.ObjectNode history))
                 throw new IllegalArgumentException("当前世界未启用决定字段说明");
             PersonalContactHistory.describeReferenceTools(history);
             RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
+            if (laborGuide) {
+                var labor = namedLaborView(cut, view.personPartyId());
+                if (!labor.path("companies").isEmpty() || !labor.path("contracts").isEmpty() || labor.has("lastResult") || !labor.path("pending").isEmpty())
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) input).set("namedLabor", labor);
+            }
             if (personalAccountOffered(cut, view.personPartyId(), fieldGuidePolicy))
                 ((com.fasterxml.jackson.databind.node.ObjectNode) input).putObject("personalAccountApplication")
                         .put("version", fieldGuidePolicy).put("personPartyId", view.personPartyId());
         }
         if (fundPolicy != null) {
-            if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())
+            if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)
                     || !(input instanceof com.fasterxml.jackson.databind.node.ObjectNode fields))
                 throw new IllegalArgumentException("当前世界未启用基金岗位观察");
             if (FundOfficeContacts.holdsProductOffice(view, cut.roles().access()))
                 fields.put("fundOfficeContextPolicy", fundPolicy);
         }
         if (policy == null) return input;
-        if (!DecisionRun.MARKET_OBSERVATION_V1.equals(policy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(cut.runId())
+        if (!DecisionRun.MARKET_OBSERVATION_V1.equals(policy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)
                 || !(input instanceof com.fasterxml.jackson.databind.node.ObjectNode fields)) {
             throw new IllegalArgumentException("当前世界未启用证券观察");
         }
-        var facts = MarketDecisionFacts.project(snapshotOf(cut), view, DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy));
+        var facts = MarketDecisionFacts.project(snapshotOf(cut), view, DecisionRun.includesPersonalAccount(fieldGuidePolicy));
         if (facts != null) fields.set("marketDecisionFacts", facts);
         return fields;
     }
@@ -39863,8 +39900,309 @@ public final class WorldRuntime implements AutoCloseable {
                 base.accounts(), person, base.position()+1, base.timeMillis());
     }
 
+    /** 具名工程核验合同的本人视图，仅本公司经理和被邀请的自然人可看相应合同。 */
+    public synchronized com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(String person) {
+        requireOpen();
+        return namedLaborView(state, person);
+    }
+
+    private com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(WorldState base, String person) {
+        long now = base.timeMillis();
+        var result = mapper.createObjectNode().put("version", DecisionRun.NAMED_LABOR_GUIDE_V1)
+                .put("personPartyId", person).put("observedMillis", Long.toString(now));
+        var companies = result.putArray("companies"); var contracts = result.putArray("contracts"); var tools = result.putArray("tools");
+        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) || base.engineering() == null) return result;
+        var allowed = new TreeSet<String>();
+        for (var company : base.engineering().config().companies()) {
+            if (!activeManager(base.roles(), person, company.companyPartyId(), now) || company.contracts().isEmpty()) continue;
+            var board = base.engineering().boardOf(company.companyPartyId()).board();
+            long period = now / PeriodicModel.PERIOD_MILLIS;
+            var category = BoardModel.BudgetCategory.PRODUCTION_LABOR;
+            var budget = board.budget(period,category) == null ? ZERO : BoardModel.availableBudget(board,period,category);
+            var cash = transferableCash(base.exchange(),base.accounts(),company.companyAccountId(),now);
+            var view = companies.addObject().put("companyPartyId",company.companyPartyId())
+                    .put("availableLaborBudget",budget.toPlainString()).put("availableCash",cash.toPlainString())
+                    .put("periodEndMillis",Long.toString(Math.multiplyExact(period + 1, PeriodicModel.PERIOD_MILLIS)));
+            var people = view.putArray("contacts"); laborContacts(base,person,now).forEach(people::add);
+            var rows = view.putArray("opportunities");
+            for (var plan : company.contracts()) {
+                if (!laborSource(base,plan.contractId(),now) || claimedLaborScope(base,company.companyPartyId(),plan.contractId(),null)) continue;
+                rows.addObject().put("opportunityId",plan.contractId()).put("docId",opportunityDoc(plan.contractId())).put("version",1);
+            }
+            var completed = view.putArray("completedWorkOrders");
+            for (var work : base.engineering().stateOf(company.companyPartyId()).workOrders().values()) {
+                if (work.status() == EngineeringModel.WorkStatus.COMPLETED && !claimedLaborScope(base,company.companyPartyId(),work.contractId(),work.workId()))
+                    completed.addObject().put("workId", work.workId()).put("opportunityId",work.contractId())
+                            .put("completedAtMillis",Long.toString(work.completesAt())).put("units",Long.toString(work.units()));
+            }
+            if ((!rows.isEmpty() || !completed.isEmpty()) && !people.isEmpty() && budget.signum() > 0 && cash.signum() > 0) allowed.add(NamedLabor.PROPOSE);
+        }
+        for (var c : base.engineering().namedLabor().contracts().values()) {
+            boolean worker = person.equals(c.workerPartyId());
+            boolean manager = activeManager(base.roles(),person,c.companyPartyId(),now);
+            if (!worker && !manager) continue;
+            var row = contracts.addObject().put("offerId",c.offerId()).put("companyPartyId",c.companyPartyId())
+                    .put("managerPartyId",c.managerPartyId()).put("workerPartyId",c.workerPartyId()).put("opportunityId",c.opportunityId())
+                    .put("docId",c.docId()).put("version",c.version()).put("wage",c.wage().toPlainString())
+                    .put("acceptByMillis",Long.toString(c.acceptByMillis())).put("deliverByMillis",Long.toString(c.deliverByMillis()))
+                    .put("status",c.status().name());
+            if (c.report() != null) row.set("report", mapper.valueToTree(c.report()));
+            if (c.workId() != null) row.put("workId", c.workId());
+            var actions = row.putArray("actions");
+            if (worker && c.status()==NamedLabor.Status.OFFERED && Math.addExact(now, NamedLabor.duration(base.decisions().state().config(),NamedLabor.ACCEPT)) < c.acceptByMillis()) {
+                actions.add(NamedLabor.ACCEPT); actions.add(NamedLabor.DECLINE);
+            }
+            if (worker && c.status()==NamedLabor.Status.ACCEPTED && Math.addExact(now, NamedLabor.duration(base.decisions().state().config(),NamedLabor.PERFORM)) < c.deliverByMillis() && laborRead(base,person,c,now))
+                actions.add(NamedLabor.PERFORM);
+            if (manager && !worker && c.status()==NamedLabor.Status.COMPLETED && laborAccount(base,c.workerPartyId(),c.workerOwnerId()) != null
+                    && transferableCash(base.exchange(), base.accounts(), base.engineering().config().specOf(c.companyPartyId()).companyAccountId(),now).compareTo(c.wage()) >= 0)
+                actions.add(NamedLabor.PAY);
+            actions.forEach(a -> allowed.add(a.asText()));
+        }
+        allowed.forEach(tools::add);
+        if (!companies.isEmpty() || !contracts.isEmpty() || base.engineering().labor()!=null) {
+            var recent=base.engineering().namedLabor().lastResults().get(person);
+            if(recent!=null) result.putObject("lastResult").put("tool",recent.tool()).put("commandId",recent.commandId())
+                    .put("timeMillis",Long.toString(recent.timeMillis())).put("result",recent.result());
+            var pending=result.putArray("pending");
+            for(var task:base.pending()) if(NamedLabor.TASK.equals(task.kind())) {
+                var work=laborRequest(task);
+                if(person.equals(work.person())) pending.addObject().put("tool",work.tool()).put("commandId",work.clientId()).put("dueTimeMillis",Long.toString(task.dueTimeMillis()));
+            }
+        }
+        return result;
+    }
+
+    private boolean laborSource(WorldState base, String opportunity, long now) {
+        return base.information().information().documents().stream().anyMatch(d -> d.docId().equals(opportunityDoc(opportunity))
+                && d.audience().kind()==InformationModel.AudienceKind.PUBLIC && !d.versions().isEmpty() && d.versions().get(0).publishedAt() <= now);
+    }
+
+    private boolean laborRead(WorldState base, String person, NamedLabor.Contract c, long now) {
+        return base.information().information().observations().stream().anyMatch(r -> r.personPartyId().equals(person)
+                && r.docId().equals(c.docId()) && r.version()==c.version() && r.completedAt()<=now)
+                && stillRecalled(base.information(),person,c.docId(),c.version(),now);
+    }
+
+    private boolean claimedLaborScope(WorldState base, String company, String opportunity, String work) {
+        return base.engineering().namedLabor().contracts().values().stream()
+                .anyMatch(c -> c.companyPartyId().equals(company) && c.opportunityId().equals(opportunity)
+                        && Objects.equals(work,c.workId()) && c.reservesScope());
+    }
+
+    private List<String> laborContacts(WorldState base, String person, long now) {
+        var social = base.social().state(); var info = base.information().information(); var ctx = socialContext(base);
+        return SocialMessageModel.recallableContacts(social, info, ctx, person, now).stream()
+                .filter(a -> !person.equals(a.targetPartyId()) && SocialMessageModel.reachable(social, info, ctx, person, a.targetPartyId(),a.channel(),now))
+                .map(InterviewRun.ContactEntry::targetPartyId).distinct().sorted().toList();
+    }
+
+    private String laborAccount(WorldState base,String person,String ownerId) {
+        return base.roles().access().personAccounts().stream().filter(a -> a.personPartyId().equals(person))
+                .map(RoleAccess.PersonAccount::accountId).filter(id -> base.accounts().get(id) != null
+                && ownerId.equals(base.accounts().get(id).ownerId())).sorted().findFirst().orElse(null);
+    }
+
+    private Object laborDraft(String tool, JsonNode args) throws IOException {
+        if (!args.isObject()) throw new IllegalArgumentException("劳务参数必须是对象");
+        return switch(tool) {
+            case NamedLabor.PROPOSE -> strict(NamedLabor.Proposal.class,args);
+            case NamedLabor.ACCEPT, NamedLabor.DECLINE, NamedLabor.PAY -> strict(NamedLabor.Reference.class,args);
+            case NamedLabor.PERFORM -> strict(NamedLabor.Delivery.class,args);
+            default -> throw new IllegalArgumentException("未知工程资料劳务动作");
+        };
+    }
+
+    /** 在具名人工接管的子卷中按本人观察排程工程资料委托、回复、履约或兑付。 */
+    public synchronized Map<String,String> scheduleNamedLabor(WorldRoleSession session,long observedMillis,String clientId,String tool,JsonNode args) throws IOException {
+        if (session.runtime()!=this || session.observedPosition()==null) throw new IllegalArgumentException("需要本运行的本人会话");
+        var command = new NamedLabor.Task(session.personPartyId(), tool, clientId, observedMillis,
+                null, null, mapper.writeValueAsString(laborDraft(tool,args)));
+        return scheduleLaborManual(command);
+    }
+
+    private Map<String,String> scheduleLaborManual(NamedLabor.Task request) throws IOException {
+        requireOpen(); requireWriter(); requireNotPaused();
+        if (branchOrigin==null || branchOrigin.kind()!=BranchOrigin.Kind.GOD_TAKEOVER || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId())
+                || !RunManifest.MARKED_TAKEOVER_BRANCH.equals(manifest.dataVersions().get(RunManifest.PERSON_TAKEOVER_POLICY)) || request.decisionId()!=null
+                || request.observedPosition()!=null || request.clientId()==null || request.clientId().isBlank() || request.clientId().length()>128)
+            throw new IllegalArgumentException("具名劳务须在本人的接管分支办理并使用有效命令标识");
+        var args=mapper.readTree(request.args());
+        if (!request.args().equals(mapper.writeValueAsString(laborDraft(request.tool(),args)))) throw new IllegalArgumentException("劳务参数不合法");
+        String command=request.manualCommand(), taskId=command+":task", body=mapper.writeValueAsString(request);
+        long due=Math.addExact(request.observedMillis(),NamedLabor.duration(state.decisions().state().config(),request.tool()));
+        String receipt=state.commandOutcomes().get(command);
+        if (receipt!=null) requireSameSchedule(command,taskId,due,WorldScheduler.Phase.COMPLETION,NamedLabor.TASK,body);
+        else {
+            if (request.observedMillis()!=state.timeMillis()) throw new IllegalStateException("本人劳务观察时点已变化");
+            boolean offered=false;
+            for(var allowed:namedLaborView(state,request.person()).path("tools")) if(request.tool().equals(allowed.asText())) offered=true;
+            if(!offered) throw new IllegalArgumentException("当前本人没有此项可用劳务动作");
+            if(!accountFocusAvailable(state,request.person(),state.timeMillis(),due,null)) throw new IllegalArgumentException("本人劳务动作与既有工时冲突");
+            requireSchedulable(due,taskId);
+            receipt=scheduleCompletionTask(new PendingTask(taskId,due,WorldScheduler.Phase.COMPLETION,NamedLabor.TASK,body),command,body);
+        }
+        return Map.of("receipt",receipt,"dueTimeMillis",Long.toString(due));
+    }
+
+    private NamedLabor.Task laborRequest(PendingTask task) {
+        try { return mapper.readValue(task.payload(),NamedLabor.Task.class); }
+        catch(IOException invalid) { throw new IllegalArgumentException("具名劳务待办正文无效",invalid); }
+    }
+
+    private record LaborChange(String result, NamedLabor.Contract contract, BoardModel.State board,
+                               Map<String,CashLedger.CashAccount> accounts, CapitalFlowReport flow,
+                               NamedLabor.Deadline nextDeadline, long deadlineAt) {}
+
+    private static class LaborRejected extends RuntimeException {
+        LaborRejected(String reason) { super(reason); }
+    }
+    private static void requireLabor(boolean allowed,String reason) {
+        if (!allowed) throw new LaborRejected(reason);
+    }
+
+    private LaborChange proposeLabor(WorldState base, NamedLabor.Task request, long now, NamedLabor.Proposal draft) {
+        var company=base.engineering().config().specOf(draft.companyPartyId());
+        requireLabor(company!=null && activeManager(base.roles(),request.person(),draft.companyPartyId(),now),"NOT_AUTHORIZED");
+        requireLabor(!request.person().equals(draft.workerPartyId()) && laborContacts(base,request.person(),now).contains(draft.workerPartyId()),"WORKER_NOT_REACHABLE");
+        var owner=registry.owners().stream().filter(o -> o.kind()==OpeningRegistry.OwnerKind.PERSON && draft.workerPartyId().equals(o.partyId())).findFirst().orElse(null);
+        requireLabor(owner!=null && !"research-system".equals(draft.workerPartyId()),"WORKER_NOT_ELIGIBLE");
+        requireLabor(!base.engineering().namedLabor().contracts().containsKey(draft.offerId()),"OFFER_ID_ALREADY_USED");
+        requireLabor(company.contracts().stream().anyMatch(p -> p.contractId().equals(draft.opportunityId()))
+                && laborSource(base,draft.opportunityId(),now),"OPPORTUNITY_UNAVAILABLE");
+        String document=opportunityDoc(draft.opportunityId());
+        if (draft.workId()!=null) {
+            var work=base.engineering().stateOf(company.companyPartyId()).workOrders().get(draft.workId());
+            requireLabor(work!=null && work.status()==EngineeringModel.WorkStatus.COMPLETED && work.contractId().equals(draft.opportunityId())
+                    && work.completesAt()<=now,"WORK_NOT_COMPLETED");
+            document="labor-work-order:"+draft.offerId();
+            String reservedDoc=document;
+            requireLabor(base.information().information().documents().stream().noneMatch(d -> d.docId().equals(reservedDoc)),"SOURCE_ID_ALREADY_USED");
+        }
+        requireLabor(!claimedLaborScope(base,company.companyPartyId(),draft.opportunityId(),draft.workId()),"REPORT_ALREADY_COMMISSIONED");
+        long period=now/PeriodicModel.PERIOD_MILLIS;
+        requireLabor(draft.acceptByMillis()>now && (draft.deliverByMillis()-1)/PeriodicModel.PERIOD_MILLIS==period,"INVALID_DEADLINE");
+        requireLabor(transferableCash(base.exchange(),base.accounts(),company.companyAccountId(),now).compareTo(draft.wage())>=0,"INSUFFICIENT_TRANSFERABLE_CASH");
+        var reserve=NamedLaborAccounting.reserve(base.engineering().boardOf(company.companyPartyId()).board(),now,draft.offerId(),period,draft.wage());
+        requireLabor(reserve.accepted(),reserve.reason());
+        var contract=new NamedLabor.Contract(draft.offerId(),company.companyPartyId(),request.person(),draft.workerPartyId(),owner.ownerId(),
+                null,draft.opportunityId(),document,1L,draft.wage(),draft.acceptByMillis(),draft.deliverByMillis(),now,
+                NamedLabor.Status.OFFERED,null,null,draft.workId());
+        return new LaborChange("OFFERED",contract,reserve.state(),base.accounts(),null,new NamedLabor.Deadline(contract.offerId(),true),contract.acceptByMillis());
+    }
+
+    private LaborChange releaseLabor(WorldState base, NamedLabor.Contract c,long now,NamedLabor.Status status) {
+        var release=NamedLaborAccounting.release(base.engineering().boardOf(c.companyPartyId()).board(),now,c.offerId(),c.wage());
+        if(!release.accepted()) throw new IllegalStateException("具名劳务合同缺少原预算承诺：" + release.reason());
+        return new LaborChange(status.name(),c.transition(status,null,null),release.state(),base.accounts(),null,null,0);
+    }
+
+    private LaborChange settleLabor(WorldState base,NamedLabor.Contract c,long now,String taskId,String command,boolean justCompleted) {
+        var company=base.engineering().config().specOf(c.companyPartyId());
+        var board=base.engineering().boardOf(c.companyPartyId()).board();
+        String account=laborAccount(base,c.workerPartyId(),c.workerOwnerId());
+        if(account!=null) {
+            var pay=NamedLaborAccounting.pay(board,base.accounts(),transferableCash(base.exchange(),base.accounts(),company.companyAccountId(),now),
+                    company,base.roles().access(),c.offerId(),c.workerPartyId(),account,c.wage(),now,taskId,command,base.position()+1,c.report().reportId());
+            if(pay.paid()) return new LaborChange("PAID",c.withPayee(account).transition(NamedLabor.Status.PAID,c.report(),now),pay.board(),pay.accounts(),pay.flow(),null,0);
+            if(!justCompleted) throw new LaborRejected(pay.reason());
+        } else if(!justCompleted) throw new LaborRejected("PAYEE_ACCOUNT_UNAVAILABLE");
+        return new LaborChange("COMPLETED_UNPAID",c,board,base.accounts(),null,null,0);
+    }
+
+    private LaborChange executeLaborAction(WorldState base, PendingTask task,NamedLabor.Task request) throws IOException {
+        long now=task.dueTimeMillis();
+        requireLabor(accountFocusAvailable(base,request.person(),request.observedMillis(),now,task.taskId()),"FOCUS_CONFLICT");
+        JsonNode args=mapper.readTree(request.args());
+        Object draft=laborDraft(request.tool(),args);
+        if(draft instanceof NamedLabor.Proposal proposal) return proposeLabor(base,request,now,proposal);
+        var c=base.engineering().namedLabor().contracts().get(args.path("offerId").asText());
+        requireLabor(c!=null && (request.person().equals(c.workerPartyId()) || activeManager(base.roles(),request.person(),c.companyPartyId(),now)),"NOT_AUTHORIZED");
+        var board=base.engineering().boardOf(c.companyPartyId()).board();
+        String command=request.decisionId()==null?request.manualCommand():DecisionRun.actionCommandId(request.decisionId());
+        if(NamedLabor.PAY.equals(request.tool())) {
+            requireLabor(!request.person().equals(c.workerPartyId()) && activeManager(base.roles(),request.person(),c.companyPartyId(),now)
+                    && c.status()==NamedLabor.Status.COMPLETED,"NOT_AUTHORIZED");
+            return settleLabor(base,c,now,task.taskId(),command,false);
+        }
+        requireLabor(request.person().equals(c.workerPartyId()),"NOT_AUTHORIZED");
+        if(NamedLabor.ACCEPT.equals(request.tool()) || NamedLabor.DECLINE.equals(request.tool())) {
+            requireLabor(c.status()==NamedLabor.Status.OFFERED && now<c.acceptByMillis(),"OFFER_NOT_OPEN");
+            if(NamedLabor.DECLINE.equals(request.tool())) return releaseLabor(base,c,now,NamedLabor.Status.DECLINED);
+            return new LaborChange("ACCEPTED",c.transition(NamedLabor.Status.ACCEPTED,null,null),board,base.accounts(),null,
+                    new NamedLabor.Deadline(c.offerId(),false),c.deliverByMillis());
+        }
+        requireLabor(c.status()==NamedLabor.Status.ACCEPTED && now<c.deliverByMillis(),"WORK_NOT_DUE");
+        requireLabor(laborRead(base,request.person(),c,now),"SOURCE_NOT_READ");
+        var plan=base.engineering().config().specOf(c.companyPartyId()).contracts().stream().filter(p -> p.contractId().equals(c.opportunityId())).findFirst().orElseThrow();
+        var delivery=(NamedLabor.Delivery)draft;
+        long units=c.workId()==null ? plan.trancheUnits().stream().mapToLong(Long::longValue).reduce(0,Math::addExact)
+                : base.engineering().stateOf(c.companyPartyId()).workOrders().get(c.workId()).units();
+        requireLabor(delivery.totalUnits()==units && delivery.unitPrice().compareTo(plan.unitPrice())==0,"REPORT_TERMS_MISMATCH");
+        var report=new NamedLabor.Report("labor-report:"+c.offerId(),request.person(),c.docId(),c.version(),now,delivery.unitPrice(),units,delivery.findings());
+        return settleLabor(base,c.transition(NamedLabor.Status.COMPLETED,report,null),now,task.taskId(),command,true);
+    }
+
+    private void completeNamedLabor(PendingTask task) throws IOException {
+        var base=state; var run=base.engineering(); long now=task.dueTimeMillis();
+        var pending=new ArrayList<>(base.pending()); if(!pending.remove(task)) throw new IllegalStateException("没有这笔具名劳务待办");
+        var used=new LinkedHashSet<>(base.usedTaskIds()); var events=new ArrayList<WorldEvent>();
+        events.add(new WorldEvent("task-completed:"+task.taskId(),"TASK_COMPLETED_V1",task.payload()));
+        LaborChange change=null; String result="DEADLINE_NO_CHANGE";
+        if(NamedLabor.DEADLINE.equals(task.kind())) {
+            var deadline=mapper.readValue(task.payload(),NamedLabor.Deadline.class); var c=run.namedLabor().contracts().get(deadline.offerId());
+            if(c==null || now!=(deadline.acceptance()?c.acceptByMillis():c.deliverByMillis())) throw new IllegalStateException("劳务时限与合同不一致");
+            if(c.status()==(deadline.acceptance()?NamedLabor.Status.OFFERED:NamedLabor.Status.ACCEPTED)) change=releaseLabor(base,c,now,NamedLabor.Status.EXPIRED);
+        } else {
+            var request=laborRequest(task);
+            if(request.decisionId()==null) {
+                if(!task.taskId().equals(request.manualCommand()+":task") || !task.payload().equals(base.commandContents().get(request.manualCommand())))
+                    throw new IllegalArgumentException("劳务待办缺少其原始申请");
+            } else {
+                var ref=base.decisions().actionRef(request.decisionId()); var binding=base.decisions().binding(request.decisionId());
+                if(ref==null || binding==null || !ref.taskId().equals(task.taskId()) || !ref.tool().equals(request.tool()) ||
+                        !request.person().equals(binding.personPartyId()) || !DecisionRun.NAMED_LABOR_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
+                    throw new IllegalArgumentException("具名劳务缺少本人的冻结授权");
+            }
+            try { change=executeLaborAction(base,task,request); }
+            catch(LaborRejected refused) { result="REJECTED:"+refused.getMessage(); }
+        }
+        var accounts=base.accounts();
+        var information=base.information();
+        if(change!=null) {
+            var c=change.contract(); result=change.result(); accounts=change.accounts();
+            if (c.status()==NamedLabor.Status.OFFERED && c.workId()!=null) {
+                var work=run.stateOf(c.companyPartyId()).workOrders().get(c.workId());
+                var contract=run.stateOf(c.companyPartyId()).contracts().get(c.opportunityId());
+                var origin=information.information().documents().stream().filter(d->d.docId().equals(opportunityDoc(c.opportunityId()))).findFirst().orElseThrow();
+                String body="工程公司 "+c.companyPartyId()+"；合同 "+c.opportunityId()+"；工单 "+work.workId()+"；实际完工时点="+work.completesAt()
+                        +"；实际完成单位数="+work.units()+"；合同单位价格="+contract.unitPrice().toPlainString()+"。";
+                var material=new InformationModel.VersionDraft("具名完工单核验材料 "+work.workId(),body,"董事会授权经理提供的已完工登记摘录",
+                        now,origin.versions().get(0).readDurationMillis(),List.of());
+                information=information.withInformation(InformationModel.publish(information.information(),c.docId(),c.managerPartyId(),
+                        InformationModel.Audience.direct(c.workerPartyId()),material));
+            }
+            run=run.withBoard(c.companyPartyId(),run.boardOf(c.companyPartyId()).withBoard(change.board())).withLabor(run.namedLabor().with(c));
+            events.add(new WorldEvent("named-labor:"+task.taskId(),"NAMED_LABOR_CONTRACT_V1",mapper.writeValueAsString(c)));
+            if(change.flow()!=null) events.add(new WorldEvent(change.flow().flowId(),NamedLaborAccounting.FLOW_EVENT,mapper.writeValueAsString(change.flow())));
+            if(change.nextDeadline()!=null) {
+                String id=freeTaskId(base,"named-labor-deadline:"+task.taskId()); var deadline=new PendingTask(id,change.deadlineAt(),WorldScheduler.Phase.RULES,
+                        NamedLabor.DEADLINE,mapper.writeValueAsString(change.nextDeadline()));
+                pending.add(deadline);used.add(id);events.add(new WorldEvent("task-scheduled:"+id,"TASK_SCHEDULED_V1",mapper.writeValueAsString(deadline)));
+            }
+        }
+        if(NamedLabor.TASK.equals(task.kind())) {
+            var work=laborRequest(task);
+            run=run.withLabor(run.namedLabor().withResult(work.person(),new NamedLabor.Result(work.tool(),work.clientId(),now,result)));
+        }
+        var candidate=next(now,task.phase().name(),accounts,pending,base.delivered(),used,base.commandContents(),base.commandOutcomes(),
+                base.securities(),base.exchange(),base.manufacturing(),base.governance(),base.roles(),information,base.trading(),base.decisions(),
+                base.dividends(),base.beliefs(),base.media(),base.interviews(),base.evidence(),base.social(),run,base.bank(),base.bankActions(),base.companyGovernance(),base.groups());
+        commitAndApply("task:"+task.taskId(),task.payload(),result,events,candidate);
+    }
+
     private boolean personalAccountOffered(WorldState cut, String person, String policy) {
-        return DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(policy) && personalAccountReceipt(cut, person) != null
+        return (DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(policy) || DecisionRun.NAMED_LABOR_GUIDE_V1.equals(policy)) && personalAccountReceipt(cut, person) != null
                 && activeInterviewTurn(cut, person) == null
                 && pendingPersonalAccountOpening(cut, person) == null;
     }
@@ -39991,7 +40329,7 @@ public final class WorldRuntime implements AutoCloseable {
             var ref = base.decisions().actionRef(action.actionId());
             var binding = base.decisions().binding(action.actionId());
             if (ref == null || binding == null || !ref.taskId().equals(task.taskId()) || !ref.tool().equals(PersonalAccountOpening.TOOL)
-                    || !binding.personPartyId().equals(action.personPartyId()) || !DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
+                    || !binding.personPartyId().equals(action.personPartyId()) || !DecisionRun.includesPersonalAccount(binding.decisionFieldGuidePolicy()))
                 throw new IllegalArgumentException("开户待办没有本人决定的原始授权");
             person = action.personPartyId();
         }

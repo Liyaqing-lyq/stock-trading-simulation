@@ -421,6 +421,8 @@ public final class WorldWebHost implements AutoCloseable {
             edu.cufe.auction.world.RoleInputTables.expand(facts);
         }
         facts.remove(List.of("time", "observedAt", "wakeReason", "pendingActions"));
+        if (facts.at("/engineering/namedLabor") instanceof com.fasterxml.jackson.databind.node.ObjectNode labor)
+            labor.remove("observedMillis");
         // 付费请求附带滚动分钟行情和成本明细；普通行情、持仓及现行授权仍由免费视图检查。
         if (facts.path("engineering") instanceof com.fasterxml.jackson.databind.node.ObjectNode engineering)
             engineering.remove("marketDecisionFacts");
@@ -484,7 +486,7 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
         return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1 : null;
+                ? DecisionRun.NAMED_LABOR_GUIDE_V1 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {
@@ -5101,6 +5103,18 @@ public final class WorldWebHost implements AutoCloseable {
 
     com.fasterxml.jackson.databind.node.ObjectNode personalOrders(String person) throws Exception {
         return call(() -> edu.cufe.auction.world.PersonalOrderDesk.view(readyNow(), person));
+    }
+
+    com.fasterxml.jackson.databind.node.ObjectNode namedLabor(String person) throws Exception {
+        return call(() -> readyNow().namedLaborView(person));
+    }
+
+    Map<String, String> scheduleNamedLabor(String person, long observed, String command, String tool,
+                                          com.fasterxml.jackson.databind.JsonNode args) throws Exception {
+        return call(() -> {
+            var world = readyNow();
+            return world.scheduleNamedLabor(world.openRoleSession(person), observed, command, tool, args);
+        });
     }
 
     Map<String, String> openPersonalAccount(String person, long observed, String command) throws Exception {

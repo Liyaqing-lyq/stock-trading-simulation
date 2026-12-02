@@ -14,6 +14,7 @@ READ = "INFORMATION_OBSERVATION_V1"
 TRADE = "EXCHANGE_TRADE_V1"
 ORDER = "EXCHANGE_ORDER_REPORT_V1"
 PERSONAL_ACCOUNT_OPENED = "PERSONAL_SECURITIES_ACCOUNT_OPENED_V1"
+LABOR_PERSONAL_CAPITAL_FLOW = "LABOR_PERSONAL_CAPITAL_FLOW_V1"
 
 
 READING_POLICY = {"document-reading-clock": "body-pacing-300-v1"}
@@ -683,6 +684,82 @@ def checked_dividend(frame, now, book, previous_cash, cash, issuer_symbol, previ
     return {**row, "cashPaid": proof["total"], "recipients": legs}
 
 
+def checked_labor_payments(frame, now, engineering, access, accounts, previous_cash, seen):
+    """同一确认帧须有具名报告、已付合同、已用的既有预算及一进一出的实际现金。"""
+    contracts = ((engineering or {}).get("labor") or {}).get("contracts", {})
+    receipts = [event for event in frame["events"] if event["type"] == LABOR_PERSONAL_CAPITAL_FLOW]
+    if not contracts and not receipts and not seen:
+        return []
+    paid = {key for key, contract in contracts.items() if contract["status"] == "PAID"}
+    if not seen <= paid:
+        raise ValueError("已实付的劳务合同在后续确认点消失")
+    employers = {c["companyPartyId"]: c for c in engineering["config"]["companies"]}
+    bindings = {(b["personPartyId"], b["accountId"]) for b in access["personAccounts"]}
+    for key, contract in contracts.items():
+        if contract["status"] not in ("COMPLETED", "PAID"):
+            continue
+        report = contract.get("report") or {}
+        company = employers[contract["companyPartyId"]]
+        scope = next((c for c in company["contracts"] if c["contractId"] == contract["opportunityId"]), None)
+        units = sum(scope["trancheUnits"]) if scope else None
+        if contract.get("workId") is not None:
+            work = engineering["companies"][contract["companyPartyId"]]["workOrders"].get(contract["workId"])
+            if (not work or work["workId"] != contract["workId"] or work["status"] != "COMPLETED"
+                    or work["contractId"] != contract["opportunityId"] or contract["docId"] != "labor-work-order:" + key):
+                raise ValueError("具名工单核验必须关联同公司已完工单及本人专用摘录")
+            units = work["units"]
+        if (scope is None or key != contract["offerId"] or contract["wage"] <= 0
+                or report.get("reportId") != "labor-report:" + key or report.get("authorPartyId") != contract["workerPartyId"]
+                or report.get("docId") != contract["docId"] or report.get("version") != contract["version"]
+                or report.get("unitPrice") != scope["unitPrice"] or report.get("totalUnits") != units
+                or not contract["confirmedAtMillis"] <= report["completedAtMillis"] <= min(now, contract["deliverByMillis"])):
+            raise ValueError("已确认劳务与署名报告、交付时间或原始工程机会不符")
+        board = engineering["boards"][contract["companyPartyId"]]["board"]
+        commitments = [c for c in board["commitments"] if c["commitmentId"] == "named-labor:" + key]
+        is_paid = contract["status"] == "PAID"
+        if len(commitments) != 1:
+            raise ValueError("已确认劳务缺少唯一董事预算承诺")
+        commitment = commitments[0]
+        if (commitment["category"] != "PRODUCTION_LABOR" or commitment["reserved"] != contract["wage"]
+                or commitment["released"] != 0 or commitment["spent"] != (contract["wage"] if is_paid else 0)
+                or commitment["status"] != ("CLOSED" if is_paid else "ACTIVE")):
+            raise ValueError("劳务费用、应付或实付与同一人工预算承诺不符")
+    if frame.get("result") == "COMPLETED_UNPAID" and (receipts or previous_cash != {k: v["cash"] for k,v in accounts.items()}):
+        raise ValueError("已履约欠付的同一确认帧发生现金转移")
+    current, moves, rows = set(), Counter(), []
+    for event in receipts:
+        flow = decode(event["payload"])
+        key = flow["flowId"].removeprefix("labor-capital:")
+        contract = contracts.get(key)
+        if (contract is None or key in seen or key in current or key not in paid
+                or flow["flowId"] != event["eventId"] or flow["flowId"] != "labor-capital:" + key
+                or flow["taskId"] is None or frame["commandId"] != "task:" + flow["taskId"]
+                or flow["position"] != frame["position"] or flow["atMillis"] != now or contract["paidAtMillis"] != now):
+            raise ValueError("劳务付款重复或缺少同一位置的已付合同")
+        report = contract.get("report") or {}
+        company = employers[contract["companyPartyId"]]
+        employer_account, personal_account = flow["fromAccountId"], flow["toAccountId"]
+        amount = flow["amount"]
+        if (report["reportId"] != flow["evidenceRef"] or amount != contract["wage"]
+                or flow["actorOwnerId"] != flow["fromOwnerId"] or flow["fromOwnerId"] != company["companyOwnerId"]
+                or employer_account != company["companyAccountId"] or personal_account == company["opsAccountId"]
+                or flow["toOwnerId"] != contract["workerOwnerId"] or personal_account != contract["workerAccountId"]
+                or (contract["workerPartyId"], personal_account) not in bindings
+                or accounts[personal_account]["ownerId"] != flow["toOwnerId"] or accounts[employer_account]["ownerId"] != flow["fromOwnerId"]):
+            raise ValueError("劳务款和已交付报告、公司经营账户或本人财产权不符")
+        current.add(key)
+        moves[employer_account] -= amount
+        moves[personal_account] += amount
+        rows.append({"eventType": LABOR_PERSONAL_CAPITAL_FLOW, **flow})
+    if current != paid - seen:
+        raise ValueError("新确认已付的劳务合同缺少同帧个人资本流")
+    if current and (previous_cash.keys() != accounts.keys() or any(
+            accounts[key]["cash"] - previous_cash[key] != moves[key] for key in accounts)):
+        raise ValueError("具名劳务实付与本帧现金逐户变动不符")
+    seen.update(current)
+    return rows
+
+
 def audit(source, target_days=None):
     if target_days is not None and target_days < 0:
         raise ValueError("目标实验日不能为负")
@@ -699,6 +776,7 @@ def audit(source, target_days=None):
     dividend_followup = None
     loan_profile, fields = None, FIELDS
     loan_requests = {}
+    paid_labor = set()
     dividend_meetings = set()
     for frame in checked_frames(source, file_digest):
         position = frame["position"]
@@ -735,7 +813,7 @@ def audit(source, target_days=None):
                 fields = (*FIELDS, "bank", "bankActions")
                 loan_profile = decode(patch["value"]["bank"]["configJson"])["profile"]
             if run_id == "web-ten-company-autonomy-v25":
-                fields = (*fields, "roles")
+                fields = (*fields, "roles", "engineering")
             state = {name: patch["value"].get(name) for name in fields}
             if "issuer-decisions" in OPENING_POLICIES[run_id]:
                 dividends = patch["value"]["dividends"]
@@ -783,6 +861,10 @@ def audit(source, target_days=None):
                 if dividend_followup is not None:
                     dividend_followup["holders"][receipt["accountId"]] = (receipt["ownerId"], receipt["personPartyId"])
         capital_legs = Counter()
+        if "engineering" in state and (position == 1 or "engineering" in patch["changes"]
+                or any(e["type"] == LABOR_PERSONAL_CAPITAL_FLOW for e in events)):
+            row["capitalFlows"].extend(checked_labor_payments(frame, now, state["engineering"], state["roles"]["access"],
+                    state["accounts"], previous_cash, paid_labor))
         trades, order_reports = [], []
         for event in events:
             kind = event["type"]
@@ -892,7 +974,7 @@ def audit(source, target_days=None):
     if not daily:
         raise ValueError("没有已确认的开局")
     daily[prior_time // DAY]["closingBook"] = closing_book(orders, symbols)
-    return {"runId": run_id, "journalSHA256": file_digest.hexdigest(), "lastPosition": position,
+    result = {"runId": run_id, "journalSHA256": file_digest.hexdigest(), "lastPosition": position,
             "lastTimeMillis": prior_time, "lastStateDigest": prior_digest, "openingCash": opening_total, "opening": opening,
             "daysWithoutConfirmedFramesBetweenObservedDays": gaps,
             "targetTimeMillis": None if target_days is None else target_days * DAY,
@@ -900,6 +982,10 @@ def audit(source, target_days=None):
             "naturalSampleValidity": "NOT_ASSESSED",
             "orderedCounterparties": [{"buy": b, "sell": s, "fills": n} for (b,s),n in sorted(pairs.items())],
             "daysWithConfirmedFrames": daily}
+    labor = ((state.get("engineering") or {}).get("labor") or {}).get("contracts", {})
+    if labor:
+        result["namedLaborContracts"] = [labor[k] for k in sorted(labor)]
+    return result
 
 
 if __name__ == "__main__":
