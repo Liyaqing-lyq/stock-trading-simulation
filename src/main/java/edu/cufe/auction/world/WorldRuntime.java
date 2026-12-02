@@ -23844,8 +23844,10 @@ public final class WorldRuntime implements AutoCloseable {
         } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
             throw new IllegalStateException("采访门任务无法序列化", failure);
         }
-        return new PendingTask("interview-gate:" + invite.requestId() + ":" + role, dueMillis,
-                WorldScheduler.Phase.RULES, kind, json);
+        // 同刻接受发生在 COMPLETION，预约的开始门随该答复在本阶段办理。
+        var phase = "start".equals(role) && invite.decidedAtMillis() == invite.startMillis()
+                ? WorldScheduler.Phase.COMPLETION : WorldScheduler.Phase.RULES;
+        return new PendingTask("interview-gate:" + invite.requestId() + ":" + role, dueMillis, phase, kind, json);
     }
 
     private boolean onsiteEnabled() {

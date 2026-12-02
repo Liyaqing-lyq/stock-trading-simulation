@@ -121,6 +121,71 @@ class InterviewRuntimeBridgeTest {
     }
 
     @Test
+    void respondentMayAcceptExactlyWhenTheInterviewStarts(@TempDir Path dir) throws Exception {
+        for (long offset : List.of(-1L, 0L, 1L)) {
+            Path file = dir.resolve("response-edge-" + offset + ".journal");
+            String runId;
+            long start;
+            try (var world = WorldWebScenario.openInterview(file).runtime()) {
+                long base = prepareContact(world);
+                long responseDue = base + 300_000L;
+                start = responseDue + offset;
+                world.openRoleSession("rita").inviteInterview("invite", "invite-task", base + 1_000L,
+                        new WorldRoleSession.InterviewInviteDraft("edge", "investor", "预约边界",
+                                start - 60_000L, start + 120_000L, 120_000L));
+                world.advanceTo(responseDue - 1_000L);
+                String request = world.interviewView("investor").invites().get(0).requestId();
+                world.openRoleSession("investor").respondInterview("respond", "respond-task", responseDue,
+                        new WorldRoleSession.InterviewRespondDraft(request, true, start));
+                world.advanceTo(responseDue);
+                if (offset > 0) {
+                    assertEquals("ACCEPTED", world.interviewAudit().invites().get(0).status());
+                    world.advanceTo(start);
+                }
+                var state = world.interviewRun().stateOf("wire");
+                if (offset < 0) {
+                    assertEquals(InterviewModel.Status.PROPOSED, state.invites().get(0).status());
+                    assertTrue(state.sessions().isEmpty());
+                    assertTrue(world.interviewRun().coordinations().values().stream()
+                            .anyMatch(row -> row.kind().equals(PendingTask.INTERVIEW_RESPOND_V1)
+                                    && !row.accepted() && row.reason().equals(InterviewModel.REASON_WINDOW)));
+                } else {
+                    assertEquals(InterviewModel.Status.ACTIVE, state.invites().get(0).status());
+                    assertEquals(1, state.sessions().size());
+                    assertEquals(start, state.sessions().get(0).startedAtMillis());
+                    assertEquals(120_000L, world.interviewAudit().budgets().stream()
+                            .filter(b -> b.organizationPartyId().equals("wire")).findFirst().orElseThrow().reservedMillis());
+                    world.advanceTo(start + 120_000L);
+                    assertEquals("COMPLETED", world.interviewAudit().invites().get(0).status());
+                }
+                runId = world.profile().manifest().runId();
+            }
+            try (var reopen = WorldWebScenario.openInterview(file).runtime()) {
+                var sessions = reopen.interviewRun().stateOf("wire").sessions();
+                assertEquals(offset < 0 ? 0 : 1, sessions.size());
+                if (!sessions.isEmpty()) assertEquals(start + 120_000L, sessions.get(0).endedAtMillis());
+            }
+            try (var journal = new WorldJournal(file, runId)) {
+                var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                var starts = new java.util.ArrayList<PendingTask>();
+                for (var frame : journal.commits()) {
+                    for (var event : frame.events()) {
+                        if (!event.type().equals("INTERVIEW_TASK_V1")) continue;
+                        var task = mapper.readValue(event.payload(), PendingTask.class);
+                        if (task.kind().equals(PendingTask.INTERVIEW_START_GATE_V1)) starts.add(task);
+                    }
+                }
+                assertEquals(offset < 0 ? 0 : 1, starts.size());
+                if (!starts.isEmpty()) {
+                    assertEquals(start, starts.get(0).dueTimeMillis());
+                    assertEquals(offset == 0 ? WorldScheduler.Phase.COMPLETION : WorldScheduler.Phase.RULES,
+                            starts.get(0).phase());
+                }
+            }
+        }
+    }
+
+    @Test
     void crossOrganizationDoubleBookingIsRejected(@TempDir Path dir) throws Exception {
         try (WorldRuntime runtime = WorldWebScenario.openInterview(dir.resolve("double.journal"))
                 .runtime()) {

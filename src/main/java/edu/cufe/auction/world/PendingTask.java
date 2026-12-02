@@ -358,7 +358,7 @@ public record PendingTask(String taskId, long dueTimeMillis, WorldScheduler.Phas
     /** 采访：双方到期结束会话（提前结束）（COMPLETION，schema14）。 */
     public static final String INTERVIEW_END_V1 = "INTERVIEW_END_V1";
 
-    /** 采访：系统门任务，在约定时刻尝试开始（RULES，schema14）。 */
+    /** 采访：系统门任务，在约定时刻尝试开始；提前接受用 RULES，当刻才接受用 COMPLETION（schema14）。 */
     public static final String INTERVIEW_START_GATE_V1 = "INTERVIEW_START_GATE_V1";
 
     /** 采访：系统门任务，未开始则在约定时刻后一毫秒转 MISSED（RULES，schema14）。 */
@@ -438,11 +438,16 @@ public record PendingTask(String taskId, long dueTimeMillis, WorldScheduler.Phas
                  ROLE_APPOINT_V1, ROLE_REVOKE_V1,
                  ROLE_TRADING_SWEEP_V1, ROLE_TRADING_EXPIRE_V1,
                  ROLE_TRADING_APPOINTMENT_END_V1, ROLE_TRADING_HALT_RELEASE_V1,
-                 INTERVIEW_START_GATE_V1, INTERVIEW_MISS_GATE_V1,
+                 INTERVIEW_MISS_GATE_V1,
                  INTERVIEW_END_GATE_V1, INTERVIEW_TTL_GATE_V1,
                  EXCHANGE_EXPIRY_V1, INTERVIEW_DIALOGUE_DEADLINE_V1 -> {
                 if (phase != WorldScheduler.Phase.RULES) {
                     throw new IllegalArgumentException(kind + " 必须落在 RULES 阶段，收到 " + phase);
+                }
+            }
+            case INTERVIEW_START_GATE_V1 -> {
+                if (phase != WorldScheduler.Phase.RULES && phase != WorldScheduler.Phase.COMPLETION) {
+                    throw new IllegalArgumentException(kind + " 必须落在 RULES 或 COMPLETION 阶段，收到 " + phase);
                 }
             }
             case MANUFACTURING_PERIOD_CLOSE_V1 -> {
