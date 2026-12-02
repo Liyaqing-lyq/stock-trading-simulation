@@ -3,7 +3,51 @@ import json
 import unittest
 from copy import deepcopy
 
-from audit_ten_company_run import OPENING_POLICIES, checked_amendment_notice, checked_dividend, checked_loan_loss, checked_loan_receipt, checked_opening, checked_reread
+from audit_ten_company_run import OPENING_POLICIES, PERSONAL_ACCOUNT_OPENED, checked_amendment_notice, checked_dividend, checked_loan_loss, checked_loan_receipt, checked_opening, checked_reread, personal_account_openings
+from report_owner_performance import add_registered_accounts
+
+
+class PersonalAccountAuditTest(unittest.TestCase):
+    key = "PERSON-SEC-bob"
+    receipt = dict(personPartyId="bob", ownerId="bob", accountId=key, position=2, timeMillis=0)
+    registry = {"owners": [{"ownerId": "bob", "partyId": "bob", "kind": "PERSON"}]}
+    bindings = [dict(accountId=key, personPartyId="bob")]
+    before = {"INV"}
+    cash = {"INV": {"cash": 70}, key: {"ownerId": "bob", "cash": 0}}
+
+    def check(self, receipts, cash, bindings, registry=None):
+        frame = {"runId": "web-ten-company-autonomy-v25", "position": 2,
+                 "events": [{"type": PERSONAL_ACCOUNT_OPENED, "payload": json.dumps(r)} for r in receipts]}
+        return personal_account_openings(frame, 0, self.registry if registry is None else registry, self.before, cash, bindings)
+
+    def test_registration_needs_a_native_receipt_a_new_empty_account_and_sole_personal_binding(self):
+        self.assertEqual([self.receipt], self.check([self.receipt], self.cash, self.bindings))
+        for receipts, cash, bindings, registry in (
+                ([], self.cash, self.bindings, None),
+                ([self.receipt]*2, self.cash, self.bindings, None),
+                ([dict(self.receipt, position=1)], self.cash, self.bindings, None),
+                ([dict(self.receipt, personPartyId="investor")], self.cash, self.bindings, None),
+                ([self.receipt], {**self.cash, self.key: {"ownerId": "bob", "cash": 1}}, self.bindings, None),
+                ([self.receipt], self.cash, [*self.bindings, dict(accountId="INV", personPartyId="bob")], None),
+                ([self.receipt], self.cash, [], None),
+                ([self.receipt], self.cash, self.bindings, {"owners": []})):
+            with self.subTest(receipts=receipts, cash=cash, bindings=bindings, registry=registry), self.assertRaises(ValueError):
+                self.check(receipts, cash, bindings, registry)
+
+    def test_actual_capital_flows_are_separate_from_cash_and_opening_is_absent(self):
+        new = {"accountId": self.key, "ownerId": "bob", "openingCash": None, "cashChange": "8.00"}
+        existing = {"accountId": "INV", "openingCash": "70.00"}
+        flow = dict(position=4, fromAccountId="INV", toAccountId=self.key, amount="10.00")
+        audit = {"daysWithConfirmedFrames": {0: {"personalAccountOpenings": [self.receipt], "capitalFlows": [flow]}}}
+        report = {"accounts": [existing, new]}
+        add_registered_accounts(report, audit)
+        self.assertEqual((None, "0.00", "8.00", [flow]),
+                         (new["openingCash"], new["cashAtRegistration"], new["cashChange"], new["capitalFlows"]))
+        self.assertEqual({"accountId": "INV", "openingCash": "70.00"}, existing)
+        for changed in (dict(flow, position=2), dict(flow, position=1)):
+            audit["daysWithConfirmedFrames"][0]["capitalFlows"] = [changed]
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                add_registered_accounts(report, audit)
 
 
 class OpeningPolicyTest(unittest.TestCase):

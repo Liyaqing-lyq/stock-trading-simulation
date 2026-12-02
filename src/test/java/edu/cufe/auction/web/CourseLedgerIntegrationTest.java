@@ -23,6 +23,38 @@ class CourseLedgerIntegrationTest {
     @TempDir Path dir;
     private static final ObjectMapper JSON = new ObjectMapper();
 
+    @Test void voluntaryAccountUsesItsOwnCashAndFillsAndPreservesZeroInitialEquity() throws Exception {
+        Path journal = dir.resolve("personal-registration.journal");
+        String account = "PERSON-SEC-alice";
+        CourseCompetition.View ranks;
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(journal)) {
+            assertTrue(CourseCompetition.read(world).rows().stream().noneMatch(r -> r.owner().equals("alice")));
+            world.openRoleSession("alice", world.snapshot().position()).openPersonalSecuritiesAccount();
+            assertEquals(new BigDecimal("0.00"), world.snapshot().accounts().get(account).cash());
+            assertTrue(world.roleView("alice").accounts().stream().anyMatch(a -> a.accountId().equals(account)));
+            assertTrue(world.roleView("bob").accounts().stream().noneMatch(a -> a.accountId().equals(account)));
+            long open = 34_200_000L;
+            world.scheduleCapitalFlow("fund-alice", "cash-task", world.snapshot().timeMillis()+1, "investor", "INV", account,
+                    new BigDecimal("30.00"), 0, "逐户审计受控测试");
+            world.advanceTo(open);
+            assertEquals(new BigDecimal("30.00"), world.snapshot().accounts().get(account).cash());
+            var price = new BigDecimal("10.50");
+            world.scheduleOrder("ask", "ask-task", open+1, "nina", "HOUSE-NINA", "AGED", Side.SELL, OrderType.LIMIT, price, 1);
+            world.scheduleOrder("bid", "bid-task", open+2, "alice", account, "AGED", Side.BUY, OrderType.LIMIT, price, 1);
+            world.advanceTo(open+2);
+            assertEquals(new BigDecimal("19.50"), world.snapshot().accounts().get(account).cash());
+            assertEquals(account, CourseCompetition.export(world, "trades").rows().get(0).get(7));
+            ranks = CourseCompetition.read(world);
+            var personal = ranks.rows().stream().filter(row -> row.owner().equals("alice")).toList();
+            assertEquals("1", personal.stream().filter(row -> row.category().equals("成交股数")).findFirst().orElseThrow().value());
+            assertNull(personal.stream().filter(row -> row.category().equals("收益率")).findFirst().orElseThrow().value());
+            assertFalse(personal.stream().anyMatch(row -> row.category().equals("AI 个人收益率")));
+        }
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(journal)) {
+            assertEquals(ranks, CourseCompetition.read(world));
+        }
+    }
+
     @Test void partialFillRejectAndCancelSurviveBothCsvAndColdRead() throws Exception {
         Path journal = dir.resolve("trading.journal");
         CourseCompetition.View ranks;

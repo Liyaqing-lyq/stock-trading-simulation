@@ -50,6 +50,52 @@ class PersonalOrderHttpTest {
         assertEquals(executed,host.adminSnapshot().position());
     }
 
+    @Test void aPersonCanRegisterOnlyTheirOwnEmptyAccountFromTheTakeoverPage() throws Exception {
+        Path parent = dir.resolve("parent.journal"), keys = dir.resolve("keys.txt");
+        Files.writeString(keys, "sk-order-fixture-001\nsk-order-fixture-002\nsk-order-fixture-003\nsk-order-fixture-004\nsk-order-fixture-005");
+        String child = "personal-account-page";
+        BranchProfile profile;
+        try (var world = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(parent)) {
+            world.createBranch(child, world.snapshot().position(), BranchOrigin.Kind.GOD_TAKEOVER, "本人零资产开户验收");
+            profile = world.profile();
+        }
+        var source = Files.readAllBytes(parent);
+        var repo = new BranchRepository(dir.resolve("runs"));
+        try (var routes = SceneRoutes.open(dir);
+             var host = new WorldWebHost(() -> new WorldWebHost.Opened(repo.open(child, profile), child));
+             var server = new WorldWebServer(host, KeySlots.load(keys), routes, 0, bootstrap.get(), null, line -> {
+                 if (line.contains("引导凭据")) bootstrap.set(line.substring(line.indexOf('：') + 1).trim());
+             })) {
+            server.start(); base = server.baseUrl(); cookie = null;
+            as("alice");
+            var view = page();
+            assertTrue(view.path("canOpenAccount").asBoolean(), view.toString());
+            assertTrue(view.required("accounts").isEmpty());
+            var body = JSON.createObjectNode().put("action", "OPEN_ACCOUNT")
+                    .put("observedMillis", view.required("observedMillis").asText());
+            long before = host.adminSnapshot().position();
+            assertEquals(400, post(PATH, body.deepCopy().put("accountId", "INV").toString()).statusCode());
+            assertEquals(400, post(PATH, body.deepCopy().put("cash", "100").toString()).statusCode());
+            assertEquals(409, post(PATH, body.deepCopy().put("observedMillis", "0").toString()).statusCode());
+            assertEquals(before, host.adminSnapshot().position());
+            var response = post(PATH, body.toString());
+            assertEquals(200, response.statusCode(), response.body());
+            assertEquals(JSON.createObjectNode().put("accountId", "PERSON-SEC-alice"), JSON.readTree(response.body()));
+            assertEquals(before + 1, host.adminSnapshot().position());
+            assertEquals(response.body(), post(PATH, body.toString()).body());
+            assertEquals(before + 1, host.adminSnapshot().position());
+            assertEquals("PERSON-SEC-alice", page().at("/accounts/0").asText());
+            assertFalse(page().path("canOpenAccount").asBoolean());
+            as("judy");
+            assertFalse(page().path("canOpenAccount").asBoolean());
+            assertEquals(400, post(PATH, body.toString()).statusCode());
+            as("rita");
+            assertTrue(page().at("/accounts").isEmpty());
+            assertFalse(page().toString().contains("PERSON-SEC-alice"));
+        } finally { cookie = null; }
+        assertArrayEquals(source, Files.readAllBytes(parent));
+    }
+
     @Test void ordinaryCommandsWithTheSameNameAreNeverAttributedAsManualOrders() throws Exception {
         Path file = dir.resolve("source.journal");
         String prefix = "web-personal-order:8:investor:";

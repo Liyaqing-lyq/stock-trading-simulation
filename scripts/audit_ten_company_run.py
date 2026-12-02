@@ -13,6 +13,7 @@ FIELDS = ("accounts", "timeMillis")
 READ = "INFORMATION_OBSERVATION_V1"
 TRADE = "EXCHANGE_TRADE_V1"
 ORDER = "EXCHANGE_ORDER_REPORT_V1"
+PERSONAL_ACCOUNT_OPENED = "PERSONAL_SECURITIES_ACCOUNT_OPENED_V1"
 
 
 READING_POLICY = {"document-reading-clock": "body-pacing-300-v1"}
@@ -377,6 +378,28 @@ def dividend_followup_context(opening, registry):
     return {"chair":chair,"holders":holders,"failures":{},"scheduled":{}}
 
 
+def personal_account_openings(frame, now, registry, previous_ids, accounts, person_accounts):
+    """把本人开户事件与当帧新增的零余额账户、原有财产主体及授权逐一核对。"""
+    receipts = [decode(e["payload"]) for e in frame["events"] if e["type"] == PERSONAL_ACCOUNT_OPENED]
+    added = accounts.keys() - previous_ids
+    ids = [r["accountId"] for r in receipts]
+    if previous_ids - accounts.keys() or set(ids) != added or len(ids) != len(added):
+        raise ValueError("开户原始回执与现金账户增减不同")
+    if not receipts:
+        return receipts
+    owners = {o["ownerId"]: o["partyId"] for o in registry["owners"] if o["kind"] == "PERSON"}
+    for receipt in receipts:
+        account, owner, person = (receipt[k] for k in ("accountId", "ownerId", "personPartyId"))
+        bindings = [(a["accountId"], a["personPartyId"]) for a in person_accounts
+                    if a["accountId"] == account or a["personPartyId"] == person]
+        if (frame["runId"] != "web-ten-company-autonomy-v25" or receipt["position"] != frame["position"]
+                or receipt["timeMillis"] != now or account != "PERSON-SEC-" + person
+                or person == "research-system" or owners.get(owner) != person or bindings != [(account, person)]
+                or accounts[account]["ownerId"] != owner or accounts[account]["cash"] != 0):
+            raise ValueError("本人零资产开户与登记身份、权限、现金或时点不同")
+    return receipts
+
+
 def track_dividend_decisions(events, context):
     for event in events:
         if event["type"] == "DECISION_ACTION_SCHEDULED_V1":
@@ -711,6 +734,8 @@ def audit(source, target_days=None):
             if "bank-loan-loss" in OPENING_POLICIES[run_id]:
                 fields = (*FIELDS, "bank", "bankActions")
                 loan_profile = decode(patch["value"]["bank"]["configJson"])["profile"]
+            if run_id == "web-ten-company-autonomy-v25":
+                fields = (*fields, "roles")
             state = {name: patch["value"].get(name) for name in fields}
             if "issuer-decisions" in OPENING_POLICIES[run_id]:
                 dividends = patch["value"]["dividends"]
@@ -751,6 +776,12 @@ def audit(source, target_days=None):
         prior_time = now
         row = daily[day]
         row.update(lastPosition=position, lastTimeMillis=now)
+        if position > 1 and ("accounts" in patch["changes"] or any(e["type"] == PERSONAL_ACCOUNT_OPENED for e in events)):
+            bindings = state.get("roles", {}).get("access", {}).get("personAccounts", [])
+            for receipt in personal_account_openings(frame, now, registry, previous_cash.keys(), state["accounts"], bindings):
+                row.setdefault("personalAccountOpenings", []).append(receipt)
+                if dividend_followup is not None:
+                    dividend_followup["holders"][receipt["accountId"]] = (receipt["ownerId"], receipt["personPartyId"])
         capital_legs = Counter()
         trades, order_reports = [], []
         for event in events:

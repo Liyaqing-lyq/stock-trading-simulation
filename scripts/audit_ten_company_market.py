@@ -6,11 +6,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from audit_ten_company_run import checked_frames, check_policies, closing_book, decode, DAY, patch_field
+from audit_ten_company_run import checked_frames, check_policies, closing_book, decode, DAY, patch_field, PERSONAL_ACCOUNT_OPENED, personal_account_openings
 from audit_ten_company_settlements import audit as settled
 
 STAGES = {f'ROLE_TRADING_{s}_V1':s for s in ('RESEARCH','TARGET','REVIEW','CONFIRM','CHILD','CHILD_CANCEL','HALT','CANCEL')}
-FIELDS = ('timeMillis','exchange','trading','roles','pending','bank')
+FIELDS = ('timeMillis','exchange','trading','roles','pending','bank','accounts')
 PERSONAL_MARKET = 'personal.order.market'
 PERSONAL_ORDERS = {'personal.order.limit', PERSONAL_MARKET, 'personal.order.cancel'}
 DESK = {'RESEARCHER','PORTFOLIO_MANAGER','RISK_OFFICER','EXECUTION_TRADER'}
@@ -202,6 +202,7 @@ def report(path, after, settlement=None):
     actual_reads=Counter(); opening_offices=[]; first_quote=None; closing_quotes={}; open_ms=0; start=None; saw_open=False
     refs={}; decision_owners={}; personal={}; founder_tasks={}; two_sided=Counter()
     permanent_close=None; issuer_halts={}
+    registrations=[]
     for f in checked_frames(path,digest):
         pos=f['position']; events=f['events']
         patch=decode(next(e['payload'] for e in events if e['type']=='STATE_DELTA_V1'))['patch']
@@ -253,6 +254,10 @@ def report(path, after, settlement=None):
                         row['marketRequest'] = market_request(row, state['pending'])
                     personal[ref['taskId']] = row
         t=state['timeMillis']
+        if pos>1 and ('accounts' in patch['changes'] or any(e['type']==PERSONAL_ACCOUNT_OPENED for e in events)):
+            for receipt in personal_account_openings(f,t,registry,accounts.keys(),state['accounts'],state['roles']['access']['personAccounts']):
+                accounts[receipt['accountId']] = (receipt['ownerId'], 'PERSON')
+                registrations.append(receipt)
         if state['exchange']['closed'] and permanent_close is None:
             permanent_close = {'position': pos, 'timeMillis': t, 'source': 'exchange.closed'}
         if pos==max(after,1): start={'position':pos,'timeMillis':t}
@@ -351,6 +356,7 @@ def report(path, after, settlement=None):
         concentration[k]=None if maximum is None else {'numerator':maximum,'denominator':totals[k],
                                         'owners':[pair for pair,row in pairs.items() if row[k]==maximum]}
     return {'journalSHA256':digest.hexdigest(),'runId':manifest['runId'],'intervalStart':start,'intervalEnd':{'position':pos,'timeMillis':t},
+            **({'personalAccountOpenings':[r for r in registrations if r['position']>after]} if registrations else {}),
             'phaseAtEnd':phase(t,state['exchange']['closed']),'marketOpenMillis':open_ms,'marketOpenedInWindow':saw_open or open_ms>0,
             'quotePresence':quotes,'firstObservedLiveBook':first_quote,'closingNonemptyBooks':closing_quotes,
             'completeMinutes':complete_minutes(symbols,settlement['framesWithTrades'],after,start['timeMillis'],t,

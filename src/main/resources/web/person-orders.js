@@ -8,6 +8,7 @@ globalThis.PersonOrders = (() => {
     revision++;
     submission = null;
     $("person-stock-orders").hidden = true;
+    $("stock-account-opening").hidden = true;
     $("stock-limit-form").reset();
     $("stock-order-result").textContent = "";
     $("stock-open-orders").replaceChildren();
@@ -36,6 +37,26 @@ globalThis.PersonOrders = (() => {
     if (result.status !== 200 || !result.payload?.enabled) { clear(); return; }
     const view = result.payload, acting = mode === "TAKEOVER";
     $("person-stock-orders").hidden = false;
+    $("stock-account-opening").hidden = !acting || !view.canOpenAccount;
+    const openAccount = $("stock-open-account");
+    openAccount.disabled = false;
+    openAccount.onclick = async () => {
+      if (!acting || !current() || !view.canOpenAccount || openAccount.disabled) return;
+      openAccount.disabled = true;
+      try {
+        const response = await request("POST", "/api/me/orders", {action: "OPEN_ACCOUNT", observedMillis: String(view.observedMillis)});
+        if (!current()) return;
+        $("stock-order-result").textContent = response.status === 200
+          ? "本人证券账户已登记，账号 " + response.payload.accountId + "。"
+          : response.payload?.message || "开户请求未完成。";
+        if (response.status === 200) await refreshPerson();
+        else await load(mode, generation);
+      } catch {
+        if (current()) $("stock-order-result").textContent = "请求中断，请刷新查看本人证券账户。";
+      } finally {
+        if (current()) openAccount.disabled = false;
+      }
+    };
     const form = $("stock-limit-form");
     options($("stock-order-account"), view.accounts);
     options($("stock-order-symbol"), view.symbols);

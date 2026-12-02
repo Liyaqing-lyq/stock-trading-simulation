@@ -60,16 +60,19 @@ public final class OwnerPerformanceReport {
     }
 
     private static void accounts(ObjectNode out, Cut start, Cut end) {
-        if (!start.accounts().keySet().equals(end.accounts().keySet()))
-            throw new IllegalStateException("两截面现金账户清单不同");
+        if (!end.accounts().keySet().containsAll(start.accounts().keySet()))
+            throw new IllegalStateException("开局现金账户在截止帧消失");
         var rows = out.putArray("accounts");
         for (var id : new java.util.TreeSet<>(end.accounts().keySet())) {
             var opening = start.accounts().get(id);
             var closing = end.accounts().get(id);
-            if (!opening.ownerId().equals(closing.ownerId())) throw new IllegalStateException("账户权属改变：" + id);
-            var row = rows.addObject().put("accountId", id).put("ownerId", closing.ownerId())
-                    .put("openingCash", opening.cash().toPlainString()).put("cutoffCash", closing.cash().toPlainString())
-                    .put("cashChange", closing.cash().subtract(opening.cash()).toPlainString());
+            if (opening != null && !opening.ownerId().equals(closing.ownerId()))
+                throw new IllegalStateException("账户权属改变：" + id);
+            var row = rows.addObject().put("accountId", id).put("ownerId", closing.ownerId());
+            if (opening == null) row.putNull("openingCash");
+            else row.put("openingCash", opening.cash().toPlainString());
+            row.put("cutoffCash", closing.cash().toPlainString());
+            row.put("cashChange", (opening == null ? closing.cash() : closing.cash().subtract(opening.cash())).toPlainString());
             row.set("openingSettlement", JSON.valueToTree(start.settlements().get(id)));
             row.set("cutoffSettlement", JSON.valueToTree(end.settlements().get(id)));
         }

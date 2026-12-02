@@ -32,6 +32,28 @@ def build_runtime(build):
     raise ValueError("指定构建没有通过的完整 Surefire 测试记录")
 
 
+def add_registered_accounts(report, audit):
+    """将期内新户的原始开户及实缴资本逐笔链接到严格重开后的逐户现金表。"""
+    added = {a["accountId"]: a for a in report["accounts"] if a["openingCash"] is None}
+    confirmed = set()
+    for day in audit["daysWithConfirmedFrames"].values():
+        for receipt in day.get("personalAccountOpenings", []):
+            account = receipt["accountId"]
+            if account not in added or account in confirmed or added[account]["ownerId"] != receipt["ownerId"]:
+                raise ValueError("逐户绩效的新账户与已确认开户不同")
+            confirmed.add(account)
+            added[account].update(registration=receipt, cashAtRegistration="0.00", capitalFlows=[])
+        for flow in day["capitalFlows"]:
+            for key in ("fromAccountId", "toAccountId"):
+                account = flow[key]
+                if account in added:
+                    if account not in confirmed or flow["position"] <= added[account]["registration"]["position"]:
+                        raise ValueError("账户登记前出现资本流")
+                    added[account]["capitalFlows"].append({**flow, "amount": str(flow["amount"])})
+    if confirmed != added.keys():
+        raise ValueError("逐户绩效缺少开户事件")
+
+
 def export(journal, build, scratch=None):
     journal = Path(journal).resolve(strict=True)
     java, cp = build_runtime(build)
@@ -55,6 +77,12 @@ def export(journal, build, scratch=None):
         if after.digest() != digest.digest():
             raise ValueError("冻结世界严开后副本字节发生变化")
         result = json.loads(output.read_bytes())
+        if any(a["openingCash"] is None for a in result["accounts"]):
+            from audit_ten_company_run import audit as audit_ten_company
+            audit = audit_ten_company(sealed_copy)
+            if audit["journalSHA256"] != digest.hexdigest() or audit["lastPosition"] != result["endPosition"]:
+                raise ValueError("开户审计与绩效截止不同")
+            add_registered_accounts(result, audit)
     result["journalSha256"] = digest.hexdigest()
     return result
 

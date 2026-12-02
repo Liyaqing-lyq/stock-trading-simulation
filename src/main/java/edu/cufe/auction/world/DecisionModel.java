@@ -902,7 +902,7 @@ public final class DecisionModel {
             throw new IllegalArgumentException("决定屏障溢出", overflow);
         }
         for (String tool : decision.allowedTools()) {
-            if (!TOOL_WAIT.equals(tool) && !config.actionMillisByTool().containsKey(tool)) {
+            if (!TOOL_WAIT.equals(tool) && actionDuration(config, tool, decision.inputText()) == null) {
                 throw new IllegalArgumentException("决定包含未配置工具");
             }
         }
@@ -1165,7 +1165,7 @@ public final class DecisionModel {
         }
         List<String> tools = normalizeTools(request.allowedTools());
         for (String tool : tools) {
-            if (!TOOL_WAIT.equals(tool) && !config.actionMillisByTool().containsKey(tool)) {
+            if (!TOOL_WAIT.equals(tool) && actionDuration(config, tool, request.inputText()) == null) {
                 return reject(Verdict.REJECTED, REASON_UNKNOWN_TOOL, state);
             }
         }
@@ -2082,8 +2082,19 @@ public final class DecisionModel {
         return false;
     }
 
+    private static Long actionDuration(Config config, String tool, String input) {
+        if (PersonalAccountOpening.TOOL.equals(tool)) {
+            try {
+                var root = MAPPER.readTree(input);
+                if (root == null || !DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(root.at("/engineering/personalAccountApplication/version").textValue())
+                        || !root.path("person").isTextual() || !root.path("person").equals(root.at("/engineering/personalAccountApplication/personPartyId"))) return null;
+            } catch (JsonProcessingException invalid) { return null; }
+        }
+        return PersonalAccountOpening.duration(config, tool);
+    }
+
     private static long actionDue(Decision decision, Config config, String tool) {
-        Long millis = config.actionMillisByTool().get(tool);
+        Long millis = actionDuration(config, tool, decision.inputText());
         if (millis == null) {
             throw new IllegalArgumentException("工具缺少冻结动作耗时：" + tool);
         }
@@ -2126,7 +2137,7 @@ public final class DecisionModel {
         if (!node.get("args").isObject()) {
             throw new ReplyFailure(REASON_BAD_REPLY_SHELL);
         }
-        if (!config.actionMillisByTool().containsKey(tool)) {
+        if (actionDuration(config, tool, inputText) == null) {
             throw new ReplyFailure(REASON_UNKNOWN_TOOL);
         }
         return new Parsed(tool, false);

@@ -483,8 +483,8 @@ public final class WorldWebHost implements AutoCloseable {
     }
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
-        return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
-                ? DecisionRun.DECISION_FIELD_GUIDE_V1 : null;
+        return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
+                ? DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {
@@ -5101,6 +5101,10 @@ public final class WorldWebHost implements AutoCloseable {
 
     com.fasterxml.jackson.databind.node.ObjectNode personalOrders(String person) throws Exception {
         return call(() -> edu.cufe.auction.world.PersonalOrderDesk.view(readyNow(), person));
+    }
+
+    Map<String, String> openPersonalAccount(String person, long observed) throws Exception {
+        return call(() -> edu.cufe.auction.world.PersonalOrderDesk.openAccount(readyNow(), person, observed));
     }
 
     private com.fasterxml.jackson.databind.node.ObjectNode newsletterPage(WorldRuntime world, String person) throws Exception {

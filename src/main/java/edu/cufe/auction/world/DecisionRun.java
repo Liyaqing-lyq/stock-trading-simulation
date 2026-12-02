@@ -804,7 +804,9 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
         for (String tool : new TreeSet<>(tools)) {
             ObjectNode node = toolNodes.addObject();
             node.put("name", tool);
-            Long millis = config.actionMillisByTool().get(tool);
+            if (PersonalAccountOpening.TOOL.equals(tool))
+                node.put("procedure", "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
+            Long millis = PersonalAccountOpening.duration(config, tool);
             node.put("actionMillis", millis == null ? 0L : millis);
             if (RoleTradingView.TOOL_ISSUER_DIVIDEND_AMEND.equals(tool)
                     || (RoleTradingView.TOOL_ISSUER_DIVIDEND_PROPOSE.equals(tool)
@@ -977,6 +979,9 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 本人联系评语及决定字段回执的说明版本。 */
     public static final String DECISION_FIELD_GUIDE_V1 = "role-decision-field-guide-v1";
 
+    /** 新的工作台决定允许具备资格的本人自愿开立证券账户。 */
+    public static final String PERSONAL_ACCOUNT_GUIDE_V1 = "role-decision-field-guide-account-v2";
+
     /** 一次开决定的请求；字段全部由可信宿主填充，模型不可见。 */
     public record Request(String personPartyId, String actionId, String wakeReason,
                           @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -1026,7 +1031,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 throw new IllegalArgumentException("未知董事会参与版本");
             if (fundOfficeContextPolicy != null && !FUND_OFFICE_CONTEXT_V1.equals(fundOfficeContextPolicy))
                 throw new IllegalArgumentException("未知基金岗位观察版本");
-            if (decisionFieldGuidePolicy != null && !DECISION_FIELD_GUIDE_V1.equals(decisionFieldGuidePolicy))
+            if (decisionFieldGuidePolicy != null && !DECISION_FIELD_GUIDE_V1.equals(decisionFieldGuidePolicy)
+                    && !PERSONAL_ACCOUNT_GUIDE_V1.equals(decisionFieldGuidePolicy))
                 throw new IllegalArgumentException("未知决定字段说明版本");
         }
     }
@@ -1115,6 +1121,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                     return List.of(new String[]{"requestId","string"}, new String[]{"amount","decimal"});
                 }
                 case "fund.cancel" -> { return List.<String[]>of(new String[]{"requestId","string"}); }
+                case PersonalAccountOpening.TOOL -> { return List.of(); }
                 case PersonalMarket.SUBMIT -> {
                     return List.of(new String[]{"accountId", "string"}, new String[]{"symbol", "string"},
                             new String[]{"side", "BUY|SELL"}, new String[]{"limitPrice", "decimal"},

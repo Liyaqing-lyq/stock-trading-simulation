@@ -58,6 +58,13 @@ public record WorldRoleSession(WorldRuntime runtime, String personPartyId, long 
         appointments = Collections.unmodifiableMap(new TreeMap<>(appointments));
     }
 
+    /** 本人自愿申请首个证券账户，初始现金与持股均为零。
+     * @return 首次原生登记的确认位置
+     * @throws IOException 日志读写失败 */
+    public long openPersonalSecuritiesAccount() throws IOException {
+        return runtime.openPersonalSecuritiesAccount(this);
+    }
+
     /** 研究发表意图：业务字段，不含人物。 */
     public record ResearchDraft(String researchId, String organizationPartyId,
                                 String productOwnerId, String symbol, String docId, String title,

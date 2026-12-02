@@ -26,6 +26,10 @@ final class MarketDecisionFacts {
 
     /** 给同帧、具备个人或在任产品账户读权的观察补充资料；其他情况返回 null。 */
     static JsonNode project(WorldRuntime.Snapshot frozen, RoleTradingView roleView) {
+        return project(frozen, roleView, false);
+    }
+
+    static JsonNode project(WorldRuntime.Snapshot frozen, RoleTradingView roleView, boolean showSaleSettlement) {
         if (frozen == null || roleView == null || frozen.roles().isEmpty() || frozen.exchange().isEmpty())
             return null;
         RoleView profile = roleView.profile();
@@ -57,7 +61,27 @@ final class MarketDecisionFacts {
                 .map(g -> new Holding(g.accountId(), g.symbol())).orElse(null);
         addCosts(result.putArray("holdingCosts"), profile.holdings(), accounts, market.keySet(),
                 frozen.securities().map(SecuritiesLedger.State::lots).orElse(List.of()), principal);
+        if (showSaleSettlement) addPersonalSaleSettlement(result, profile, accounts, asOf);
         return result;
+    }
+
+    private static void addPersonalSaleSettlement(ObjectNode result, RoleView profile, Set<String> accounts, long asOf) {
+        for (var account : profile.accounts()) {
+            var wallet = account.settlement();
+            if (wallet == null || account.kind() != RoleView.AccountKind.PERSONAL || !accounts.contains(account.accountId())) continue;
+            var row = result.withArray("personalSaleSettlement").addObject();
+            row.put("accountId", account.accountId()).put("withdrawableNow", wallet.withdrawableCash().toPlainString())
+                    .put("orderFrozen", wallet.orderFrozen().toPlainString())
+                    .put("unsettledSaleCash", wallet.unsettledSaleCash().toPlainString())
+                    .put("additionalWithdrawableIfUnchanged", wallet.tradingAvailable().subtract(wallet.withdrawableCash()).toPlainString());
+            long day = asOf / MarketSessions.DAY, weekday = day % 7;
+            long next = day + (weekday < 4 ? 1 : 7 - weekday);
+            if (wallet.unsettledSaleCash().signum() > 0 && next <= Long.MAX_VALUE / MarketSessions.DAY)
+                row.put("saleRestrictionEndsAtMillis", next * MarketSessions.DAY);
+            else row.putNull("saleRestrictionEndsAtMillis");
+        }
+        if (result.has("personalSaleSettlement"))
+            result.put("saleSettlementTerms", "本人现金账户的未交收净卖款已计入余额。交收时点仅解除卖款限制。新增可转出金额按当前余额与买单冻结保持不变计算；后续成交、撤单或支出会改变金额。");
     }
 
     private static Set<String> visibleAccounts(RoleView profile, RoleAccess.State access) {

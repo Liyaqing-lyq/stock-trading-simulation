@@ -40,7 +40,10 @@ public final class PersonalOrderDesk {
         if (!enabled(w)) return out;
         var profile = w.roleView(who);
         var owned = profile.accounts().stream().filter(a -> a.kind() == RoleView.AccountKind.PERSONAL).toList();
-        if (owned.isEmpty()) return out;
+        if (owned.isEmpty()) {
+            if (w.mayOpenPersonalSecuritiesAccount(who)) out.put("enabled", true).put("canOpenAccount", true);
+            return out;
+        }
         out.put("enabled", true);
         if (PersonalMarket.marketOrders(w.profile().manifest())) out.put("marketOrders", true);
         profile.market().forEach(q -> symbols.add(q.symbol()));
@@ -78,6 +81,22 @@ public final class PersonalOrderDesk {
             if (receipts.size() == 20) break;
         }
         return out;
+    }
+
+    /** 在已标记的人工接管分支中，按本人观察的世界时点登记一个空证券账户。 */
+    public static Map<String,String> openAccount(WorldRuntime w, String who, long observed) throws IOException {
+        if (!enabled(w) || w.branchOrigin().filter(o -> o.kind() == BranchOrigin.Kind.GOD_TAKEOVER).isEmpty())
+            throw new IllegalArgumentException("需要人工接管分支");
+        var snapshot = w.snapshot();
+        if (w.mayOpenPersonalSecuritiesAccount(who)) {
+            if (observed != snapshot.timeMillis()) throw new IllegalStateException("本人开户观察时点已变化");
+            w.openRoleSession(who, snapshot.position()).openPersonalSecuritiesAccount();
+        }
+        var accounts = w.snapshot().accounts();
+        var registered = w.roleView(who).accounts().stream().filter(a -> a.kind() == RoleView.AccountKind.PERSONAL
+                && PersonalAccountOpening.SOURCE.equals(accounts.get(a.accountId()).source())).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("当前没有可办理的本人证券开户"));
+        return Map.of("accountId", registered.accountId());
     }
 
     /** 在调用方的单一写入线程上，按冻结的工具耗时排程本人自有账户的真实订单或撤销。 */
