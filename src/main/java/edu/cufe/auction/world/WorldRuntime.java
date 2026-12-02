@@ -644,7 +644,8 @@ public final class WorldRuntime implements AutoCloseable {
                                 String actorOwnerId, String accountId, String symbol,
                                 Side side, OrderType type, BigDecimal price, long quantity,
                                 @JsonInclude(JsonInclude.Include.NON_NULL) String fundingToken,
-                                @JsonInclude(JsonInclude.Include.NON_NULL) String manualPerson) {
+                                @JsonInclude(JsonInclude.Include.NON_NULL) String manualPerson,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) String focusPolicy) {
     }
 
     /** 世界订单任务参数（{@code fundingToken} 为 null 即旧口径 {@code CASH|<accountId>}）。 */
@@ -664,7 +665,8 @@ public final class WorldRuntime implements AutoCloseable {
     /** 撤单命令内容。 */
     private record CancelOrderCommand(String commandId, String taskId, long dueTimeMillis,
                                       String actorOwnerId, long orderId,
-                                      @JsonInclude(JsonInclude.Include.NON_NULL) String manualPerson) {
+                                      @JsonInclude(JsonInclude.Include.NON_NULL) String manualPerson,
+                                      @JsonInclude(JsonInclude.Include.NON_NULL) String focusPolicy) {
     }
 
     /** 撤单任务参数。 */
@@ -2482,12 +2484,12 @@ public final class WorldRuntime implements AutoCloseable {
                                              BigDecimal price, long quantity, String fundingToken)
             throws IOException {
         return scheduleOrder(commandId, taskId, dueTimeMillis, actorOwnerId, accountId, symbol, side, type,
-                price, quantity, fundingToken, null);
+                price, quantity, fundingToken, null, null);
     }
 
     synchronized String scheduleOrder(String commandId, String taskId, long dueTimeMillis, String actorOwnerId,
                                       String accountId, String symbol, Side side, OrderType type, BigDecimal price,
-                                      long quantity, String fundingToken, String manualPerson) throws IOException {
+                                      long quantity, String fundingToken, String manualPerson, String focusPolicy) throws IOException {
         requireMatchingEnabled();
         requireOpen();
         requireWriter();
@@ -2530,7 +2532,7 @@ public final class WorldRuntime implements AutoCloseable {
                 throw new IllegalArgumentException("本人委托类型或资金来源未获授权");
         }
         OrderCommand command = new OrderCommand(commandId, taskId, dueTimeMillis, actorOwnerId,
-                accountId, symbol, side, type, normalized, quantity, fundingToken, manualPerson);
+                accountId, symbol, side, type, normalized, quantity, fundingToken, manualPerson, focusPolicy);
         String content = mapper.writeValueAsString(command);
         if (state.commandContents().containsKey(commandId)) {
             if (!content.equals(state.commandContents().get(commandId))) {
@@ -2538,7 +2540,7 @@ public final class WorldRuntime implements AutoCloseable {
             }
             return state.commandOutcomes().get(commandId);
         }
-        requireManualOrderFocus(manualPerson);
+        requireManualOrderFocus(manualPerson, dueTimeMillis, focusPolicy);
         requireSchedulable(dueTimeMillis, taskId);
         CashLedger.CashAccount account = state.accounts().get(accountId);
         if (account == null || !account.ownerId().equals(actorOwnerId)) {
@@ -2571,11 +2573,11 @@ public final class WorldRuntime implements AutoCloseable {
     public synchronized String scheduleCancelOrder(String commandId, String taskId,
                                                    long dueTimeMillis, String actorOwnerId,
                                                    long orderId) throws IOException {
-        return scheduleCancelOrder(commandId, taskId, dueTimeMillis, actorOwnerId, orderId, null);
+        return scheduleCancelOrder(commandId, taskId, dueTimeMillis, actorOwnerId, orderId, null, null);
     }
 
     synchronized String scheduleCancelOrder(String commandId, String taskId, long dueTimeMillis,
-                                            String actorOwnerId, long orderId, String manualPerson) throws IOException {
+                                            String actorOwnerId, long orderId, String manualPerson, String focusPolicy) throws IOException {
         requireMatchingEnabled();
         requireOpen();
         requireWriter();
@@ -2592,7 +2594,7 @@ public final class WorldRuntime implements AutoCloseable {
             requireManualOrderOwner(manualPerson, actorOwnerId, existing.accountId());
         }
         CancelOrderCommand command = new CancelOrderCommand(commandId, taskId, dueTimeMillis,
-                actorOwnerId, orderId, manualPerson);
+                actorOwnerId, orderId, manualPerson, focusPolicy);
         String content = mapper.writeValueAsString(command);
         if (state.commandContents().containsKey(commandId)) {
             if (!content.equals(state.commandContents().get(commandId))) {
@@ -2600,7 +2602,7 @@ public final class WorldRuntime implements AutoCloseable {
             }
             return state.commandOutcomes().get(commandId);
         }
-        requireManualOrderFocus(manualPerson);
+        requireManualOrderFocus(manualPerson, dueTimeMillis, focusPolicy);
         requireSchedulable(dueTimeMillis, taskId);
         CancelOrderPayload payload = new CancelOrderPayload(commandId, actorOwnerId, orderId);
         PendingTask task = new PendingTask(taskId, dueTimeMillis,
@@ -2609,7 +2611,11 @@ public final class WorldRuntime implements AutoCloseable {
         return scheduleCompletionTask(task, commandId, content);
     }
 
-    private void requireManualOrderFocus(String person) {
+    private void requireManualOrderFocus(String person, long due, String policy) {
+        if (policy != null && (!DecisionRun.NAMED_LABOR_GUIDE_V2.equals(policy) || person == null))
+            throw new IllegalArgumentException("个人交易工时版本或本人标识无效");
+        if (policy != null && laborOverlaps(state, person, state.timeMillis(), due))
+            throw new IllegalArgumentException("本人交易与已排劳务工时冲突");
         if (person != null && PersonalMarket.marketOrders(manifest) && activeInterviewTurn(state, person) != null)
             throw new IllegalArgumentException("本次采访结束后才可另行申报或撤单");
     }
@@ -9189,7 +9195,7 @@ public final class WorldRuntime implements AutoCloseable {
         TreeSet<String> tools = new TreeSet<>(view.tools());
         if (personalAccountOffered(snapshot, view.personPartyId(), fieldGuidePolicy))
             tools.add(PersonalAccountOpening.TOOL);
-        if (DecisionRun.NAMED_LABOR_GUIDE_V1.equals(fieldGuidePolicy))
+        if (DecisionRun.includesNamedLabor(fieldGuidePolicy))
             namedLaborView(snapshot, view.personPartyId()).path("tools").forEach(t -> tools.add(t.asText()));
         if (onsiteDecisionClock() && tools.contains(OnsiteVisit.TOOL)
                 && decisionSiteVisits(snapshot, view.personPartyId(), view.timeMillis(), wake).appointments().stream()
@@ -9327,14 +9333,16 @@ public final class WorldRuntime implements AutoCloseable {
         Object body;
         switch (tool) {
             case NamedLabor.PROPOSE, NamedLabor.ACCEPT, NamedLabor.DECLINE, NamedLabor.PERFORM, NamedLabor.PAY -> {
-                if (!DecisionRun.NAMED_LABOR_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool))
+                if (!DecisionRun.includesNamedLabor(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool))
                     throw new IOException("具名劳务须经本人的原始观察授权");
                 String task = forcedTaskId == null ? freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
                 long due = DecisionModel.actionDueMillis(model, recorded.actionId());
-                if (forcedTaskId == null && !accountFocusAvailable(base, binding.personPartyId(), recorded.barrierAtMillis(), due, null))
+                if (forcedTaskId == null && (!accountFocusAvailable(base, binding.personPartyId(), recorded.barrierAtMillis(), due, null)
+                        || (DecisionRun.NAMED_LABOR_GUIDE_V2.equals(binding.decisionFieldGuidePolicy())
+                            && personalOrderInProgress(base, binding.personPartyId(), recorded.barrierAtMillis()))))
                     return focusRejection(recorded, args, "FOCUS_CONFLICT");
                 var request = new NamedLabor.Task(binding.personPartyId(), tool, recorded.actionId(), recorded.barrierAtMillis(),
-                        recorded.cutoffPosition(), recorded.actionId(), mapper.writeValueAsString(laborDraft(tool, args)));
+                        recorded.cutoffPosition(), recorded.actionId(), mapper.writeValueAsString(laborDraft(tool, args)), null);
                 return new PlacedAction(recorded.actionId(),tool,NamedLabor.TASK,task,DecisionRun.actionCommandId(recorded.actionId()),
                         due,mapper.writeValueAsString(request),null,null);
             }
@@ -9399,6 +9407,9 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 String taskId = forcedTaskId != null ? forcedTaskId : freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId()));
                 long due = DecisionModel.actionDueMillis(model, recorded.actionId());
+                if (forcedTaskId == null && DecisionRun.NAMED_LABOR_GUIDE_V2.equals(binding.decisionFieldGuidePolicy())
+                        && laborOverlaps(base, binding.personPartyId(), recorded.barrierAtMillis(), due))
+                    return focusRejection(recorded, args, "FOCUS_CONFLICT");
                 return new PlacedAction(recorded.actionId(), tool, kind, taskId, command, due, mapper.writeValueAsString(body), null, null);
             }
             case ResourceDecisionTools.ACT, ResourcePrimaryEquity.TOOL -> {
@@ -18495,13 +18506,13 @@ public final class WorldRuntime implements AutoCloseable {
                 scheduleOrder(command.commandId(), command.taskId(), command.dueTimeMillis(),
                         command.actorOwnerId(), command.accountId(), command.symbol(),
                         command.side(), command.type(), command.price(), command.quantity(),
-                        command.fundingToken(), command.manualPerson());
+                        command.fundingToken(), command.manualPerson(), command.focusPolicy());
             }
             case PendingTask.EXCHANGE_CANCEL_V1 -> {
                 CancelOrderCommand command = readScheduleContent(commit, CancelOrderCommand.class,
                         "撤单");
                 scheduleCancelOrder(command.commandId(), command.taskId(),
-                        command.dueTimeMillis(), command.actorOwnerId(), command.orderId(), command.manualPerson());
+                        command.dueTimeMillis(), command.actorOwnerId(), command.orderId(), command.manualPerson(), command.focusPolicy());
             }
             case PendingTask.EXCHANGE_CLOSE_V1, PendingTask.EXCHANGE_EXPIRY_V1 -> {
                 CloseMarketCommand command = readScheduleContent(commit, CloseMarketCommand.class,
@@ -30546,6 +30557,30 @@ public final class WorldRuntime implements AutoCloseable {
         return valuationAt(state, ownerId);
     }
 
+    /**
+     * 供管理读表按确认帧取得具名个人总财产和投资净资产。没有已登记的自然人产权时返回空。
+     * @param ownerId 财产主体
+     * @param position 当前卷上的已确认位置
+     * @return 同一帧的个人估值
+     * @throws IOException 历史帧无法解码
+     */
+    public synchronized Optional<ValuationModel.PersonalWealth> personalWealthAt(String ownerId, long position) throws IOException {
+        requireDividend();
+        if (position <= 0 || position > state.position()) throw new IllegalArgumentException("估值位置不存在或尚未确认");
+        var owner = registry.owner(ownerId);
+        if (owner == null || owner.kind() != OpeningRegistry.OwnerKind.PERSON) return Optional.empty();
+        var cut = position == state.position() ? state : frameAt(position);
+        var book = cut.engineering() == null ? null : cut.engineering().labor();
+        return Optional.of(ValuationModel.PersonalWealth.of(valuationAt(cut, ownerId), book));
+    }
+
+    synchronized Optional<ValuationModel.PersonalWealth> personalWealthAt(WorldRoleSession session, long position) throws IOException {
+        if (session.runtime() != this || session.observedPosition() == null || position > session.observedPosition()
+                || position <= 0) throw new IllegalArgumentException("只能查看本人已观察截止以内的财产");
+        String ownerId = personOwnerOf(session.personPartyId());
+        return ownerId == null ? Optional.empty() : personalWealthAt(ownerId, position);
+    }
+
     private ValuationModel.Value valuationAt(WorldState cut, String ownerId) {
         return valuationAt(cut, ownerId, cut.timeMillis());
     }
@@ -32002,13 +32037,13 @@ public final class WorldRuntime implements AutoCloseable {
 
     private JsonNode decisionEngineeringInput(WorldState cut, RoleTradingView view, String policy, String boardPolicy,
                                               String fundPolicy, String fieldGuidePolicy, long now) {
-        String observedRun = DecisionRun.NAMED_LABOR_GUIDE_V1.equals(fieldGuidePolicy) ? manifest.policyRunId() : cut.runId();
+        String observedRun = DecisionRun.includesNamedLabor(fieldGuidePolicy) ? manifest.policyRunId() : cut.runId();
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
                 || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
         var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null);
         if (fieldGuidePolicy != null) {
-            boolean laborGuide = DecisionRun.NAMED_LABOR_GUIDE_V1.equals(fieldGuidePolicy);
+            boolean laborGuide = DecisionRun.includesNamedLabor(fieldGuidePolicy);
             boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy) || laborGuide;
             if (!(DecisionRun.DECISION_FIELD_GUIDE_V1.equals(fieldGuidePolicy) || accountGuide)
                     || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(accountGuide ? manifest.policyRunId() : cut.runId())
@@ -32017,7 +32052,9 @@ public final class WorldRuntime implements AutoCloseable {
             PersonalContactHistory.describeReferenceTools(history);
             RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
             if (laborGuide) {
-                var labor = namedLaborView(cut, view.personPartyId());
+                var labor = namedLaborView(cut, view.personPartyId()).put("version", fieldGuidePolicy);
+                if (DecisionRun.NAMED_LABOR_GUIDE_V2.equals(fieldGuidePolicy))
+                    labor.put("focusRule","签约、交付、付款与本人发单或撤单各自占用工时，前一动作到期后才能开始重叠的另一项。");
                 if (!labor.path("companies").isEmpty() || !labor.path("contracts").isEmpty() || labor.has("lastResult") || !labor.path("pending").isEmpty())
                     ((com.fasterxml.jackson.databind.node.ObjectNode) input).set("namedLabor", labor);
             }
@@ -40017,8 +40054,43 @@ public final class WorldRuntime implements AutoCloseable {
     public synchronized Map<String,String> scheduleNamedLabor(WorldRoleSession session,long observedMillis,String clientId,String tool,JsonNode args) throws IOException {
         if (session.runtime()!=this || session.observedPosition()==null) throw new IllegalArgumentException("需要本运行的本人会话");
         var command = new NamedLabor.Task(session.personPartyId(), tool, clientId, observedMillis,
-                null, null, mapper.writeValueAsString(laborDraft(tool,args)));
+                null, null, mapper.writeValueAsString(laborDraft(tool,args)),
+                manualFocusPolicy(NamedLabor.Task.manualCommand(session.personPartyId(),clientId)));
         return scheduleLaborManual(command);
+    }
+
+    // 重提沿用首次受理的版本。新标记随原命令落盘，严格重开时从该命令读回。
+    String manualFocusPolicy(String commandId) throws IOException {
+        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId())) return null;
+        String existing = state.commandContents().get(commandId);
+        return existing == null ? DecisionRun.NAMED_LABOR_GUIDE_V2 : mapper.readTree(existing).path("focusPolicy").textValue();
+    }
+
+    private boolean laborOverlaps(WorldState base, String person, long start, long due) {
+        for (var task : base.pending()) {
+            if (!NamedLabor.TASK.equals(task.kind()) || task.dueTimeMillis() <= start) continue;
+            var work = laborRequest(task);
+            if (person.equals(work.person()) && work.observedMillis() < due) return true;
+        }
+        return false;
+    }
+
+    // 本人交易从提交时（模型决定从屏障时）即开始占时。系统清算或机构交易不占用该人的个人工时。
+    private boolean personalOrderInProgress(WorldState base, String person, long now) throws IOException {
+        for (var task : base.pending()) {
+            if (task.dueTimeMillis() <= now || !(PendingTask.EXCHANGE_ORDER_V1.equals(task.kind())
+                    || PendingTask.EXCHANGE_CANCEL_V1.equals(task.kind()))) continue;
+            String command = mapper.readTree(task.payload()).required("commandId").asText();
+            if (command.startsWith(PersonalOrderDesk.prefix(person))) {
+                String content = base.commandContents().get(command);
+                if (content != null && person.equals(mapper.readTree(content).path("manualPerson").asText())) return true;
+            }
+            var ref = decisionRefFor(base, task.taskId());
+            if (ref != null && (PersonalMarket.SUBMIT.equals(ref.tool()) || PersonalMarket.MARKET.equals(ref.tool())
+                    || PersonalMarket.CANCEL.equals(ref.tool())) && person.equals(base.decisions().binding(ref.actionId()).personPartyId()))
+                return true;
+        }
+        return false;
     }
 
     private Map<String,String> scheduleLaborManual(NamedLabor.Task request) throws IOException {
@@ -40035,6 +40107,10 @@ public final class WorldRuntime implements AutoCloseable {
         if (receipt!=null) requireSameSchedule(command,taskId,due,WorldScheduler.Phase.COMPLETION,NamedLabor.TASK,body);
         else {
             if (request.observedMillis()!=state.timeMillis()) throw new IllegalStateException("本人劳务观察时点已变化");
+            if (request.focusPolicy()!=null && !DecisionRun.NAMED_LABOR_GUIDE_V2.equals(request.focusPolicy()))
+                throw new IllegalArgumentException("未知本人劳务工时版本");
+            if (request.focusPolicy()!=null && personalOrderInProgress(state,request.person(),request.observedMillis()))
+                throw new IllegalArgumentException("本人劳务与已排交易工时冲突");
             boolean offered=false;
             for(var allowed:namedLaborView(state,request.person()).path("tools")) if(request.tool().equals(allowed.asText())) offered=true;
             if(!offered) throw new IllegalArgumentException("当前本人没有此项可用劳务动作");
@@ -40161,7 +40237,7 @@ public final class WorldRuntime implements AutoCloseable {
             } else {
                 var ref=base.decisions().actionRef(request.decisionId()); var binding=base.decisions().binding(request.decisionId());
                 if(ref==null || binding==null || !ref.taskId().equals(task.taskId()) || !ref.tool().equals(request.tool()) ||
-                        !request.person().equals(binding.personPartyId()) || !DecisionRun.NAMED_LABOR_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
+                        !request.person().equals(binding.personPartyId()) || !DecisionRun.includesNamedLabor(binding.decisionFieldGuidePolicy()))
                     throw new IllegalArgumentException("具名劳务缺少本人的冻结授权");
             }
             try { change=executeLaborAction(base,task,request); }
@@ -40202,7 +40278,7 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private boolean personalAccountOffered(WorldState cut, String person, String policy) {
-        return (DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(policy) || DecisionRun.NAMED_LABOR_GUIDE_V1.equals(policy)) && personalAccountReceipt(cut, person) != null
+        return DecisionRun.includesPersonalAccount(policy) && personalAccountReceipt(cut, person) != null
                 && activeInterviewTurn(cut, person) == null
                 && pendingPersonalAccountOpening(cut, person) == null;
     }

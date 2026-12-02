@@ -54,12 +54,19 @@ class NamedLaborLifecycleTest {
             assertEquals("REJECTED:REPORT_TERMS_MISMATCH", w.namedLaborView("nina").at("/lastResult/result").asText());
             assertFalse(w.namedLaborView("omar").has("lastResult"));
             var pre=w.snapshot().accounts();
+            var previousWealth=w.openRoleSession("nina").personalWealthAt(w.snapshot().position()).orElseThrow();
+            assertTrue(previousWealth.investmentNetWorth().signum()>0);
+            assertEquals(previousWealth.investmentNetWorth(),previousWealth.totalNetWorth());
             perform(w,"nina","write","labor.perform",delivery(w,"audit-a1","A1"));
             var book=w.snapshot().engineering().orElseThrow().namedLabor();
             assertEquals(NamedLabor.Status.PAID,book.contracts().get("audit-a1").status());
             assertEquals(pre.get("HOUSE-NINA").cash().add(new BigDecimal("75.00")),w.snapshot().accounts().get("HOUSE-NINA").cash());
             assertEquals(pre.get("ENG-A").cash().subtract(new BigDecimal("75.00")),w.snapshot().accounts().get("ENG-A").cash());
             assertEquals(pre.get("ENG-A-OPS"),w.snapshot().accounts().get("ENG-A-OPS"));
+            var currentWealth=w.openRoleSession("nina").personalWealthAt(w.snapshot().position()).orElseThrow();
+            assertEquals(new BigDecimal("0.00"),currentWealth.laborReceivable());
+            assertEquals(previousWealth.totalNetWorth().add(new BigDecimal("75.00")),currentWealth.totalNetWorth());
+            assertEquals(w.valuation("nina").netWorth(),currentWealth.investmentNetWorth());
             assertTrue(ComposedCompanyReport.of(w,COMPANY).balanced());
             var attempts=perform(w,"bob","duplicate","labor.propose",offer(w,"audit-a1-again","omar","A1"));
             assertEquals("REJECTED:REPORT_ALREADY_COMMISSIONED",w.taskCommitResult(attempts.get("receipt").substring("SCHEDULED:".length())));
@@ -76,7 +83,11 @@ class NamedLaborLifecycleTest {
 
     @Test void workerCanAcceptBeforeOpeningAndOnlyTheManagerCanPayHisConfirmedDebtLater() throws Exception {
         var fixture=NamedLaborFixture.prepare(dir);
+        long unpaidPosition;
         try(var w=fixture.open()) {
+            var original=w.openRoleSession("alice");
+            var initial=original.personalWealthAt(w.snapshot().position()).orElseThrow();
+            assertEquals(new BigDecimal("0.00"),initial.totalNetWorth());
             var args=offer(w,"alice-service","alice","A2");
             var receipt=w.scheduleNamedLabor(w.openRoleSession("bob"),w.snapshot().timeMillis(),"propose-a2","labor.propose",args);
             assertEquals("propose-a2",w.namedLaborView("bob").at("/pending/0/commandId").asText());
@@ -91,6 +102,16 @@ class NamedLaborLifecycleTest {
             assertTrue(ComposedCompanyReport.of(w,COMPANY).balanced());
             assertEquals(pre,w.snapshot().accounts().get("ENG-A").cash());
             assertFalse(w.snapshot().accounts().containsKey("PERSON-SEC-alice"));
+            unpaidPosition=w.snapshot().position();
+            var unpaid=w.openRoleSession("alice").personalWealthAt(unpaidPosition).orElseThrow();
+            assertEquals(new BigDecimal("0.00"),unpaid.investmentNetWorth());
+            assertEquals(new BigDecimal("75.00"),unpaid.laborReceivable());
+            assertEquals(new BigDecimal("75.00"),unpaid.totalNetWorth());
+            assertEquals(unpaid,w.personalWealthAt("alice",unpaidPosition).orElseThrow());
+            assertEquals(new BigDecimal("0.00"),w.openRoleSession("bob").personalWealthAt(unpaidPosition).orElseThrow().laborReceivable());
+            assertTrue(w.personalWealthAt(COMPANY,unpaidPosition).isEmpty());
+            assertTrue(w.openRoleSession("judy").personalWealthAt(unpaidPosition).isEmpty());
+            assertThrows(IllegalArgumentException.class,()->original.personalWealthAt(unpaidPosition));
             var due=PersonalOrderDesk.openAccount(w,"alice",w.snapshot().timeMillis(),"voluntary-account");
             w.advanceTo(Long.parseLong(due.get("dueTimeMillis")));
             assertThrows(IllegalArgumentException.class,()->w.scheduleNamedLabor(w.openRoleSession("alice"),w.snapshot().timeMillis(),"self-pay","labor.pay",ref("alice-service")));
@@ -98,9 +119,18 @@ class NamedLaborLifecycleTest {
             assertEquals(new BigDecimal("75.00"),w.snapshot().accounts().get("PERSON-SEC-alice").cash());
             assertEquals(pre.subtract(new BigDecimal("75.00")),w.snapshot().accounts().get("ENG-A").cash());
             assertEquals("PAID",w.namedLaborView("alice").at("/contracts/0/status").asText());
+            var paid=w.openRoleSession("alice").personalWealthAt(w.snapshot().position()).orElseThrow();
+            assertEquals(unpaid.totalNetWorth(),paid.totalNetWorth());
+            assertEquals(unpaid.laborReceivable(),paid.investmentNetWorth());
+            assertEquals(new BigDecimal("0.00"),paid.laborReceivable());
+            assertEquals(1,w.capitalFlows("alice").stream().filter(flow->flow.flowId().equals("labor-capital:alice-service")).count());
             assertTrue(ComposedCompanyReport.of(w,COMPANY).balanced());
         }
         try(var w=fixture.open()) {
+            var historical=w.openRoleSession("alice").personalWealthAt(unpaidPosition).orElseThrow();
+            assertEquals(unpaidPosition,historical.position());
+            assertEquals(new BigDecimal("75.00"),historical.laborReceivable());
+            assertEquals(new BigDecimal("0.00"),historical.investmentNetWorth());
             assertEquals("labor-report:alice-service",w.namedLaborView("alice").at("/contracts/0/report/reportId").asText());
             assertEquals("PAID",w.namedLaborView("bob").at("/lastResult/result").asText());
         }

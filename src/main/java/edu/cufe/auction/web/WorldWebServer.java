@@ -3367,6 +3367,7 @@ public final class WorldWebServer implements AutoCloseable {
             response.put("permissions", view.permissions().size());
             if (!page.publicReports().isEmpty()) response.put("publicReports", page.publicReports());
             if (!page.personalResearch().isEmpty()) response.put("personalResearch", page.personalResearch());
+            if (page.personalWealth() != null) response.put("personalWealth",page.personalWealth());
             if (!page.businessRelations().isEmpty()) response.put("businessRelations", page.businessRelations());
             if (page.media() != null) response.put("media", page.media());
             exchange.getResponseHeaders().set("X-World-Run-Id",

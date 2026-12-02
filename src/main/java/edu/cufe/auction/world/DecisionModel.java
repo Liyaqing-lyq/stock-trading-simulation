@@ -2093,7 +2093,7 @@ public final class DecisionModel {
                             || !root.path("person").equals(offer.path("personPartyId"))) return null;
                 } else {
                     var labor = root.at("/engineering/namedLabor");
-                    if (!DecisionRun.NAMED_LABOR_GUIDE_V1.equals(labor.path("version").textValue())
+                    if (!DecisionRun.includesNamedLabor(labor.path("version").textValue())
                             || !root.path("person").equals(labor.path("personPartyId"))) return null;
                     boolean offered = false;
                     for (var name : labor.path("tools")) if (tool.equals(name.textValue())) offered = true;

@@ -36,8 +36,10 @@ public final class NamedLabor {
         Delivery { text(offerId); unitPrice = amount(unitPrice); if (totalUnits <= 0) throw new IllegalArgumentException("分段工作量必须为正"); text(findings); }
     }
     record Task(String person, String tool, String clientId, long observedMillis, Long observedPosition,
-                String decisionId, String args) {
-        String manualCommand() { return "web-labor:" + person.length() + ":" + person + ":" + clientId; }
+                String decisionId, String args,
+                @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String focusPolicy) {
+        static String manualCommand(String person, String clientId) { return "web-labor:" + person.length() + ":" + person + ":" + clientId; }
+        String manualCommand() { return manualCommand(person,clientId); }
     }
     record Deadline(String offerId, boolean acceptance) {}
 

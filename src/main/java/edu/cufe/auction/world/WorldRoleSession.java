@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -56,6 +57,16 @@ public record WorldRoleSession(WorldRuntime runtime, String personPartyId, long 
             throw new IllegalArgumentException("观察时点不能为负");
         }
         appointments = Collections.unmodifiableMap(new TreeMap<>(appointments));
+    }
+
+    /**
+     * 查看本人在会话截止以内某一确认帧的投资净资产、劳务应收和总财产。
+     * @param position 已确认位置
+     * @return 本人财产估值；尚无独立自然人产权登记时为空
+     * @throws IOException 历史帧无法解码
+     */
+    public Optional<ValuationModel.PersonalWealth> personalWealthAt(long position) throws IOException {
+        return runtime.personalWealthAt(this, position);
     }
 
     /** 本人自愿申请首个证券账户，初始现金与持股均为零。

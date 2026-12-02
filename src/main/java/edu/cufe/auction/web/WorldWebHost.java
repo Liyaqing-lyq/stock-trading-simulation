@@ -486,7 +486,7 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
         return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.NAMED_LABOR_GUIDE_V1 : null;
+                ? DecisionRun.NAMED_LABOR_GUIDE_V2 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {
@@ -1171,7 +1171,16 @@ public final class WorldWebHost implements AutoCloseable {
                              List<PersonBusinessRelations.Edge> businessRelations, String displayName,
                              Map<RoleView.Holding, Map<String,String>> holdingWeights, Boolean marketClosed, Boolean decisionPaused,
                              Map<String,Object> fundUnits, Map<String,Map<String,String>> portfolioReturns,
-                             Map<String,Object> publicMarketBars) {
+                             Map<String,Object> publicMarketBars, PersonalWealthView personalWealth) {
+        /** 兼容未查询个人劳务债权的页面。 */
+        public PersonPage(RoleView view, Map<String,Object> media, List<Map<String,Object>> publicReports,
+                          Map<String,Object> personalResearch, List<PersonBusinessRelations.Edge> businessRelations,
+                          String displayName, Map<RoleView.Holding,Map<String,String>> holdingWeights, Boolean marketClosed,
+                          Boolean decisionPaused, Map<String,Object> fundUnits, Map<String,Map<String,String>> portfolioReturns,
+                          Map<String,Object> publicMarketBars) {
+            this(view,media,publicReports,personalResearch,businessRelations,displayName,holdingWeights,marketClosed,
+                    decisionPaused,fundUnits,portfolioReturns,publicMarketBars,null);
+        }
         /** 兼容未查询公开成交历史的个人页面。 */
         public PersonPage(RoleView view, Map<String,Object> media, List<Map<String,Object>> publicReports,
                           Map<String,Object> personalResearch, List<PersonBusinessRelations.Edge> businessRelations,
@@ -1352,7 +1361,8 @@ public final class WorldWebHost implements AutoCloseable {
                     }
                 }
             }
-            return new PersonPage(view, java.util.Collections.unmodifiableMap(media), publicReports, research, businessRelations, name, holdingWeights, marketClosed, decisionPaused, fundUnits, portfolioReturns, publicBars);
+            return new PersonPage(view, java.util.Collections.unmodifiableMap(media), publicReports, research, businessRelations, name, holdingWeights, marketClosed, decisionPaused, fundUnits, portfolioReturns, publicBars,
+                    PersonalWealthView.forPerson(current,personId,snapshot.position()));
         });
     }
 
@@ -1382,7 +1392,8 @@ public final class WorldWebHost implements AutoCloseable {
 
     /** 本人决定时收到、当前仍获准查看的资产及观察时点。 */
     public record PortfolioHistory(String personPartyId, String timeMillis,
-                                   List<Map<String,String>> accounts, List<Map<String,String>> holdings) { }
+                                   List<Map<String,String>> accounts, List<Map<String,String>> holdings,
+                                   @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) PersonalWealthView personalWealth) { }
 
     /**
      * 读取本人决定时实际收到的资产观察，并按当前权限复核每个账户。
@@ -1423,7 +1434,8 @@ public final class WorldWebHost implements AutoCloseable {
                     row.put("issuedSharePercent",PersonalHoldingWeights.issuedSharePercent(Long.parseLong(row.get("quantity")),Long.parseLong(issued.asText())));
                 holdings.add(row);
             }
-            return new PortfolioHistory(person, num(decision.cutoffTimeMillis()), accounts, holdings);
+            return new PortfolioHistory(person, num(decision.cutoffTimeMillis()), accounts, holdings,
+                    PersonalWealthView.forPerson(world,person,decision.cutoffPosition()));
         });
     }
 
@@ -1448,7 +1460,11 @@ public final class WorldWebHost implements AutoCloseable {
 
     /** 工作台主体净值行（估值取不到时金额为 null，不冒充 0）。 */
     public record ViewOwner(String ownerId, String status, String netWorth, String cash,
-                            String holdings) {
+                            String holdings, @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) PersonalWealthView personalWealth) {
+        /** 没有本人劳务资产时沿用原有主体资产行。 */
+        public ViewOwner(String ownerId,String status,String netWorth,String cash,String holdings) {
+            this(ownerId,status,netWorth,cash,holdings,null);
+        }
     }
 
     /**
@@ -1527,12 +1543,15 @@ public final class WorldWebHost implements AutoCloseable {
                 for (ViewAccount account : accounts) {
                     ownerIds.add(account.ownerId());
                 }
+                var laborOwners = PersonalWealthView.owners(snapshot);
+                ownerIds.addAll(laborOwners);
                 for (String ownerId : ownerIds) {
                     ValuationModel.Value value = current.valuation(ownerId);
                     owners.add(new ViewOwner(ownerId, value.status().name(),
                             value.netWorth() == null ? null : value.netWorth().toPlainString(),
                             value.cash().toPlainString(),
-                            dec(value.holdings())));
+                            dec(value.holdings()),laborOwners.contains(ownerId)
+                                    ? PersonalWealthView.forOwner(current,ownerId,snapshot.position()) : null));
                 }
             }
             String providerKind = "UNAVAILABLE";
@@ -2298,6 +2317,8 @@ public final class WorldWebHost implements AutoCloseable {
      * @param points          逐点曲线
      * @param flows           区间内真实资本流（新→旧）
      * @param notes           口径说明
+     * @param startPersonalWealth 起点已确认本人劳务时的总财产
+     * @param endPersonalWealth 终点已确认本人劳务时的总财产
      */
     public record PerformanceHistoryView(String runId, String position, String timeMillis,
                                          String ownerId, String ownerName,
@@ -2306,7 +2327,9 @@ public final class WorldWebHost implements AutoCloseable {
                                          String totalPoints, String framesLimit,
                                          PerformancePeriodView performance,
                                          List<PerformanceCurvePointView> points,
-                                         Section flows, List<String> notes) {
+                                         Section flows, List<String> notes,
+                                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) PersonalWealthView startPersonalWealth,
+                                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) PersonalWealthView endPersonalWealth) {
         /** 冻结集合。 */
         public PerformanceHistoryView {
             points = List.copyOf(points);
@@ -3176,6 +3199,7 @@ public final class WorldWebHost implements AutoCloseable {
                 }
             }
             ownerIds.sort(Comparator.naturalOrder());
+            var laborOwners = PersonalWealthView.owners(snapshot);
             var performances = performanceAvailable && !ownerIds.isEmpty() ? current.openingReturns() : Map.<String, WorldRuntime.OpeningReturn>of();
             for (String ownerId : ownerIds) {
                 ValuationModel.Value value = current.valuation(ownerId);
@@ -3191,6 +3215,7 @@ public final class WorldWebHost implements AutoCloseable {
                 if (value.bankClaims() != null) row.put("bankClaims", RoleView.BankAmounts.from(value.bankClaims()));
                 if (value.fundClaims() != null) row.put("fundClaims", RoleView.FundAmounts.from(value.fundClaims()));
                 row.put("netWorth", dec(value.netWorth()));
+                if (laborOwners.contains(ownerId)) row.put("personalWealth",PersonalWealthView.forOwner(current,ownerId,position));
                 row.put("missingSymbols", String.join(",", value.missingSymbols()));
                 for (ValuationModel.HoldingLine line : value.lines()) {
                     Map<String, Object> holding = new LinkedHashMap<>();
@@ -3371,6 +3396,9 @@ public final class WorldWebHost implements AutoCloseable {
                     "\"最近 " + MAX_PERFORMANCE_FRAMES + " 帧\"只是默认请求值，不代表全期。");
             notes.add("注资与提取不画成盈利；分红登记、除息应收与到账只是资产形态变化，不重复记收益。课程排行榜的初始权益口径不在此页混用。");
 
+            boolean personalLabor = PersonalWealthView.owners(snapshot).contains(ownerId);
+            var startWealth = personalLabor ? PersonalWealthView.forOwner(current,ownerId,startPosition) : null;
+            var endWealth = !personalLabor || startPosition == endPosition ? startWealth : PersonalWealthView.forOwner(current,ownerId,endPosition);
             return new PerformanceHistoryView(runId, num(cut), num(snapshot.timeMillis()),
                     ownerId, ownerName(registry, ownerId), num(startPosition),
                     num(endPosition), startTime, endTime, num(pointRows.size()),
@@ -3379,7 +3407,7 @@ public final class WorldWebHost implements AutoCloseable {
                             performance.status().name(), dec(performance.returnRate()),
                             dec(performance.index()), dec(performance.maxDrawdown()),
                             num(performance.segments().size())),
-                    pointRows, bounded(flowRows), notes);
+                    pointRows, bounded(flowRows), notes, startWealth, endWealth);
         });
     }
 

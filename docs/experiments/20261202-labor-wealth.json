@@ -1,0 +1,37 @@
+{
+  "source": "539a3e4 compatible ordinary V25 offline controlled journals",
+  "wealthNativeReceipt": "logs/operating-cycle/20261202-personal-wealth/wealth-proof.json",
+  "checkedOwner": "alice",
+  "cuts": [
+    {
+      "journalSha256": "41d3b966f624766cfc11bbe545beecf4d7f4d43aa80b34080c522b9216ad76c2",
+      "position": 196,
+      "cash": "0.00",
+      "investmentNetWorth": "0.00",
+      "laborReceivable": "75.00",
+      "totalNetWorth": "75.00",
+      "investmentPerformance": "NON_POSITIVE_EQUITY"
+    },
+    {
+      "journalSha256": "cab39f194872e0b9bf8d68a49fa2c4151dd55a2efa91d128c2b4a68feb21aee2",
+      "position": 200,
+      "cash": "0.00",
+      "investmentNetWorth": "0.00",
+      "laborReceivable": "75.00",
+      "totalNetWorth": "75.00",
+      "investmentPerformance": "NON_POSITIVE_EQUITY"
+    },
+    {
+      "journalSha256": "f5963b526ff2d31b9a93664814b0b7739b20a591c434f3a0c80cf4b3c9ea3f31",
+      "position": 205,
+      "cash": "75.00",
+      "investmentNetWorth": "75.00",
+      "laborReceivable": "0.00",
+      "totalNetWorth": "75.00",
+      "investmentPerformance": "NON_POSITIVE_EQUITY"
+    }
+  ],
+  "standaloneReapplyEqual": true,
+  "oldNoLaborReexportByteEqual": true,
+  "oldNoLaborReexportSHA256": "3255eec9459581df53823194c9c047c9579a7a3bc5930b92fbe5a83b4a23ac2e"
+}

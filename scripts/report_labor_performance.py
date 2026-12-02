@@ -49,11 +49,27 @@ def add_labor(report, evidence):
             worker.setdefault("laborIncomeCapitalFlows", []).append(receipt)
             employer.setdefault("operatingLaborPayments", []).append(receipt)
             credited[flow["toOwnerId"]] = credited.get(flow["toOwnerId"], Decimal("0.00")) + flow["amount"]
+    owners = {row["ownerId"]: row for row in report["owners"]}
     for owner, values in people.items():
         if credited.get(owner, Decimal("0.00")) != values["paidCash"]:
             raise ValueError("本人工资实付与个人资本流不符")
+        row = owners[owner]
+        if row["kind"] != "PERSON":
+            raise ValueError("领取具名劳务报酬的财产主体必须为本人")
+        opening, cutoff = row["openingValuation"], row["cutoffValuation"]
+        investment = cutoff.get("investmentNetWorth", cutoff["netWorth"])
+        cutoff["investmentNetWorth"] = investment
+        cutoff["laborReceivable"] = str(values["receivable"])
+        total = Decimal(investment) + values["receivable"] if investment is not None else None
+        cutoff["netWorth"] = str(total) if total is not None else None
+        start = opening["netWorth"]
+        row["netWorthChange"] = str(total - Decimal(start)) if total is not None and start is not None else None
+    for totals in (companies, people):
+        for key, figures in totals.items():
+            totals[key] = {field: str(amount) for field, amount in figures.items()}
     report["namedLabor"] = {"companies": companies, "people": people,
-                            "basis": "资料核验报告交付后确认费用和劳动报酬。实际付入本人账户时单列投资资本来源，未付款保留应付。"}
+                            "basis": "已确认未付工资计入本人净资产。实付后由工资应收转为现金。"
+                                     "investmentNetWorth 和 performance 按投资权益计算，实际到账的劳动报酬列资本流。"}
     return report
 
 

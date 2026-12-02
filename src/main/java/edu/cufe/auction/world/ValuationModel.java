@@ -44,6 +44,37 @@ public final class ValuationModel {
         MISSING
     }
 
+    /**
+     * 自然人在同一确认帧的投资资产与个人总财产。已完工未付的劳务是本人债权，到账后由现金承接。
+     * @param ownerId 本人的财产主体
+     * @param position 已确认帧
+     * @param timeMillis 该帧的模拟时点
+     * @param status 投资资产的估值完整性
+     * @param investmentNetWorth 原口径投资净资产，缺价时为空
+     * @param laborReceivable 具名履约已确认、尚未付入本人账户的金额
+     * @param totalNetWorth 投资净资产与劳务应收之和，估值不完整时为空
+     * @param hasEarnedLabor 截止该帧已有本人交付并确认的劳务
+     */
+    public record PersonalWealth(String ownerId, long position, long timeMillis, Status status,
+                                 BigDecimal investmentNetWorth, BigDecimal laborReceivable, BigDecimal totalNetWorth, boolean hasEarnedLabor) {
+        static PersonalWealth of(Value value, NamedLabor.Book labor) {
+            BigDecimal receivable = ZERO;
+            boolean earned = false;
+            if (labor != null) {
+                for (var contract : labor.contracts().values()) {
+                    if (!contract.workerOwnerId().equals(value.ownerId()) || contract.report() == null) continue;
+                    if (contract.status() == NamedLabor.Status.COMPLETED) {
+                        receivable = receivable.add(contract.wage());
+                        earned = true;
+                    } else if (contract.status() == NamedLabor.Status.PAID) earned = true;
+                }
+            }
+            BigDecimal total = value.netWorth() == null ? null : value.netWorth().add(receivable);
+            return new PersonalWealth(value.ownerId(), value.position(), value.atMillis(), value.status(),
+                    value.netWorth(), receivable, total, earned);
+        }
+    }
+
     /** 账户估值状态。 */
     public enum Status {
         /** 所有持仓都有价格，且不是组织主体。 */

@@ -491,7 +491,7 @@ function renderAdmin(view) {
     cell(tr, row.ownerId);
     cell(tr, ({ COMPLETE: "完整", UNSUPPORTED_ORGANIZATION: "组织经营估值未接入",
       MISSING_PRICE: "缺少价格", INCOMPLETE: "估值不完整" })[row.status] || row.status);
-    cell(tr, row.netWorth, "num");
+    cell(tr, row.personalWealth ? wealthSummary(row.personalWealth) : row.netWorth, row.personalWealth ? "" : "num");
     cell(tr, row.cash, "num");
     cell(tr, row.holdings, "num");
   });
@@ -713,7 +713,7 @@ async function refreshPerson() {
     summary.append(dt, dd);
   }
 
-  renderPersonPortfolios(view.portfolios || [], view.portfolioReturns || {});
+  renderPersonPortfolios(view.portfolios || [], view.portfolioReturns || {}, view.personalWealth);
   renderFundUnits(view.fundUnits, generation);
   const ownSettlement = (view.accounts || []).some(row => row.settlement);
   if ($("person-settlement-heading")) $("person-settlement-heading").hidden = !ownSettlement;
@@ -854,17 +854,27 @@ function renderPersonChart(view) {
   });
 }
 
-function renderPersonPortfolios(portfolios, returns = {}) {
+function wealthFields(row) {
+  return [["投资净资产", row.investmentNetWorth ?? label("valuation", row.status)],
+    ["已确认劳务应收", row.laborReceivable], ["个人总财产", row.totalNetWorth ?? label("valuation", row.status)]];
+}
+
+function wealthSummary(row) {
+  return wealthFields(row).map(([name, amount]) => name + " " + amount).join(" · ");
+}
+
+function renderPersonPortfolios(portfolios, returns = {}, wealth = null) {
   const container = $("person-owner-value-rows");
   container.replaceChildren();
-  $("person-owner-valuations").hidden = portfolios.length === 0;
+  $("person-owner-valuations").hidden = portfolios.length === 0 && !wealth;
+  if (wealth) periodicDl(container, wealthFields(wealth));
   for (const row of portfolios) {
     const heading = document.createElement("h3");
     heading.textContent = (row.kind === "PERSONAL" ? "本人财产" : "受托产品") + " · " + row.ownerId;
     container.appendChild(heading);
     const bank = row.bankClaims;
     periodicDl(container, [
-      ["净资产", row.netWorth ?? label("valuation", row.valuationStatus)], ["现金（含冻结）", row.cash],
+      ...(row.kind === "PERSONAL" && wealth ? [] : [["净资产", row.netWorth ?? label("valuation", row.valuationStatus)]]), ["现金（含冻结）", row.cash],
       ["持仓市值", row.holdings], ["存款本金", bank.deposits], ["存款应收利息", bank.depositInterestReceivable],
       ["托管受益额", bank.custodyBeneficial], ["应收股息", row.dividendReceivable], ["应付股息", row.dividendPayable],
       ["未偿借款本金", bank.loanPrincipal], ["借款应付利息", bank.loanInterestPayable],
@@ -1052,7 +1062,7 @@ function renderPersonRelations(view, historical = false) {
       relation: ({DIRECT_MESSAGE: "来信", INTERVIEW_TURN: "采访发言", NAMED_FORECAST: "具名预测"})[d.kind],
       to: person, basis: d.docId + " v" + d.version }))
   ];
-  state.personRelations = { person, timeMillis: view.timeMillis, rows, historical };
+  state.personRelations = { person, timeMillis: view.timeMillis, rows, historical, personalWealth: view.personalWealth };
   const focus = $("relation-focus");
   const hasBusiness = !historical && view.businessRelations?.length > 0;
   const previous = focus.children.length ? focus.value : (hasBusiness ? "" : person);
@@ -1121,7 +1131,8 @@ function filterPersonRelations() {
     branches.get(row.from).append(link);
   }
   $("relation-cut").textContent = (state.personRelations.historical ? "本人当时所见资产 " : "当前世界时点 ")
-    + state.personRelations.timeMillis + " 毫秒 · " + rows.length + " 条可见关系";
+    + state.personRelations.timeMillis + " 毫秒 · " + rows.length + " 条可见关系"
+    + (state.personRelations.personalWealth ? " · 同时点财产（元） " + wealthSummary(state.personRelations.personalWealth) : "");
   $("relation-export").disabled = rows.length === 0;
 }
 
@@ -3699,7 +3710,7 @@ function renderPerformanceOwners() {
     cell(tr, row.ownerId);
     cell(tr, label("ownerKind", row.kind));
     cell(tr, label("valuation", row.valuationStatus));
-    cell(tr, row.netWorth, "num");
+    cell(tr, row.personalWealth ? wealthSummary(row.personalWealth) : row.netWorth, row.personalWealth ? "" : "num");
     cell(tr, row.cash, "num");
     cell(tr, row.holdings, "num");
     cell(tr, row.dividendReceivable, "num");
@@ -3856,7 +3867,9 @@ function renderPerformanceHistory(view) {
   $("performance-history-range").textContent = "所选区间 " + view.startPosition + "（"
     + view.startTimeMillis + " 毫秒）– " + view.endPosition + "（" + view.endTimeMillis
     + " 毫秒）· 共 " + view.totalPoints + " 个确认点 · 单次上限 " + view.framesLimit + " 帧"
-    + (laterThanEnd ? " · 终点早于实时截止，图只覆盖所选区间" : "");
+    + (laterThanEnd ? " · 终点早于实时截止，图只覆盖所选区间" : "")
+    + (view.startPersonalWealth ? " · 起点（元） " + wealthSummary(view.startPersonalWealth) : "")
+    + (view.endPersonalWealth ? " · 终点（元） " + wealthSummary(view.endPersonalWealth) : "");
   $("performance-history-count").textContent = view.totalPoints + " 点";
   const period = view.performance || {};
   const statusText = ({ COMPLETE: "完整可用", INCOMPLETE_VALUATION: "存在缺价或组织不支持：指数与回撤不适用",

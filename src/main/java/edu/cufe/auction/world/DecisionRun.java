@@ -989,8 +989,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 具名工程核验合同及本人开户的角色工具说明版本。 */
     public static final String NAMED_LABOR_GUIDE_V1 = "role-decision-field-guide-labor-v3";
 
+    /** 具名劳务与本人证券操作使用同一段工时的决定合同。 */
+    public static final String NAMED_LABOR_GUIDE_V2 = "role-decision-field-guide-labor-v4";
+
+    static boolean includesNamedLabor(String guide) {
+        return NAMED_LABOR_GUIDE_V1.equals(guide) || NAMED_LABOR_GUIDE_V2.equals(guide);
+    }
+
     static boolean includesPersonalAccount(String guide) {
-        return PERSONAL_ACCOUNT_GUIDE_V1.equals(guide) || NAMED_LABOR_GUIDE_V1.equals(guide);
+        return PERSONAL_ACCOUNT_GUIDE_V1.equals(guide) || includesNamedLabor(guide);
     }
 
     static Long toolDuration(DecisionModel.Config config, String tool) {

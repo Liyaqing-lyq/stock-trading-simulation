@@ -77,13 +77,18 @@ def export(journal, build, scratch=None):
         if after.digest() != digest.digest():
             raise ValueError("冻结世界严开后副本字节发生变化")
         result = json.loads(output.read_bytes())
-        if any(a["openingCash"] is None for a in result["accounts"]):
+        result["journalSha256"] = digest.hexdigest()
+        new_accounts = any(a["openingCash"] is None for a in result["accounts"])
+        if result["runId"] == "web-ten-company-autonomy-v25" or new_accounts:
             from audit_ten_company_run import audit as audit_ten_company
             audit = audit_ten_company(sealed_copy)
             if audit["journalSHA256"] != digest.hexdigest() or audit["lastPosition"] != result["endPosition"]:
-                raise ValueError("开户审计与绩效截止不同")
-            add_registered_accounts(result, audit)
-    result["journalSha256"] = digest.hexdigest()
+                raise ValueError("财产审计与绩效截止不同")
+            if new_accounts:
+                add_registered_accounts(result, audit)
+            if audit.get("namedLaborContracts"):
+                from report_labor_performance import add_labor
+                add_labor(result, audit)
     return result
 
 

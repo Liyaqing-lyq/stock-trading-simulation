@@ -102,6 +102,13 @@ public final class PersonalOrderDesk {
     /** 在调用方的单一写入线程上，按冻结的工具耗时排程本人自有账户的真实订单或撤销。 */
     public static Map<String,String> schedule(WorldRuntime w, String who, long observed, String clientId,
                                               Instruction draft) throws IOException {
+        synchronized (w) {
+            return scheduleOnWorld(w, who, observed, clientId, draft);
+        }
+    }
+
+    private static Map<String,String> scheduleOnWorld(WorldRuntime w, String who, long observed, String clientId,
+                                                       Instruction draft) throws IOException {
         if (!enabled(w) || w.branchOrigin().filter(o -> o.kind() == BranchOrigin.Kind.GOD_TAKEOVER).isEmpty())
             throw new IllegalArgumentException("需要人工接管分支");
         if (clientId == null || clientId.isBlank() || clientId.length() > 128)
@@ -126,16 +133,17 @@ public final class PersonalOrderDesk {
             default -> throw new IllegalArgumentException("未知交易动作");
         };
         long due = Math.addExact(observed, snap.decisions().orElseThrow().state().config().actionMillisByTool().get(tool));
+        String focusPolicy = w.manualFocusPolicy(command);
         String receipt;
         if (!PersonalMarket.CANCEL.equals(tool)) {
             if (view.market().stream().noneMatch(q -> q.symbol().equals(draft.symbol())))
                 throw new IllegalArgumentException("当前不可见的证券");
             receipt = w.scheduleOrder(command, task, due, account.ownerId(), account.accountId(), draft.symbol(),
-                    draft.side(), OrderType.valueOf(draft.action()), draft.limitPrice(), draft.quantity(), null, who);
+                    draft.side(), OrderType.valueOf(draft.action()), draft.limitPrice(), draft.quantity(), null, who, focusPolicy);
         } else {
             var order = PersonalMarket.ownOrders(exchange, account.accountId()).get(draft.orderRef());
             if (order == null || (!retry && !order.live())) throw new IllegalArgumentException("本人没有这笔活动委托");
-            receipt = w.scheduleCancelOrder(command, task, due, account.ownerId(), order.orderId(), who);
+            receipt = w.scheduleCancelOrder(command, task, due, account.ownerId(), order.orderId(), who, focusPolicy);
         }
         return Map.of("receipt", receipt, "dueTimeMillis", Long.toString(due));
     }

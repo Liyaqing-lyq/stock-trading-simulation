@@ -56,18 +56,28 @@ class NamedLaborAuditTest(unittest.TestCase):
         standalone.update(status="COMPLETED",paidAtMillis=None,offerId="later")
         standalone["report"]["reportId"]="labor-report:later"
         report=dict(runId="world",endPosition=8,journalSha256="cut",accounts=[dict(accountId=k,ownerId=v["ownerId"]) for k,v in self.accounts.items()],
-                    owners=[dict(ownerId="alice",performance=dict(timeWeightedReturn="0.00"))])
+                    owners=[dict(ownerId="alice",kind="PERSON",openingValuation=dict(netWorth="0.00"),
+                                 cutoffValuation=dict(netWorth="20.00"),performance=dict(timeWeightedReturn="0.00"))])
         evidence=dict(runId="world",lastPosition=8,journalSHA256="cut",daysWithConfirmedFrames={0:dict(capitalFlows=receipts)})
         self.assertEqual(add_labor(copy.deepcopy(report),evidence),report)
         evidence["namedLaborContracts"]=[self.contract,standalone]
         result=add_labor(copy.deepcopy(report),evidence)
-        self.assertEqual(result["owners"],report["owners"])
-        self.assertEqual(result["namedLabor"]["companies"]["eng-a"],dict(expense=D("40.00"),payable=D("20.00")))
-        self.assertEqual(result["namedLabor"]["people"]["alice"],dict(earned=D("40.00"),receivable=D("20.00"),paidCash=D("20.00")))
+        owner = result["owners"][0]
+        self.assertEqual(owner["performance"],report["owners"][0]["performance"])
+        self.assertEqual(owner["cutoffValuation"],dict(netWorth="40.00",investmentNetWorth="20.00",laborReceivable="20.00"))
+        self.assertEqual(owner["netWorthChange"],"40.00")
+        self.assertEqual(result["namedLabor"]["companies"]["eng-a"],dict(expense="40.00",payable="20.00"))
+        self.assertEqual(result["namedLabor"]["people"]["alice"],dict(earned="40.00",receivable="20.00",paidCash="20.00"))
         self.assertIn("operatingLaborPayments",result["accounts"][0])
         self.assertNotIn("laborIncomeCapitalFlows",result["accounts"][0])
         self.assertEqual(result["accounts"][1]["laborIncomeCapitalFlows"][0]["flowId"],"labor-capital:offer")
         self.assertEqual(add_labor(copy.deepcopy(result),evidence),result)
+        incomplete=copy.deepcopy(report)
+        incomplete["owners"][0]["cutoffValuation"]["netWorth"]=None
+        unknown=add_labor(incomplete,evidence)["owners"][0]
+        self.assertIsNone(unknown["cutoffValuation"]["netWorth"])
+        self.assertIsNone(unknown["netWorthChange"])
+        self.assertEqual(unknown["cutoffValuation"]["laborReceivable"],"20.00")
         evidence["journalSHA256"]="wrong"
         with self.assertRaises(ValueError): add_labor(report,evidence)
 
