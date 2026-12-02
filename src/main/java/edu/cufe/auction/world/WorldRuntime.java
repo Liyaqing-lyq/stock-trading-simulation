@@ -6432,7 +6432,7 @@ public final class WorldRuntime implements AutoCloseable {
      * @throws IOException 输入序列化失败
      */
     public synchronized JsonNode autonomyRoleObservation(String personPartyId) throws IOException {
-        return mapper.readTree(autonomyRoleInputText(personPartyId, null));
+        return mapper.readTree(autonomyRoleInputText(personPartyId));
     }
 
     /**
@@ -6455,6 +6455,10 @@ public final class WorldRuntime implements AutoCloseable {
         } catch (DecisionInputTooLargeException tooLarge) {
             return Optional.of(tooLarge);
         }
+    }
+
+    private String autonomyRoleInputText(String personPartyId) throws IOException {
+        return autonomyRoleInputText(personPartyId, null);
     }
 
     private String autonomyRoleInputText(String personPartyId, String marketPolicy) throws IOException {
