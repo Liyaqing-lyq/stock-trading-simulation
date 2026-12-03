@@ -804,6 +804,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
         for (String tool : new TreeSet<>(tools)) {
             ObjectNode node = toolNodes.addObject();
             node.put("name", tool);
+            if (engineering != null && MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(
+                    engineering.path("mediaSubscriptions").path("targetPolicy").textValue())
+                    && (MediaSubscriptions.JOIN.equals(tool) || MediaSubscriptions.LEAVE.equals(tool)
+                    || MediaSubscriptions.RELEASE.equals(tool))) {
+                boolean release = MediaSubscriptions.RELEASE.equals(tool);
+                node.put("targetSource", MediaSubscriptions.targetSource(release));
+                node.put("procedure", release ? "本人自愿授权向该社订户刊载自己的一段已结束采访原话。选中该段后，将其 turnId 原样填入 args.target。"
+                        : "在本人的试刊清单选刊物，将该项的 organization 原样填入 args.target。");
+            }
             if (PersonalProperty.TOOL.equals(tool))
                 node.put("procedure","本人可自愿登记独立个人财产主体，args 为 {}。初始现金和持股均为零，登记后可另行开户或签劳务合同。");
             if (PersonalAccountOpening.TOOL.equals(tool))
@@ -1010,8 +1019,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     /** 董事会可召集的预算议题及提案权限按具体公司投影和受理。 */
     public static final String BOARD_BUDGET_SCOPE_GUIDE_V1 = "role-decision-field-guide-labor-v8";
 
+    /** 在冻结决定中标明媒体试刊与本人话轮授权分别使用的参数来源。 */
+    public static final String MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1 = "role-decision-field-guide-labor-v9";
+
+    static boolean includesBoardBudgetScope(String guide) {
+        return BOARD_BUDGET_SCOPE_GUIDE_V1.equals(guide) || MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide);
+    }
+
     static boolean includesPersonalProperty(String guide) {
-        return NAMED_LABOR_GUIDE_V5.equals(guide) || BOARD_BUDGET_SCOPE_GUIDE_V1.equals(guide);
+        return NAMED_LABOR_GUIDE_V5.equals(guide) || includesBoardBudgetScope(guide);
     }
 
     static boolean includesLaborOrderFocus(String guide) {

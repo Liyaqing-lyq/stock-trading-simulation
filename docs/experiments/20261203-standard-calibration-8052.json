@@ -1,0 +1,394 @@
+{
+  "source": "9f2747360b902c9e55f306114ac0ba515927f1cb",
+  "scope": "独立标准开局 calibration-s001，原件只读并截取固定确认边界，无额外模型调用。",
+  "from": {
+    "position": 6581,
+    "timeMillis": 35100000
+  },
+  "through": {
+    "position": 8052,
+    "timeMillis": 35725000
+  },
+  "prefixSHA256": "09bd8d5ae45244f80a05256bad6a23cd08feb5f5166fd24dea2e86da2bee97f7",
+  "oldStopPointsCrossed": [
+    {
+      "source": "81d19b2",
+      "at": 32991400,
+      "oldPosition": 1308,
+      "exceededInMillis": 2733600
+    },
+    {
+      "source": "4df5727",
+      "at": 34858000,
+      "oldPosition": 6119,
+      "exceededInMillis": 867000
+    }
+  ],
+  "worldClock": "首日09:55:25.000，未到首日结束或90日目标",
+  "segments": 1,
+  "persons": 61,
+  "companies": 10,
+  "cycles": 1567,
+  "physicalCalls": 1880,
+  "physicalByOutcome": {
+    "COMPLETE": 1861,
+    "LENGTH": 10,
+    "UNKNOWN": 9
+  },
+  "nativeReceiptMatches": {
+    "attempt": 1871,
+    "rejectedLate": 9
+  },
+  "callsObservedInWindow": 379,
+  "participantsWithObservationInWindow": 61,
+  "exchangeInWindow": {
+    "newOrders": 0,
+    "settled": {
+      "fills": 0,
+      "shares": 0,
+      "turnover": 0
+    },
+    "onlyDisplayedBook": {
+      "CUFE-A": {
+        "bestBid": null,
+        "bestBidQuantity": 0,
+        "bestAsk": "9.00",
+        "bestAskQuantity": 50,
+        "totalBuyQuantity": 0,
+        "totalSellQuantity": 50
+      }
+    },
+    "marketOpenMillis": 625000,
+    "completedEligibleSymbolMinutes": 100,
+    "firstLiveOrder": {
+      "position": 2877,
+      "millis": 34203000,
+      "owner": "nina",
+      "symbol": "CUFE-A",
+      "price": "9.00",
+      "shares": 50
+    }
+  },
+  "rolesWithFinancialTools": {
+    "alice": {
+      "calls": 7,
+      "attempts": [
+        "ATT-1570",
+        "ATT-1619",
+        "ATT-1658",
+        "ATT-1708",
+        "ATT-1721",
+        "ATT-1727",
+        "ATT-1850"
+      ],
+      "nativeOutcomes": {
+        "WAIT": 1,
+        "INTENT": 6
+      },
+      "cash": "10000.00",
+      "account": "ACC-FUND",
+      "freeCUFEA": 60,
+      "frozenCUFEA": 0,
+      "targetPersonalCash": null,
+      "tools": [
+        "role.research.submit"
+      ],
+      "finding": "6次读治理材料、1次等待预算会表决，未提交基金研究。"
+    },
+    "bob": {
+      "calls": 7,
+      "attempts": [
+        "ATT-1558",
+        "ATT-1562",
+        "ATT-1571",
+        "ATT-1630",
+        "ATT-1666",
+        "ATT-1728",
+        "ATT-1864"
+      ],
+      "nativeOutcomes": {
+        "INTENT": 6,
+        "TECHNICAL_FAILED": 1
+      },
+      "cash": "10000.00",
+      "account": "ACC-FUND",
+      "freeCUFEA": 60,
+      "frozenCUFEA": 0,
+      "targetPersonalCash": null,
+      "tools": [
+        "role.target.cancel",
+        "role.target.confirm",
+        "role.target.set"
+      ],
+      "finding": "6次读或复习本人董事会预算材料，另1次供应商长度终止；基金账上无研究报告，目标提交须已有同基金同标的可引研究。"
+    },
+    "carol": {
+      "calls": 5,
+      "attempts": [
+        "ATT-1565",
+        "ATT-1644",
+        "ATT-1688",
+        "ATT-1779",
+        "ATT-1839"
+      ],
+      "nativeOutcomes": {
+        "INTENT": 2,
+        "WAIT": 2,
+        "TECHNICAL_FAILED": 1
+      },
+      "cash": "10000.00",
+      "account": "ACC-FUND",
+      "freeCUFEA": 60,
+      "frozenCUFEA": 0,
+      "targetPersonalCash": null,
+      "tools": [
+        "role.target.halt",
+        "role.target.review"
+      ],
+      "finding": "读2次、等2次、1次供应商超时；基金目标为空，风险审查没有实际对象。"
+    },
+    "dave": {
+      "calls": 5,
+      "attempts": [
+        "ATT-1546",
+        "ATT-1620",
+        "ATT-1659",
+        "ATT-1780",
+        "ATT-1840"
+      ],
+      "nativeOutcomes": {
+        "WAIT": 4,
+        "INTENT": 1
+      },
+      "cash": "10000.00",
+      "account": "ACC-FUND",
+      "freeCUFEA": 60,
+      "frozenCUFEA": 0,
+      "targetPersonalCash": null,
+      "tools": [
+        "role.child.cancel",
+        "role.child.submit"
+      ],
+      "finding": "读1次、等4次；本人以预算投票期限及材料记忆为由等待。没有已确认且获风控许可的基金母目标，无子单可执行。"
+    },
+    "investor": {
+      "calls": 12,
+      "attempts": [
+        "ATT-1504",
+        "ATT-1573",
+        "ATT-1652",
+        "ATT-1705",
+        "ATT-1707",
+        "ATT-1711",
+        "ATT-1714",
+        "ATT-1777",
+        "ATT-1784",
+        "ATT-1838",
+        "ATT-1842",
+        "ATT-1843"
+      ],
+      "nativeOutcomes": {
+        "INTENT": 9,
+        "TECHNICAL_FAILED": 3
+      },
+      "cash": "4976.00",
+      "account": "INV",
+      "freeCUFEA": 324,
+      "frozenCUFEA": 0,
+      "targetPersonalCash": "4400.00",
+      "tools": [
+        "personal.order.limit",
+        "personal.order.market"
+      ],
+      "finding": "选择核查工程信息、采访、检索及订阅。自述4976元高于4400元备款目标，实见CUFE-A卖一；有能力买一股，未发出买单。"
+    },
+    "nina": {
+      "calls": 8,
+      "attempts": [
+        "ATT-1561",
+        "ATT-1643",
+        "ATT-1680",
+        "ATT-1683",
+        "ATT-1685",
+        "ATT-1778",
+        "ATT-1792",
+        "ATT-1876"
+      ],
+      "nativeOutcomes": {
+        "INTENT": 6,
+        "WAIT": 1,
+        "TECHNICAL_FAILED": 1
+      },
+      "cash": "3000.00",
+      "account": "HOUSE-NINA",
+      "freeCUFEA": 85,
+      "frozenCUFEA": 50,
+      "targetPersonalCash": "3400.00",
+      "tools": [
+        "personal.order.cancel",
+        "personal.order.limit",
+        "personal.order.market"
+      ],
+      "finding": "本人实际已有CUFE-A 50股挂在价格带下限9元，缺现金400元；窗口内无买盘，除既有挂单未再发单。选择读、编稿及等来稿或成交。"
+    },
+    "omar": {
+      "calls": 7,
+      "attempts": [
+        "ATT-1505",
+        "ATT-1572",
+        "ATT-1651",
+        "ATT-1703",
+        "ATT-1790",
+        "ATT-1795",
+        "ATT-1836"
+      ],
+      "nativeOutcomes": {
+        "INTENT": 6,
+        "WAIT": 1
+      },
+      "cash": "2000.00",
+      "account": "HOUSE-OMAR",
+      "freeCUFEA": 81,
+      "frozenCUFEA": 0,
+      "targetPersonalCash": "1200.00",
+      "tools": [
+        "personal.order.limit",
+        "personal.order.market"
+      ],
+      "finding": "账户2000元、预留目标1200元，持81股CUFE-A；已看到9元卖一，选择核稿、出版、等新投稿。最后一次本人理由涉及编辑职责，未声称证券禁售或现金用尽。"
+    }
+  },
+  "otherPeopleWithoutPersonalOrderOrFundWorkflow": 54,
+  "founderGrants": [],
+  "fundStateAtCut": {
+    "children": [],
+    "halts": [],
+    "research": [],
+    "reviews": [],
+    "targets": []
+  },
+  "genuineTechnicalRejectsAmongSeven": [
+    {
+      "attempt": "ATT-1714",
+      "person": "investor",
+      "reason": "TOOL_ARGS_INVALID:对象不在此次本人的试刊清单中",
+      "provider": "COMPLETE",
+      "hasParsableChoice": true
+    },
+    {
+      "attempt": "ATT-1778",
+      "person": "nina",
+      "reason": "BAD_DELIBERATION",
+      "provider": "COMPLETE",
+      "hasParsableChoice": true
+    },
+    {
+      "attempt": "ATT-1784",
+      "person": "investor",
+      "reason": "TOOL_ARGS_INVALID:对象不在此次本人的试刊清单中",
+      "provider": "COMPLETE",
+      "hasParsableChoice": true
+    },
+    {
+      "attempt": "ATT-1839",
+      "person": "carol",
+      "reason": "UNKNOWN_USAGE:TIMEOUT",
+      "provider": "UNKNOWN",
+      "hasParsableChoice": false
+    },
+    {
+      "attempt": "ATT-1843",
+      "person": "investor",
+      "reason": "TOOL_ARGS_INVALID:对象不在此次本人的试刊清单中",
+      "provider": "COMPLETE",
+      "hasParsableChoice": true
+    },
+    {
+      "attempt": "ATT-1864",
+      "person": "bob",
+      "reason": "PROVIDER_LENGTH",
+      "provider": "LENGTH",
+      "hasParsableChoice": false
+    }
+  ],
+  "nonMarketReportingGap": {
+    "action": "发布自己已经说过的结束采访话轮给试刊订户。",
+    "observed": "同一人三次将刊名传给 releaseTurn。冻结菜单仅描述 target:string，清单另列 turnId，并未将两者对应。严格执行只接受本人可授权话轮的 turnId。三次均技术拒绝；没有被拒的股票委托。",
+    "attempts": [
+      {
+        "attempt": "ATT-1714",
+        "tool": "media.subscription.releaseTurn",
+        "declared": [
+          {
+            "name": "target",
+            "type": "string"
+          }
+        ],
+        "chosen": {
+          "target": "independent-desk"
+        },
+        "visibleTurn": {
+          "organization": "independent-desk",
+          "title": "答复A1分段工时、单价与成本口径",
+          "turnId": "dialogue-turn:67:SESSION-12:mfgversa-mgr:mfgversa-mgr:interview:investor-a1-timing-1:2"
+        },
+        "matchedAsOrganization": true,
+        "matchedAsTurn": false
+      },
+      {
+        "attempt": "ATT-1784",
+        "tool": "media.subscription.releaseTurn",
+        "declared": [
+          {
+            "name": "target",
+            "type": "string"
+          }
+        ],
+        "chosen": {
+          "target": "independent-desk"
+        },
+        "visibleTurn": {
+          "organization": "independent-desk",
+          "title": "答复A1分段工时、单价与成本口径",
+          "turnId": "dialogue-turn:67:SESSION-12:mfgversa-mgr:mfgversa-mgr:interview:investor-a1-timing-1:2"
+        },
+        "matchedAsOrganization": true,
+        "matchedAsTurn": false
+      },
+      {
+        "attempt": "ATT-1843",
+        "tool": "media.subscription.releaseTurn",
+        "declared": [
+          {
+            "name": "target",
+            "type": "string"
+          }
+        ],
+        "chosen": {
+          "target": "independent-desk"
+        },
+        "visibleTurn": {
+          "organization": "independent-desk",
+          "title": "答复A1分段工时、单价与成本口径",
+          "turnId": "dialogue-turn:67:SESSION-12:mfgversa-mgr:mfgversa-mgr:interview:investor-a1-timing-1:2"
+        },
+        "matchedAsOrganization": true,
+        "matchedAsTurn": false
+      }
+    ]
+  },
+  "marketFinding": "七人51次输入均实见CUFE-A卖一9.00×50、无买盘且处于交易时段。三名个人户都获本人申报工具，未有被技术拒绝的主动报价。54名其余人物在查验过的调用中没有个人报单/基金交易链工具。四个岗位共享同一基金资产，研究/目标/风控/子单均空。本区间实见的限制是单边订单、独立可下单账户少、基金起始研究未发生。对尚未提交的订单不推断执行结果。",
+  "evidence": [
+    "decision-market-evidence.json",
+    "market-after.json",
+    "physical-verification.json",
+    "sample.json"
+  ],
+  "localEvidenceFolder": "logs/operating-cycle/20261203-world-fault-8460/independent-quarter-after0945",
+  "evidenceSha256": {
+    "decision-market-evidence.json": "2e1b9f70c6a05a3401990950c8a7cb7a9cd25b8bb3b6d093511e8f286afce46d",
+    "market-after.json": "20f844ca998f90874803884dcd7ea5235016af51e6e06ae6b3485c9e52124a8a",
+    "physical-verification.json": "376b09b35272a99d0fe0bc851773ed17b7c2cc5c2442eceaba12a671eceb426a",
+    "sample.json": "c4700458f750f32359de1da1cb0aeb3f2b8367767094c20a13460a3315d78bb3"
+  }
+}

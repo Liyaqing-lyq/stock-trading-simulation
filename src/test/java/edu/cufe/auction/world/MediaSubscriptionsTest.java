@@ -33,7 +33,7 @@ public class MediaSubscriptionsTest {
     }
     /** 为预约两方建立两个真实话轮，返回 Rita 关会后可以授权的本人话轮。 */
     public static String closedTurn(WorldRuntime w) throws Exception {
-        long slot=500_000;
+        long slot=w.snapshot().timeMillis()+500_000;
         String request=OnsiteVisitTest.book(w,slot);
         w.advanceTo(slot);
         var speech=PersonalMarketTest.decide(w,"rita","test-interview-turn","interview.speak",

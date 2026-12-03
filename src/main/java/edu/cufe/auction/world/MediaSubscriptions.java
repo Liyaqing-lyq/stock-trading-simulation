@@ -17,6 +17,11 @@ final class MediaSubscriptions {
 
     private MediaSubscriptions() { }
 
+    static String targetSource(boolean release) {
+        return release ? "engineering.mediaSubscriptions.releasableTurns[].turnId"
+                : "engineering.mediaSubscriptions.offers[].organization";
+    }
+
     record Target(String target) {
         Target {
             if (target == null || target.isBlank() || target.length() > 2048)

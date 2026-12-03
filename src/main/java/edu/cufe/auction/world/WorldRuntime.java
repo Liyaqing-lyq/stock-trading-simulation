@@ -9670,7 +9670,11 @@ public final class WorldRuntime implements AutoCloseable {
                 boolean listed = false;
                 for (var row : menu.path(release ? "releasableTurns" : "offers"))
                     if (target.target().equals(row.path(release ? "turnId" : "organization").asText())) listed = true;
-                if (!listed) throw new IllegalArgumentException("对象不在此次本人的试刊清单中");
+                if (!listed) {
+                    if (DecisionRun.MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
+                        throw new IllegalArgumentException("args.target 须选自本次本人的 " + MediaSubscriptions.targetSource(release));
+                    throw new IllegalArgumentException("对象不在此次本人的试刊清单中");
+                }
                 body = target;
                 if (forcedTaskId == null && subscriptionBusy(base, binding.personPartyId(), recorded.barrierAtMillis()))
                     return focusRejection(recorded, args, "BUSY");
@@ -10366,7 +10370,7 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 case RoleTradingView.TOOL_BOARD_CONVENE -> {
                     String topic = textArg(args, "topic");
-                    if (DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1.equals(binding.decisionFieldGuidePolicy())
+                    if (DecisionRun.includesBoardBudgetScope(binding.decisionFieldGuidePolicy())
                             && (topic == null || "BUDGET".equals(topic)) && !companyBoardSupportsBudget(company))
                         return EngineeringPlanned.rejected(REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED);
                     if (EngineeringIssuerDividend.decisions(manifest) && "DEBT_WAIVER".equals(topic) && spec == null)
@@ -10442,7 +10446,7 @@ public final class WorldRuntime implements AutoCloseable {
                     }
                 }
                 case RoleTradingView.TOOL_BOARD_PROPOSE_BUDGET -> {
-                    if (DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1.equals(binding.decisionFieldGuidePolicy())
+                    if (DecisionRun.includesBoardBudgetScope(binding.decisionFieldGuidePolicy())
                             && !companyBoardSupportsBudget(company))
                         return EngineeringPlanned.rejected(REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED);
                     action = "PROPOSE_BUDGET";
@@ -32144,6 +32148,9 @@ public final class WorldRuntime implements AutoCloseable {
                 throw new IllegalArgumentException("当前世界未启用决定字段说明");
             PersonalContactHistory.describeReferenceTools(history);
             RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
+            if (DecisionRun.MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(fieldGuidePolicy)
+                    && input.path("mediaSubscriptions") instanceof com.fasterxml.jackson.databind.node.ObjectNode media)
+                media.put("targetPolicy", fieldGuidePolicy);
             if (laborGuide) {
                 var labor = namedLaborView(cut, view.personPartyId(), fieldGuidePolicy);
                 if (DecisionRun.includesLaborOrderFocus(fieldGuidePolicy))
@@ -32246,7 +32253,7 @@ public final class WorldRuntime implements AutoCloseable {
                         + "会议通过并关闭后，IMPLEMENT 只传 companyPartyId、meetingId、action，执行已表决的原案。经理的项目批准与后续许可另行办理。");
                 if (EngineeringIssuerDividend.decisions(manifest)) {
                     var topics = node.putArray("ordinaryConveningTopics");
-                    boolean scoped = DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1.equals(fieldGuidePolicy);
+                    boolean scoped = DecisionRun.includesBoardBudgetScope(fieldGuidePolicy);
                     boolean budget = !scoped || companyBoardSupportsBudget(company);
                     if (scoped) node.put("budgetProposalSupported", budget);
                     if (budget) topics.add("BUDGET");

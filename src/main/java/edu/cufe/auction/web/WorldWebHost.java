@@ -522,7 +522,7 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
         return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1 : null;
+                ? DecisionRun.MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {
