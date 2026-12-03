@@ -28255,8 +28255,8 @@ public final class WorldRuntime implements AutoCloseable {
                         throw new IOException("状态差量基准位置或运行不符");
                     JsonNode checked = StateDeltaCodec.checkedStateTree(expectedRun, commit.position(),
                             stateCanonical(), previous, payload);
-                    List<DecisionModel.Decision> previousInputs = previous != null && previous.decisions() != null
-                            && expectedRun.equals(previous.runId()) ? previous.decisions().state().decisions() : List.of();
+                    DecisionModel.State previousInputs = previous != null && previous.decisions() != null
+                            && expectedRun.equals(previous.runId()) ? previous.decisions().state() : null;
                     try (var inputs = new DecisionModel.ReplayInputs(previousInputs)) {
                         found = snapshotMapper.treeToValue(checked, WorldState.class);
                     }

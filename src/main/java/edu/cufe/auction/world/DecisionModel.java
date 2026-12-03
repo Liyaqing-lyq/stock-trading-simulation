@@ -641,8 +641,18 @@ public final class DecisionModel {
         private static final ThreadLocal<ReplayInputs> ACTIVE = new ThreadLocal<>();
         private final ReplayInputs enclosing = ACTIVE.get();
         private final Map<String, Decision> decisions = new HashMap<>();
+        private final State previousState;
 
         ReplayInputs(List<Decision> previous) {
+            this(previous, null);
+        }
+
+        ReplayInputs(State previous) {
+            this(previous == null ? List.of() : previous.decisions(), previous);
+        }
+
+        private ReplayInputs(List<Decision> previous, State previousState) {
+            this.previousState = previousState;
             for (Decision decision : previous) decisions.put(decision.actionId(), decision);
             ACTIVE.set(this);
         }
@@ -652,6 +662,15 @@ public final class DecisionModel {
             Decision prior = scope == null ? null : scope.decisions.get(action);
             return prior != null && prior.runId().equals(run) && prior.toolContractVersion().equals(version)
                     && prior.allowedTools().equals(tools) && prior.inputText().equals(text) ? prior : null;
+        }
+
+        private static Map<String, Decision> validatedRows(String run, Config config, long generation) {
+            ReplayInputs scope = ACTIVE.get();
+            if (scope == null || scope.previousState == null) return Map.of();
+            State previous = scope.previousState;
+            return previous.runId().equals(run) && previous.recoveryGeneration() == generation
+                    && previous.config().equals(config)
+                    ? scope.decisions : Map.of();
         }
 
         @Override public void close() {
@@ -813,6 +832,7 @@ public final class DecisionModel {
             Set<String> attemptIds = new LinkedHashSet<>();
             long previousRevision = -1L;
             Map<String, Route> routeByRevisionScene = new TreeMap<>();
+            Map<String, Decision> validated = ReplayInputs.validatedRows(runId, config, recoveryGeneration);
             for (Decision decision : copy) {
                 if (!decision.runId().equals(runId)) {
                     throw new IllegalArgumentException("决定不属于本运行：" + decision.actionId());
@@ -820,7 +840,10 @@ public final class DecisionModel {
                 if (!actionIds.add(decision.actionId())) {
                     throw new IllegalArgumentException("动作标识重复：" + decision.actionId());
                 }
-                validateDecision(config, decision, recoveryGeneration);
+                // 整条决定及校验所用的配置、代次均相同时，前一帧已验证此行的合同。
+                if (!decision.equals(validated.get(decision.actionId()))) {
+                    validateDecision(config, decision, recoveryGeneration);
+                }
                 ProviderPlan plan = decision.plan();
                 if (plan != null) {
                     if (plan.route().revision() < previousRevision) {

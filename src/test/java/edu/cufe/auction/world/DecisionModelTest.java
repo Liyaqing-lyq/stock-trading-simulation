@@ -89,6 +89,54 @@ class DecisionModelTest {
         assertNull(match.get());
     }
 
+    @Test
+    void replayRechecksChangedReceiptsAndScopesValidationToConfigAndGeneration() throws Exception {
+        var secondSession = DecisionModel.beginSession(DecisionModel.recover(base())).state();
+        var opened = open(secondSession, "A-1", "P-MGR", "MARKET_EVENT", 1_000, "原文");
+        var recorded = DecisionModel.submitReply(opened.state(), reply(opened.decision(), 1, WAIT_BODY, "10/5")).state();
+        ObjectNode original = MAPPER.valueToTree(recorded);
+        try (var scope = new DecisionModel.ReplayInputs(opened.state())) {
+            assertEquals(recorded, MAPPER.treeToValue(original, DecisionModel.State.class));
+        }
+        try (var scope = new DecisionModel.ReplayInputs(recorded)) {
+            assertEquals(recorded, MAPPER.treeToValue(original, DecisionModel.State.class));
+            ObjectNode changedBody = original.deepCopy();
+            ((ObjectNode) changedBody.at("/decisions/0/attempts/0")).put("replyBody",
+                    "{\"tool\":\"role.target.set\",\"args\":{}}");
+            assertStateRejected(changedBody, "回执正文与尝试结果不一致");
+
+            ObjectNode changedConfig = original.deepCopy();
+            ((ObjectNode) changedConfig.at("/config/thinkMillisByWake")).put("MARKET_EVENT", 1_001);
+            assertStateRejected(changedConfig, "决定屏障与冻结思考耗时不一致");
+            assertStateRejected(original.deepCopy().put("recoveryGeneration", 1),
+                    "尝试代次或预留与冻结配置不一致");
+        }
+    }
+
+    @Test
+    void replayStillChecksRunTotalsBudgetAndDuplicateIds() {
+        var opened = open(base(), "A-1", "P-MGR", "MARKET_EVENT", 1_000, "原文");
+        var recorded = DecisionModel.submitReply(opened.state(), reply(opened.decision(), 1, WAIT_BODY, "10/5")).state();
+        ObjectNode original = MAPPER.valueToTree(recorded);
+        try (var scope = new DecisionModel.ReplayInputs(recorded)) {
+            ObjectNode totals = original.deepCopy();
+            ((ObjectNode) totals.get("runUsage")).put("inputTokens", 11);
+            assertStateRejected(totals, "运行累计用量与尝试结算不一致");
+            ObjectNode cap = original.deepCopy();
+            ((ObjectNode) cap.at("/config/budget/runCap")).put("inputTokens", 9);
+            assertStateRejected(cap, "运行已用与预留超过预算");
+            ObjectNode duplicate = original.deepCopy();
+            duplicate.withArray("decisions").add(original.at("/decisions/0"));
+            assertStateRejected(duplicate, "动作标识重复：A-1");
+        }
+    }
+
+    private static void assertStateRejected(ObjectNode tree, String reason) {
+        var failure = assertThrows(com.fasterxml.jackson.databind.JsonMappingException.class,
+                () -> MAPPER.treeToValue(tree, DecisionModel.State.class));
+        assertEquals(reason, failure.getCause().getMessage());
+    }
+
     private static DecisionModel.Config config() {
         return new DecisionModel.Config(
                 DecisionModel.PROVIDER_SCRIPTED, "scripted-fixture-v1", "scripted-zero-v1",
