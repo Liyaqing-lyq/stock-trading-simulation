@@ -145,7 +145,17 @@ public final class WorldExchange {
                         String symbol, Side side, OrderType type, BigDecimal limitPrice,
                         long quantity, long filled, long sequence, String reservationId,
                         OrderStatus status, long acceptedAtMillis,
-                        @JsonInclude(JsonInclude.Include.NON_NULL) String fundingToken) {
+                        @JsonInclude(JsonInclude.Include.NON_NULL) String fundingToken,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) FounderSale founderSale) {
+
+        /** 创建未占用首发前股份减持额度的订单，保留旧档构造入口。 */
+        public Order(long orderId, String taskId, String commandId, String accountId,
+                     String symbol, Side side, OrderType type, BigDecimal limitPrice,
+                     long quantity, long filled, long sequence, String reservationId,
+                     OrderStatus status, long acceptedAtMillis, String fundingToken) {
+            this(orderId, taskId, commandId, accountId, symbol, side, type, limitPrice, quantity,
+                    filled, sequence, reservationId, status, acceptedAtMillis, fundingToken, null);
+        }
 
         /** 旧 13 参构造：没有显式资金桶，语义等价于 {@code CASH|<accountId>}。 */
         public Order(long orderId, String taskId, String commandId, String accountId,
@@ -158,6 +168,8 @@ public final class WorldExchange {
 
         /** 校验标识、数量、价格精度、状态一致性与资金桶规范文本。 */
         public Order {
+            if (founderSale != null && (side != Side.SELL || founderSale.quantity() > quantity))
+                throw new IllegalArgumentException("首发前份额减持登记与订单不符");
             if (orderId <= 0) {
                 throw new IllegalArgumentException("订单号必须为正：" + orderId);
             }
@@ -248,14 +260,23 @@ public final class WorldExchange {
             OrderStatus nextStatus = next == quantity ? OrderStatus.FILLED : status;
             return new Order(orderId, taskId, commandId, accountId, symbol, side, type,
                     limitPrice, quantity, next, sequence, reservationId, nextStatus,
-                    acceptedAtMillis, fundingToken);
+                    acceptedAtMillis, fundingToken, founderSale);
         }
 
         /** @return 剩余量被撤销后的订单 */
         private Order cancelled() {
             return new Order(orderId, taskId, commandId, accountId, symbol, side, type,
                     limitPrice, quantity, filled, sequence, reservationId,
-                    OrderStatus.CANCELLED, acceptedAtMillis, fundingToken);
+                    OrderStatus.CANCELLED, acceptedAtMillis, fundingToken, founderSale);
+        }
+    }
+
+    /** 委托受理时归属特定减持公告的首发前股份数。部分成交先扣该部分，撤单释放剩余额度。 */
+    public record FounderSale(String planId, long quantity) {
+        /** 验证冻结的公告标识及份额。 */
+        public FounderSale {
+            requireText(planId, "减持公告标识");
+            if (quantity <= 0) throw new IllegalArgumentException("首发前减持份额须为正");
         }
     }
 
@@ -897,6 +918,15 @@ public final class WorldExchange {
                                      String actorOwnerId, String accountId, String symbol,
                                      Side side, OrderType type, BigDecimal price, long quantity,
                                      Fund funding, long nowMillis) {
+        return submit(exchange, accounts, securities, funds, custody, taskId, commandId, actorOwnerId,
+                accountId, symbol, side, type, price, quantity, funding, nowMillis, null);
+    }
+
+    static FundOutcome submit(State exchange, Map<String, CashLedger.CashAccount> accounts,
+                              SecuritiesLedger.State securities, FundContext funds, CustodyBook custody,
+                              String taskId, String commandId, String actorOwnerId, String accountId,
+                              String symbol, Side side, OrderType type, BigDecimal price, long quantity,
+                              Fund funding, long nowMillis, FounderSale founderSale) {
         Objects.requireNonNull(exchange, "交易状态");
         Objects.requireNonNull(accounts, "现金账户");
         Objects.requireNonNull(securities, "证券状态");
@@ -1036,7 +1066,7 @@ public final class WorldExchange {
         Fund fundingOfNewOrder = funding;
         orders.put(orderId, new Order(orderId, taskId, commandId, accountId, symbol, side, type,
                 limitPrice, quantity, filled, sequence, reservationId, status, nowMillis,
-                fundingOfNewOrder == null ? null : fundingOfNewOrder.token()));
+                fundingOfNewOrder == null ? null : fundingOfNewOrder.token(), founderSale));
 
         Map<String, BigDecimal> freezeBuckets = new TreeMap<>();
         for (Order order : orders.values()) {

@@ -1003,6 +1003,33 @@ function renderPersonResearch(research) {
     detail.textContent = value;
     timeline.append(term, detail);
   }
+  const life = research.householdLife;
+  if (life) {
+    add("家庭与工作", life.occupation + "，" + life.household);
+    add("生活安排", life.goal);
+    if (life.savingsPlan) {
+      add("家庭储备目标", life.savingsPlan.basicReserveWeeks + " 周基本生活费，合计 " + life.savingsPlan.targetCashReserve + " 元");
+      add("闲钱投资期限", life.savingsPlan.investmentHorizonMonths + " 个月");
+      add("对风险的看法", life.savingsPlan.riskPreference);
+    }
+    add("管道抢修责任", life.emergencyContract);
+    add("本人可转出现金", life.ownWithdrawable + " 元");
+    add("下次周薪", life.weeklyPay + " 元，" + worldTimeText(life.nextPayrollAt));
+    add("下次基本生活账单", life.weeklyEssentialBill + " 元，" + worldTimeText(life.nextEssentialBillAt));
+    if (Number(life.essentialCashShortfall) > 0) add("基本账单尚缺", life.essentialCashShortfall + " 元");
+    if (life.serviceOffer) {
+      const offer = life.serviceOffer;
+      const expiry = Number(offer.expiresAt) < Number.MAX_SAFE_INTEGER
+        ? "，有效至 " + worldTimeText(offer.expiresAt) : "";
+      add("待办款项", offer.purpose + "，" + offer.amount + " 元" + expiry);
+      if (Number(offer.cashShortfall) > 0) add("此项尚缺", offer.cashShortfall + " 元");
+      add("推迟办理", offer.ifDeferred);
+    }
+    for (const receipt of life.recentReceipts || []) {
+      add(receipt.purpose || "家庭收支", worldTimeText(receipt.at) + " · " + receipt.from + " → " + receipt.to
+        + " · " + receipt.amount + " 元 · " + (receipt.accepted ? "已结算" : receipt.reason));
+    }
+  }
   if (research.goal) {
     const plan = research.goal.personalPlan;
     add("开局经历（实验设定）", plan.initialExperience);

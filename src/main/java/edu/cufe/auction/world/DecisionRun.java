@@ -815,8 +815,12 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             }
             if (PersonalProperty.TOOL.equals(tool))
                 node.put("procedure","本人可自愿登记独立个人财产主体，args 为 {}。初始现金和持股均为零，登记后可另行开户或签劳务合同。");
+            if (HouseholdLife.PAY.equals(tool))
+                node.put("procedure","从自己 householdLife.serviceOffer 选择 offerId，由自己的现金账户支付给服务方。继续原计划或等待可暂缓购买。");
             if (PersonalAccountOpening.TOOL.equals(tool))
-                node.put("procedure", "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
+                node.put("procedure", engineering != null && engineering.has("householdLife")
+                        ? "本人可自愿在现有生活账户开通证券交易，原有余额保留，args 为 {}。开户不提交买卖。"
+                        : "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
             if (NamedLabor.PROPOSE.equals(tool))
                 node.put("procedure", "从本人 namedLabor.companies 选择公司、可委托事项和联系人，自定报酬。核验机会选 opportunities 中的 opportunityId；核验已完工工单选 completedWorkOrders 中的 opportunityId 和 workId。要约占用本期人工预算。答复截止须早于交付截止，两者使用绝对模拟毫秒，交付截至 periodEndMillis。");
             if (NamedLabor.PERFORM.equals(tool))
@@ -1066,6 +1070,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     }
 
     static Long toolDuration(DecisionModel.Config config, String tool) {
+        if (HouseholdLife.PAY.equals(tool)) return config.actionMillisByTool().get(PersonalMarket.SUBMIT);
         if (PersonalProperty.TOOL.equals(tool)) return PersonalAccountOpening.duration(config, PersonalAccountOpening.TOOL);
         return tool.startsWith("labor.") ? NamedLabor.duration(config, tool) : PersonalAccountOpening.duration(config, tool);
     }
@@ -1210,6 +1215,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 }
                 case "fund.cancel" -> { return List.<String[]>of(new String[]{"requestId","string"}); }
                 case PersonalAccountOpening.TOOL, PersonalProperty.TOOL -> { return List.of(); }
+                case HouseholdLife.PAY -> { return java.util.Collections.singletonList(new String[]{"offerId","string"}); }
                 case LaborRecruitment.PUBLISH -> {
                     return List.of(new String[]{"postingId","string"}, new String[]{"companyPartyId","string"},
                             new String[]{"opportunityId","string"}, new String[]{"workId","string (optional)"},

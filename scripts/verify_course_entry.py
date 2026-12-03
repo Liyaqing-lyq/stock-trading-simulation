@@ -1,5 +1,6 @@
 """用冻结的 Maven 构建运行课程控制台对照或十公司网页验收。"""
 import argparse
+from decimal import Decimal
 from http.cookiejar import CookieJar
 import json
 import os
@@ -13,7 +14,7 @@ from urllib.request import build_opener, HTTPCookieProcessor, ProxyHandler, Requ
 from report_owner_performance import build_runtime
 
 
-def inspect_web(base):
+def inspect_web(base, households=None):
     browser = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
 
     def call(path, body=None, status=200):
@@ -37,6 +38,30 @@ def inspect_web(base):
     world = call("/api/admin/world")
     if len(world["companies"]) != 10 or not world["available"]:
         raise RuntimeError("课程世界未加载十家公司")
+
+    if households:
+        people = world["names"]
+        new_ids = {f"household-{i:03}" for i in range(13, households + 1)}
+        if {p for p in people if p.startswith("household-")} != new_ids:
+            raise RuntimeError("居民名册与选定的开局户数不符")
+        for index in (13, households):
+            person = f"household-{index:03}"
+            call("/api/session/person", {"personId": person})
+            page = call("/api/me/view")
+            life = page["personalResearch"]["householdLife"]
+            if (page["personPartyId"] != person or life["person"] != person
+                    or not life["occupation"] or not life["goal"] or Decimal(life["ownWithdrawable"]) <= 0
+                    or not life["savingsPlan"]["riskPreference"] or life["savingsPlan"]["investmentHorizonMonths"] <= 0):
+                raise RuntimeError("居民工作台未显示本人职业、家庭目标和现金")
+            if index == 13:
+                chart = call("/api/me/view", {"symbol": "CUFE-A", "period": "day"})["publicMarketBars"]
+                if chart["period"] != "day" or chart["selectedSymbol"] != "CUFE-A" or chart["bars"]:
+                    raise RuntimeError("无成交的开局应提供空白日 K 线")
+            call("/api/admin/world", status=403)
+            call("/api/session/local", {})
+        print(f"WorldWebApp HTTP OK: {households} households, ten companies, funded wallet, "
+              "registered holder, private household profiles and empty daily candles")
+        return
 
     opening = call("/api/admin/course")
     target = int(opening["timeMillis"]) + 1
@@ -71,11 +96,13 @@ def inspect_web(base):
           "exports, offline model gate, administrator and personal sessions")
 
 
-def web(java, classpath, work, env):
+def web(java, classpath, work, env, households=None):
     log_path = work / "server.log"
     with log_path.open("xb") as log:
         command = [str(java), "-Dfile.encoding=UTF-8", "-cp", classpath,
                    "edu.cufe.auction.app.WorldWebApp", str(work / "world"), "-", "0"]
+        if households:
+            command.append(f"world-households-{households}")
         proc = subprocess.Popen(command, cwd=work, env=env, stdout=log, stderr=log,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
@@ -83,7 +110,7 @@ def web(java, classpath, work, env):
             while time.monotonic() < deadline and proc.poll() is None:
                 match = re.search(rb"http://127\.0\.0\.1:([0-9]+)", log_path.read_bytes())
                 if match:
-                    inspect_web(match[0].decode("ascii"))
+                    inspect_web(match[0].decode("ascii"), households)
                     return
                 time.sleep(0.15)
             raise RuntimeError(f"课程网页启动失败，退出码 {proc.poll()}，见 {log_path}")
@@ -102,6 +129,7 @@ def main():
     cli.add_argument("mode", choices=("web", "console"))
     cli.add_argument("work", type=Path, help="已创建的独立空目录")
     cli.add_argument("--build", type=Path, default=Path.cwd())
+    cli.add_argument("--households", type=int, choices=(30, 100), help="验收指定的居民网页开局")
     args = cli.parse_args()
     work = args.work.resolve(strict=True)
     if any(work.iterdir()):
@@ -111,7 +139,7 @@ def main():
     env.pop("LLM_API_KEY", None)
     env.pop("STOCK_STUDY_KEY_FILE", None)
     if args.mode == "web":
-        web(java, classpath, work, env)
+        web(java, classpath, work, env, args.households)
     else:
         subprocess.run([str(java), "-cp", classpath, "edu.cufe.auction.app.ConsoleApp", "8"],
                        cwd=work, env=env, check=True, timeout=90)

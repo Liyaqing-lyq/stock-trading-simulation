@@ -1,0 +1,146 @@
+{
+  "说明": "日0为周一。时刻为开局以来的世界毫秒。股票价格、工资和账单均以模拟人民币元计。模型供应商用量独立计数。",
+  "首轮轮换抽样": {
+    "方式": "两个新世界各暂停Nina。每天09:36抽取此前未被询问的3名或10名新增家庭，每人只决定一次，截止周五16:00。",
+    "residentOpeningVersion": "equal-size-ten-issuers-v1",
+    "samples": [
+      {
+        "households": 30,
+        "openingTotalCash": "2227500.00",
+        "journalSha256": "e6ba53cf595462ff1b28f4ea4d35bbd496f30fe549fef80239b38b456d22e6e8",
+        "position": 264,
+        "simTime": 403200000,
+        "calls": 15,
+        "uniquePeople": 15,
+        "providers": {
+          "DEEPSEEK_HTTP": 15
+        },
+        "outcomes": {
+          "RECORDED": 15
+        },
+        "tools": {
+          "role.reading.start": 7,
+          "household.pay": 4,
+          "role.wait": 2,
+          "social.send": 1,
+          "role.library.search": 1
+        },
+        "inputTokens": 126140,
+        "outputTokens": 17512,
+        "costStatuses": {
+          "UNKNOWN": 15
+        },
+        "offeredLimit": 14,
+        "offeredOpening": 0,
+        "orderIntents": 0,
+        "acceptedOrders": 0,
+        "fills": 0,
+        "tradedShares": 0,
+        "turnover": "0.00"
+      },
+      {
+        "households": 100,
+        "openingTotalCash": "2227500.00",
+        "journalSha256": "da9bc135ad12257f4342b9089fa45796cfd991722f36bc2c74d9866bb4fcb099",
+        "position": 702,
+        "simTime": 403200000,
+        "calls": 50,
+        "uniquePeople": 50,
+        "providers": {
+          "DEEPSEEK_HTTP": 50
+        },
+        "outcomes": {
+          "RECORDED": 50
+        },
+        "tools": {
+          "role.reading.start": 25,
+          "role.wait": 10,
+          "household.pay": 12,
+          "social.send": 3
+        },
+        "inputTokens": 419023,
+        "outputTokens": 58696,
+        "costStatuses": {
+          "UNKNOWN": 50
+        },
+        "offeredLimit": 45,
+        "offeredOpening": 0,
+        "orderIntents": 0,
+        "acceptedOrders": 0,
+        "fills": 0,
+        "tradedShares": 0,
+        "turnover": "0.00"
+      }
+    ]
+  },
+  "受控限价单与网页行情": {
+    "方式": "独立存档，操作脚本提交相同的手工限价单。数量/价格来自实际交易所撮合回执。",
+    "hashes": {
+      "households30": "64981ad3d4adc2c85e6b5201b8c4414631e5e19d69af136ff035be32f9a9324a",
+      "households100": "282d6c83038f764eb2f8798f5aee0c79fb7e4706c85214102d0175c70b600a1d"
+    },
+    "symbolDays": [
+      {
+        "day": 0,
+        "symbol": "CUFE-A",
+        "open": "10.00",
+        "high": "10.20",
+        "low": "9.90",
+        "close": "10.10",
+        "fills": 4,
+        "volume": 400,
+        "turnoverYuan": "4020.00",
+        "ninaSellVolume": 0
+      },
+      {
+        "day": 1,
+        "symbol": "CUFE-A",
+        "open": "10.05",
+        "high": "10.05",
+        "low": "9.95",
+        "close": "9.95",
+        "fills": 2,
+        "volume": 200,
+        "turnoverYuan": "2000.00",
+        "ninaSellVolume": 0
+      },
+      {
+        "day": 2,
+        "symbol": "CUFE-A",
+        "open": null,
+        "high": null,
+        "low": null,
+        "close": null,
+        "fills": 0,
+        "volume": 0,
+        "turnoverYuan": "0.00",
+        "ninaSellVolume": 0
+      },
+      {
+        "day": 3,
+        "symbol": "CUFE-A",
+        "open": "10.00",
+        "high": "10.00",
+        "low": "10.00",
+        "close": "10.00",
+        "fills": 1,
+        "volume": 100,
+        "turnoverYuan": "1000.00",
+        "ninaSellVolume": 0
+      },
+      {
+        "day": 4,
+        "symbol": "CUFE-A",
+        "open": "10.03",
+        "high": "10.06",
+        "low": "10.03",
+        "close": "10.06",
+        "fills": 2,
+        "volume": 200,
+        "turnoverYuan": "2009.00",
+        "ninaSellVolume": 0
+      }
+    ],
+    "其它九股每股每档成交笔数": 0
+  }
+}

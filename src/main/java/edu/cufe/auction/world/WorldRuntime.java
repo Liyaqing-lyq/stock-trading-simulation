@@ -4793,6 +4793,14 @@ public final class WorldRuntime implements AutoCloseable {
             boolean stopsAtBarrier = stopsAtDecisionBarrier(inclusiveMillis);
             while (true) {
                 PendingTask next = peek(limit);
+                var householdBill = HouseholdLife.nextObligation(RunManifest.householdCount(manifest.policyRunId()),
+                        state.timeMillis(), next == null ? limit : next.dueTimeMillis(), state.usedTaskIds());
+                if (householdBill != null) {
+                    scheduleCapitalFlow(householdBill.id(), householdBill.id(), householdBill.due(), householdBill.owner(),
+                            householdBill.from(), householdBill.to(), householdBill.amount(), 1,
+                            householdBill.purpose() + " " + householdBill.id());
+                    continue;
+                }
                 if (RunManifest.usesMarketSessions(manifest.policyRunId())) {
                     long due = MarketSessions.firstExpiry(state.exchange());
                     if (due != Long.MAX_VALUE && due > state.timeMillis() && due <= (next == null ? limit : next.dueTimeMillis())
@@ -9196,6 +9204,11 @@ public final class WorldRuntime implements AutoCloseable {
     /** 本次观察允许返回的工具：视图工具去掉只读引用，再加唯一内建观望。 */
     private List<String> allowedToolsOf(WorldState snapshot, RoleTradingView view, String wake, String fieldGuidePolicy) {
         TreeSet<String> tools = new TreeSet<>(view.tools());
+        int residents = RunManifest.householdCount(manifest.policyRunId());
+        int household = HouseholdLife.number(residents, view.personPartyId());
+        var service = HouseholdLife.availableOffer(residents, household, snapshot.timeMillis(),snapshot.delivered(),snapshot.usedTaskIds());
+        if (service != null)
+            tools.add(HouseholdLife.PAY);
         if (personalAccountOffered(snapshot, view.personPartyId(), fieldGuidePolicy))
             tools.add(PersonalAccountOpening.TOOL);
         if (DecisionRun.includesPersonalProperty(fieldGuidePolicy) && propertyOffered(snapshot,view.personPartyId()))
@@ -9368,6 +9381,22 @@ public final class WorldRuntime implements AutoCloseable {
                 long due = DecisionModel.actionDueMillis(model, recorded.actionId());
                 return new PlacedAction(recorded.actionId(),tool,PendingTask.OPEN_FUND_ORDER_V1,task,
                         DecisionRun.actionCommandId(recorded.actionId()),due,mapper.writeValueAsString(order),null,null);
+            }
+            case HouseholdLife.PAY -> {
+                int count=RunManifest.householdCount(manifest.policyRunId());
+                int n=HouseholdLife.number(count,binding.personPartyId());
+                var service=HouseholdLife.observedOffer(count,n,recorded.cutoffTimeMillis(),args.path("offerId").textValue(),base.delivered());
+                long due=DecisionModel.actionDueMillis(model,recorded.actionId());
+                if (!HouseholdLife.matches(args,service,mapper.readTree(recorded.inputText())))
+                    throw new IOException("服务报价不在本人冻结观察中");
+                if (forcedTaskId==null && (due>=service.expiresAt() || HouseholdLife.paidOrApplying(service,base.delivered(),base.usedTaskIds())))
+                    return focusRejection(recorded,args,"HOUSEHOLD_OFFER_UNAVAILABLE");
+                String task=forcedTaskId==null ? HouseholdLife.nextPaymentTask(service,base.delivered()) : forcedTaskId;
+                String cmd=DecisionRun.actionCommandId(recorded.actionId());
+                var payment=new TransferPayload(cmd,binding.personPartyId(),HouseholdMarketOpening.accountId(n),HouseholdLife.SERVICES,
+                        service.amount(),1,Math.addExact(due,1),new CapitalMetadata(service.description()+" "+service.id()));
+                return new PlacedAction(recorded.actionId(),tool,PendingTask.CASH_TRANSFER_V1,task,cmd,due,
+                        mapper.writeValueAsString(payment),null,null);
             }
             case PersonalProperty.TOOL -> {
                 if (!DecisionRun.includesPersonalProperty(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool)
@@ -10982,7 +11011,7 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 continue;
             }
-            if (PersonalAccountOpening.TASK.equals(replanned.kind()) || PersonalProperty.TASK.equals(replanned.kind()) || NamedLabor.TASK.equals(replanned.kind()) || PendingTask.BANK_ACTION_BEGIN_V1.equals(replanned.kind()) || PendingTask.OPEN_FUND_ORDER_V1.equals(replanned.kind())) {
+            if (HouseholdLife.PAY.equals(ref.tool()) || PersonalAccountOpening.TASK.equals(replanned.kind()) || PersonalProperty.TASK.equals(replanned.kind()) || NamedLabor.TASK.equals(replanned.kind()) || PendingTask.BANK_ACTION_BEGIN_V1.equals(replanned.kind()) || PendingTask.OPEN_FUND_ORDER_V1.equals(replanned.kind())) {
                 if (task != null) {
                     if (!task.kind().equals(replanned.kind()) || task.dueTimeMillis() != ref.dueMillis()
                             || !task.payload().equals(replanned.payloadJson())) throw new IOException("资金决定待办与原文不同");
@@ -12188,6 +12217,8 @@ public final class WorldRuntime implements AutoCloseable {
         OrderPayload payload = mapper.readValue(task.payload(), OrderPayload.class);
         long now = task.dueTimeMillis();
         String denial = marketRejection(payload.symbol(), payload.price(), now);
+        var mainBoard = mainBoardOrder(payload.accountId(), payload.symbol(), payload.side(), payload.quantity(), now);
+        if (denial == null) denial = mainBoard.rejection();
         if (payload.founderGrantId() != null && (payload.type() != OrderType.LIMIT || !FounderTradingMandates.canOrder(state.roles().access(),
                 payload.founderGrantId(), payload.representativePerson(), payload.actorOwnerId(), payload.accountId(), payload.symbol(), payload.side(), now)))
             denial = FounderAgentTrading.DENIED;
@@ -12253,7 +12284,7 @@ public final class WorldRuntime implements AutoCloseable {
                 state.securities(), funds, manifest.hasCustodyFill() ? decodedBank.book() : null,
                 task.taskId(), payload.commandId(),
                 payload.actorOwnerId(), payload.accountId(), payload.symbol(), payload.side(),
-                payload.type(), payload.price(), payload.quantity(), funding, now);
+                payload.type(), payload.price(), payload.quantity(), funding, now, mainBoard.sale());
         OrderReport report = new OrderReport(task.taskId(), payload.commandId(), task.kind(),
                 outcome.accepted(), outcome.reason(), outcome.orderId(), outcome.tradeIds(),
                 outcome.cancelledOrderIds(), now, state.position() + 1);
@@ -12269,6 +12300,12 @@ public final class WorldRuntime implements AutoCloseable {
         }
         finishExchangeTask(task, outcome.accounts(), outcome.securities(),
                 outcome.exchange().withReport(report), report, bankCandidate);
+    }
+
+    private MainBoardOrders.Check mainBoardOrder(String account, String symbol, Side side, long quantity, long now) {
+        if (RunManifest.householdCount(manifest.policyRunId()) == 0) return new MainBoardOrders.Check(null, null);
+        return MainBoardOrders.check(registry, state.securities(), state.exchange(), state.roles().access(),
+                state.information().information(), state.groups().publication().platform(), account, symbol, side, quantity, now);
     }
 
     /** 到期撤单：未知/非属主/终态是业务拒绝，不改变挂单与冻结。 */
@@ -24572,7 +24609,14 @@ public final class WorldRuntime implements AutoCloseable {
         if (registered == orderedOpenings && !access.accounts().equals(baseline.accounts())) {
             throw new IOException("任职账户集合与冻结开局不一致");
         }
-        if (registered == orderedOpenings && !access.personAccounts().equals(baseline.personAccounts())) {
+        var preopenedPersonal = access.personAccounts();
+        if (RunManifest.householdCount(manifest.policyRunId()) > 0) {
+            if (previous != null && !preopenedPersonal.containsAll(previous.roles().access().personAccounts()))
+                throw new IOException("居民已开通的个人证券资格被删除");
+            preopenedPersonal = preopenedPersonal.stream().filter(a -> !HouseholdMarketOpening.WALLET_SOURCE.equals(
+                    candidate.accounts().get(a.accountId()).source())).toList();
+        }
+        if (registered == orderedOpenings && !preopenedPersonal.equals(baseline.personAccounts())) {
             throw new IOException("个人账户绑定与冻结开局不一致");
         }
         if (!access.mandates().equals(baseline.mandates())) {
@@ -30137,6 +30181,19 @@ public final class WorldRuntime implements AutoCloseable {
             }
         }
         if (scheduled != null) {
+            var resident = householdPaymentRef(candidate,scheduled);
+            if (resident != null) {
+                var decision = DecisionModel.decision(candidate.decisions().state(),resident.actionId()).orElseThrow();
+                var expected = planAction(candidate.decisions().binding(resident.actionId()),decision,
+                        candidate.decisions().state(),null,previous);
+                if (!expected.taskId().equals(scheduled.taskId()) || expected.dueMillis()!=scheduled.dueTimeMillis()
+                        || !expected.payloadJson().equals(scheduled.payload()) || !candidate.accounts().equals(previous.accounts())
+                        || !candidate.delivered().equals(previous.delivered()) || hasFact
+                        || commit.events().stream().noneMatch(e -> "DECISION_ACTION_SCHEDULED_V1".equals(e.type())
+                                && e.eventId().equals("dec-scheduled:"+expected.taskId()) && e.payload().equals(expected.payloadJson())))
+                    throw new IOException("家庭服务排程与原始本人决定不一致");
+                return;
+            }
             validateCashSchedule(commit, candidate, previous, scheduled);
             return;
         }
@@ -30170,11 +30227,12 @@ public final class WorldRuntime implements AutoCloseable {
                 consumed.taskId(), consumed.dueTimeMillis(), payload.actorOwnerId(),
                 payload.fromId(), payload.toId(), payload.amount(),
                 payload.receiptDelayMillis(), payload.capital());
-        if (!Objects.equals(previous.commandContents().get(payload.commandId()),
-                mapper.writeValueAsString(expectedCommand))) {
+        var resident = householdPaymentRef(previous,consumed);
+        String scheduledBody = resident==null ? mapper.writeValueAsString(expectedCommand) : consumed.payload();
+        if (!Objects.equals(previous.commandContents().get(payload.commandId()),scheduledBody)) {
             throw new IOException("资本命令内容与首次排程不一致：" + payload.commandId());
         }
-        if (!("SCHEDULED:" + consumed.taskId())
+        if (!("SCHEDULED:" + (resident==null ? consumed.taskId() : resident.actionId()))
                 .equals(previous.commandOutcomes().get(payload.commandId()))) {
             throw new IOException("资本命令回报与任务不一致：" + payload.commandId());
         }
@@ -30255,6 +30313,12 @@ public final class WorldRuntime implements AutoCloseable {
                 || !commit.result().equals(result)) {
             throw new IOException("现金批次无法从原任务与命令重算：" + command);
         }
+    }
+
+    private DecisionRun.ActionRef householdPaymentRef(WorldState cut,PendingTask task) {
+        if (cut.decisions()==null || !task.taskId().startsWith("resident-life:") || !task.taskId().contains(":service:")) return null;
+        return cut.decisions().actionRefs().values().stream()
+                .filter(r->HouseholdLife.PAY.equals(r.tool()) && task.taskId().equals(r.taskId())).findFirst().orElse(null);
     }
 
     private void validateCashSchedule(WorldCommit commit, WorldState candidate, WorldState previous,
@@ -32144,14 +32208,14 @@ public final class WorldRuntime implements AutoCloseable {
                                               String fundPolicy, String fieldGuidePolicy, long now) {
         String observedRun = DecisionRun.includesNamedLabor(fieldGuidePolicy) ? manifest.policyRunId() : cut.runId();
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
-                || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)))
+                || !RunManifest.usesBoardAudienceOpening(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
         var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null, fieldGuidePolicy);
         if (fieldGuidePolicy != null) {
             boolean laborGuide = DecisionRun.includesNamedLabor(fieldGuidePolicy);
             boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy) || laborGuide;
             if (!(DecisionRun.DECISION_FIELD_GUIDE_V1.equals(fieldGuidePolicy) || accountGuide)
-                    || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(accountGuide ? manifest.policyRunId() : cut.runId())
+                    || !RunManifest.usesBoardAudienceOpening(accountGuide ? manifest.policyRunId() : cut.runId())
                     || !(input.path("contactHistory") instanceof com.fasterxml.jackson.databind.node.ObjectNode history))
                 throw new IllegalArgumentException("当前世界未启用决定字段说明");
             PersonalContactHistory.describeReferenceTools(history);
@@ -32174,14 +32238,14 @@ public final class WorldRuntime implements AutoCloseable {
                         .put("version",fieldGuidePolicy).put("personPartyId",view.personPartyId()).put("initialCash","0.00").put("initialShares",0);
         }
         if (fundPolicy != null) {
-            if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)
+            if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.usesBoardAudienceOpening(observedRun)
                     || !(input instanceof com.fasterxml.jackson.databind.node.ObjectNode fields))
                 throw new IllegalArgumentException("当前世界未启用基金岗位观察");
             if (FundOfficeContacts.holdsProductOffice(view, cut.roles().access()))
                 fields.put("fundOfficeContextPolicy", fundPolicy);
         }
         if (policy == null) return input;
-        if (!DecisionRun.MARKET_OBSERVATION_V1.equals(policy) || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)
+        if (!DecisionRun.MARKET_OBSERVATION_V1.equals(policy) || !RunManifest.usesBoardAudienceOpening(observedRun)
                 || !(input instanceof com.fasterxml.jackson.databind.node.ObjectNode fields)) {
             throw new IllegalArgumentException("当前世界未启用证券观察");
         }
@@ -32750,6 +32814,13 @@ public final class WorldRuntime implements AutoCloseable {
                     ? PersonalAccountOpening.registeredAccounts(orderedOpenings, snap.accounts()) : orderedOpenings;
             PersonalOpeningProfiles.append(root, person, now, owned, sources, snap.accounts(), snap.exchange(), hasCashSettlement());
         }
+        int householdCount = RunManifest.householdCount(manifest.policyRunId());
+        int resident = HouseholdLife.number(householdCount, person);
+        if (resident != 0) {
+            String account = HouseholdMarketOpening.accountId(resident);
+            HouseholdLife.describe(root, householdCount, resident, now, snap.delivered(), snap.usedTaskIds(),
+                    transferableCash(snap.exchange(),snap.accounts(),account,now));
+        }
         if (RunManifest.usesMarketSessions(manifest.policyRunId())) MarketSessions.describe(root, now, snap.exchange().closed());
         if (DailyPriceBand.VERSION.equals(manifest.dataVersions().get("limit-band"))) {
             root.withObject("/exchangeSessions").put("limitPolicy", "EXP 股票限价必须在本人行情 priceBand 的 lower 与 upper 之间，含两端。上下限按上一有成交日收盘价的±10%四舍五入到分；从未成交用开局估值。触及边界不保证成交，同价按入簿先后等待真实对手。");
@@ -32874,6 +32945,11 @@ public final class WorldRuntime implements AutoCloseable {
         FounderTradingMandates.activeFor(snap.roles().access(), person, now).ifPresent(grant ->
                 FounderAgentTrading.append(root, grant, snap.accounts(), snap.securities(), snap.exchange(), now,
                         snap.decisions(), snap.position()));
+        if (RunManifest.householdCount(manifest.policyRunId()) > 0) {
+            root.put("mainBoardOrderQuantity", MainBoardOrders.GUIDE);
+            if (root.get("founderTradingMandate") instanceof com.fasterxml.jackson.databind.node.ObjectNode founder)
+                founder.put("reductionDisclosure", MainBoardOrders.PLAN_GUIDE);
+        }
         if (PersonalMarket.marketOrders(manifest) && root.get("personalMarket") instanceof com.fasterxml.jackson.databind.node.ObjectNode market)
             market.put("marketOrder", "市价单只填账户、证券、方向和数量，按对手报价成交，未成部分立即撤销。市价买入先按最低卖价核足全量现金，逐档成交仍受本人可用资金约束。无卖盘时拒绝市价买入。");
         if (hasCashSettlement() && root.get("personalMarket") instanceof com.fasterxml.jackson.databind.node.ObjectNode marketRules)
@@ -35283,16 +35359,18 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 RoleTradingModel.TargetVersion version = parent.current();
                 String denial = marketRejection(parent.symbol(), draft.limitPrice(), now);
+                var mainBoard = mainBoardOrder(parent.accountId(), parent.symbol(), version.side(), draft.quantity(), now);
+                if (denial == null) denial = mainBoard.rejection();
                 if (denial == null && materialTradingEnabled())
                     denial = materialOrderRejection(state, payload.personPartyId(), parent.symbol());
                 if (denial != null) {
                     reason = denial;
                     break;
                 }
-                WorldExchange.Outcome outcome = WorldExchange.submit(exchange, accounts, securities,
+                WorldExchange.Outcome outcome = WorldExchange.submit(exchange, accounts, securities, null, null,
                         task.taskId(), payload.commandId(), parent.productOwnerId(),
                         parent.accountId(), parent.symbol(), version.side(), OrderType.LIMIT,
-                        draft.limitPrice(), draft.quantity(), now);
+                        draft.limitPrice(), draft.quantity(), null, now, mainBoard.sale()).outcome();
                 if (!outcome.accepted()) {
                     reason = outcome.reason();
                     break;
@@ -40068,7 +40146,7 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private boolean propertyEligible(WorldState cut,String person) {
-        return RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) && cut.roles()!=null && registry!=null
+        return RunManifest.usesBoardAudienceOpening(manifest.policyRunId()) && cut.roles()!=null && registry!=null
                 && person!=null && !"research-system".equals(person)
                 && registry.parties().stream().anyMatch(p -> p.kind()==OpeningRegistry.PartyKind.PERSON && person.equals(p.partyId()))
                 && laborWorkerOwner(cut,person)==null && ownerAt(cut,PersonalProperty.ownerId(person))==null;
@@ -40129,7 +40207,7 @@ public final class WorldRuntime implements AutoCloseable {
         row.put("personPartyId",person);row.put("position",Long.toString(cut.position()));row.put("timeMillis",Long.toString(cut.timeMillis()));
         var r=cut.roles()==null ? null : cut.roles().personalProperties().get(person);
         var owner=registry==null ? null : laborWorkerOwner(cut,person);
-        boolean enabled=RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) && cut.decisions()!=null;
+        boolean enabled=RunManifest.usesBoardAudienceOpening(manifest.policyRunId()) && cut.decisions()!=null;
         if(enabled) row.put("workDurationMillis",Long.toString(DecisionRun.toolDuration(cut.decisions().state().config(),PersonalProperty.TOOL)));
         var pending=enabled ? pendingProperty(cut,person) : null;
         row.put("status",r!=null ? "REGISTERED" : owner!=null ? "OPENING" : pending!=null ? "PENDING" : propertyEligible(cut,person) ? "ELIGIBLE" : "UNAVAILABLE");
@@ -40223,7 +40301,7 @@ public final class WorldRuntime implements AutoCloseable {
         var result = mapper.createObjectNode().put("version", guide)
                 .put("personPartyId", person).put("observedMillis", Long.toString(now));
         var companies = result.putArray("companies"); var contracts = result.putArray("contracts"); var tools = result.putArray("tools");
-        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) || base.engineering() == null) return result;
+        if (!RunManifest.usesBoardAudienceOpening(manifest.policyRunId()) || base.engineering() == null) return result;
         var allowed = new TreeSet<String>();
         for (var company : base.engineering().config().companies()) {
             if (!activeManager(base.roles(), person, company.companyPartyId(), now) || company.contracts().isEmpty()) continue;
@@ -40574,7 +40652,7 @@ public final class WorldRuntime implements AutoCloseable {
 
     // 重提沿用首次受理的版本。新标记随原命令落盘，严格重开时从该命令读回。
     String manualFocusPolicy(String commandId) throws IOException {
-        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId())) return null;
+        if (!RunManifest.usesBoardAudienceOpening(manifest.policyRunId())) return null;
         String existing = state.commandContents().get(commandId);
         return existing == null ? DecisionRun.NAMED_LABOR_GUIDE_V2 : mapper.readTree(existing).path("focusPolicy").textValue();
     }
@@ -40612,7 +40690,7 @@ public final class WorldRuntime implements AutoCloseable {
 
     private Map<String,String> scheduleLaborManual(NamedLabor.Task request) throws IOException {
         requireOpen(); requireWriter(); requireNotPaused();
-        if (branchOrigin==null || branchOrigin.kind()!=BranchOrigin.Kind.GOD_TAKEOVER || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId())
+        if (branchOrigin==null || branchOrigin.kind()!=BranchOrigin.Kind.GOD_TAKEOVER || !RunManifest.usesBoardAudienceOpening(manifest.policyRunId())
                 || !RunManifest.MARKED_TAKEOVER_BRANCH.equals(manifest.dataVersions().get(RunManifest.PERSON_TAKEOVER_POLICY)) || request.decisionId()!=null
                 || request.observedPosition()!=null || request.clientId()==null || request.clientId().isBlank() || request.clientId().length()>128)
             throw new IllegalArgumentException("具名劳务须在本人的接管分支办理并使用有效命令标识");
@@ -41096,7 +41174,8 @@ public final class WorldRuntime implements AutoCloseable {
 
     private static Map<String,CashLedger.CashAccount> personalAccountsWith(WorldState base, PersonalAccountOpening.Receipt receipt) {
         var accounts = new TreeMap<>(base.accounts());
-        accounts.put(receipt.accountId(), new CashLedger.CashAccount(receipt.ownerId(), PersonalAccountOpening.ZERO, PersonalAccountOpening.SOURCE));
+        // 已有居民生活现金户开通证券服务时只增加权限，原有余额及来源保持在同一账户。
+        accounts.putIfAbsent(receipt.accountId(), new CashLedger.CashAccount(receipt.ownerId(), PersonalAccountOpening.ZERO, PersonalAccountOpening.SOURCE));
         return accounts;
     }
 
@@ -41154,7 +41233,7 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private ReplayedFrame opsMandateFrame(WorldState base, OpsMandateChange request) throws IOException {
-        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(manifest.policyRunId()) || base.engineering() == null)
+        if (!RunManifest.usesBoardAudienceOpening(manifest.policyRunId()) || base.engineering() == null)
             throw new IllegalArgumentException("本存档没有三家制造运营户分包授权");
         if (base.position() != request.expectedPosition()) throw new IllegalStateException("世界位置已改变，请刷新");
         var book = base.engineering().namedLabor();
@@ -41213,7 +41292,8 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private ReplayedFrame founderMandateFrame(WorldState base, FounderMandateChange request) throws IOException {
-        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(base.runId()) || base.roles() == null)
+        if ((!RunManifest.usesBoardAudienceOpening(base.runId()) && RunManifest.householdCount(manifest.policyRunId()) == 0)
+                || base.roles() == null)
             throw new IllegalArgumentException("本存档不支持创始股东交易代理");
         if (base.position() != request.expectedPosition()) throw new IllegalStateException("世界位置已改变，请刷新");
         var before = base.roles().access();

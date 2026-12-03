@@ -18,7 +18,7 @@ final class OpsMandateAdministration {
     static Map<String,Object> visit(WorldRuntime world, JsonNode body, long expected, Long end) throws Exception {
         var cut = world.snapshot();
         var result = new LinkedHashMap<String,Object>();
-        boolean available = RunManifest.BOARD_AUDIENCE_RUN_ID.equals(world.profile().manifest().policyRunId());
+        boolean available = RunManifest.usesBoardAudienceOpening(world.profile().manifest().policyRunId());
         result.put("available", available);
         if (!available) {
             if (body != null) throw new IllegalStateException("本存档没有三家制造运营户的分包权限");
