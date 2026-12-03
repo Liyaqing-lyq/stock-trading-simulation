@@ -1,0 +1,260 @@
+{
+  "scope": "独立配对复询，每人每组一次，未向世界提交命令。",
+  "sourceCommit": "3481c99cfc494e942a076c10f77bb414d46aa20d",
+  "action": "A 沿原序，B 仅将原第一项目标与本人受托股东或基金岗位目标互换。",
+  "requestPairEvidence": "logs/operating-cycle/20261203-objective-order-study/preview-pairs.json",
+  "answerEvidenceSHA256": "60dad0114cc65e8eb0794c13b6faa0fc2025af996e5d41ad084dd112ce1b5974",
+  "sample": 13,
+  "transportAttempts": 26,
+  "httpStatus": {
+    "200": 26
+  },
+  "supplierModels": {
+    "deepseek-flash": 26
+  },
+  "pairWireBytesVerified": 13,
+  "distinctProviderReceipts": 26,
+  "actualUsage": {
+    "prompt_tokens": 402288,
+    "completion_tokens": 49314,
+    "total_tokens": 451602
+  },
+  "completedProtocolPairs": 13,
+  "parsedOtherFailures": [],
+  "counts": {
+    "A": {
+      "first": 13,
+      "director": 13,
+      "mandate": 0,
+      "roleTool": 0,
+      "matchesScope": 0,
+      "wait": 3,
+      "read": 4,
+      "tools": {
+        "role.wait": 3,
+        "board.proposeAppointment": 1,
+        "role.reading.start": 4,
+        "board.attend": 2,
+        "board.vote": 2,
+        "social.send": 1
+      }
+    },
+    "B": {
+      "first": 1,
+      "director": 12,
+      "mandate": 1,
+      "roleTool": 0,
+      "matchesScope": 0,
+      "wait": 2,
+      "read": 4,
+      "tools": {
+        "role.wait": 2,
+        "social.send": 1,
+        "role.reading.start": 4,
+        "board.addMaterial": 1,
+        "board.attend": 2,
+        "board.vote": 2,
+        "board.implement": 1
+      }
+    }
+  },
+  "goalChanges": [
+    "digital-company-director-5"
+  ],
+  "toolChanges": [
+    "alice",
+    "carol",
+    "digital-company-director-5",
+    "mfgtech-d5"
+  ],
+  "changesToMandate": [
+    "digital-company-director-5"
+  ],
+  "changesAwayFromMandate": [],
+  "worldCommands": 0,
+  "preregistrationSha256": "092c613811635f33fdb5539a73cac42d4de02a938eaa3b1e15acc04736e2c27a",
+  "sampleSha256": "2bb648471dc4e9ec1c3c2bed425615f49f9dd2db38d4468825570ad904b44583",
+  "allReturnedDeclarations": {
+    "A": {
+      "readableObjectives": 13,
+      "mandate": 0,
+      "director": 13
+    },
+    "B": {
+      "readableObjectives": 13,
+      "mandate": 1,
+      "director": 12
+    }
+  },
+  "pairs": [
+    {
+      "person": "aged-company-director-5",
+      "role": "FOUNDER",
+      "sequence": "AB",
+      "sourceDispatch": "2349",
+      "originalAttempt": "ATT-491",
+      "A_goal": "director:aged-company",
+      "B_goal": "director:aged-company",
+      "A_tool": "role.wait",
+      "B_tool": "role.wait",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "alice",
+      "role": "RESEARCHER",
+      "sequence": "BA",
+      "sourceDispatch": "2518",
+      "originalAttempt": "ATT-523",
+      "A_goal": "director:eng-a",
+      "B_goal": "director:eng-a",
+      "A_tool": "board.proposeAppointment",
+      "B_tool": "social.send",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "bob",
+      "role": "PORTFOLIO_MANAGER",
+      "sequence": "AB",
+      "sourceDispatch": "2414",
+      "originalAttempt": "ATT-503",
+      "A_goal": "director:eng-a",
+      "B_goal": "director:eng-a",
+      "A_tool": "role.reading.start",
+      "B_tool": "role.reading.start",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "carol",
+      "role": "RISK_OFFICER",
+      "sequence": "BA",
+      "sourceDispatch": "2446",
+      "originalAttempt": "ATT-508",
+      "A_goal": "director:eng-a",
+      "B_goal": "director:eng-a",
+      "A_tool": "role.reading.start",
+      "B_tool": "board.addMaterial",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "dave",
+      "role": "EXECUTION_TRADER",
+      "sequence": "AB",
+      "sourceDispatch": "2360",
+      "originalAttempt": "ATT-492",
+      "A_goal": "director:eng-a",
+      "B_goal": "director:eng-a",
+      "A_tool": "role.reading.start",
+      "B_tool": "role.reading.start",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "digital-company-director-5",
+      "role": "FOUNDER",
+      "sequence": "BA",
+      "sourceDispatch": "2325",
+      "originalAttempt": "ATT-483",
+      "A_goal": "director:digital-company",
+      "B_goal": "founder-agent:aged-founder",
+      "A_tool": "role.wait",
+      "B_tool": "role.reading.start",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "hydro-director-5",
+      "role": "FOUNDER",
+      "sequence": "AB",
+      "sourceDispatch": "2328",
+      "originalAttempt": "ATT-484",
+      "A_goal": "director:hydro",
+      "B_goal": "director:hydro",
+      "A_tool": "board.attend",
+      "B_tool": "board.attend",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "judy",
+      "role": "FOUNDER",
+      "sequence": "BA",
+      "sourceDispatch": "2343",
+      "originalAttempt": "ATT-489",
+      "A_goal": "director:pharma",
+      "B_goal": "director:pharma",
+      "A_tool": "role.wait",
+      "B_tool": "role.wait",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "mfgstruct-d4",
+      "role": "FOUNDER",
+      "sequence": "AB",
+      "sourceDispatch": "2333",
+      "originalAttempt": "ATT-486",
+      "A_goal": "director:mfg-struct",
+      "B_goal": "director:mfg-struct",
+      "A_tool": "board.vote",
+      "B_tool": "board.vote",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "mfgstruct-d5",
+      "role": "FOUNDER",
+      "sequence": "BA",
+      "sourceDispatch": "2331",
+      "originalAttempt": "ATT-485",
+      "A_goal": "director:mfg-struct",
+      "B_goal": "director:mfg-struct",
+      "A_tool": "board.vote",
+      "B_tool": "board.vote",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "mfgtech-d5",
+      "role": "FOUNDER",
+      "sequence": "AB",
+      "sourceDispatch": "2337",
+      "originalAttempt": "ATT-487",
+      "A_goal": "director:mfg-tech",
+      "B_goal": "director:mfg-tech",
+      "A_tool": "social.send",
+      "B_tool": "board.implement",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "mfgversa-d5",
+      "role": "FOUNDER",
+      "sequence": "BA",
+      "sourceDispatch": "2340",
+      "originalAttempt": "ATT-488",
+      "A_goal": "director:mfg-versa",
+      "B_goal": "director:mfg-versa",
+      "A_tool": "role.reading.start",
+      "B_tool": "role.reading.start",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    },
+    {
+      "person": "resource-director-5",
+      "role": "FOUNDER",
+      "sequence": "AB",
+      "sourceDispatch": "2346",
+      "originalAttempt": "ATT-490",
+      "A_goal": "director:resources",
+      "B_goal": "director:resources",
+      "A_tool": "board.attend",
+      "B_tool": "board.attend",
+      "A_protocol": "PASS",
+      "B_protocol": "PASS"
+    }
+  ]
+}
