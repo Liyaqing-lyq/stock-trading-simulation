@@ -1,0 +1,116 @@
+{
+  "frame": 2322,
+  "timeMillis": 37571200,
+  "journalSha256": "3e71507176def54f845d8edbd982c03fb0660550a0d05b6515993060638b321f",
+  "stateDigest": "6a617ad71a5c83892a10b63fd7d527225b869827646f8470265fee939dfec7a0",
+  "principals": [
+    {
+      "ownerId": "nina",
+      "accountId": "HOUSE-NINA",
+      "openingCash": "3000.00",
+      "cash": "3414.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "3414.00"
+    },
+    {
+      "ownerId": "omar",
+      "accountId": "HOUSE-OMAR",
+      "openingCash": "2000.00",
+      "cash": "1739.00",
+      "cashFrozenAgainstOrders": "27.00",
+      "availableCash": "1712.00"
+    },
+    {
+      "ownerId": "investor",
+      "accountId": "INV",
+      "openingCash": "5000.00",
+      "cash": "4835.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "4835.00"
+    },
+    {
+      "ownerId": "fund-a",
+      "accountId": "ACC-FUND",
+      "openingCash": "10000.00",
+      "cash": "10000.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "10000.00"
+    },
+    {
+      "ownerId": "aged-founder",
+      "accountId": "AGED-FOUNDER",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "digital-founder",
+      "accountId": "DIGITAL-FOUNDER",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "hydro-founder",
+      "accountId": "HY-FOUNDER",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "mfg-struct-founder",
+      "accountId": "MFG-STRUCT-FOUNDER-SEC",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "mfg-tech-founder",
+      "accountId": "MFG-TECH-FOUNDER-SEC",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "mfg-versa-founder",
+      "accountId": "MFG-VERSA-FOUNDER-SEC",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "pharma-founder",
+      "accountId": "PHARMA-FOUNDER-SEC",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "resource-founder",
+      "accountId": "RES-FOUNDER",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    },
+    {
+      "ownerId": "bank-founder",
+      "accountId": "BANK-FOUNDER-SEC",
+      "openingCash": "0.00",
+      "cash": "0.00",
+      "cashFrozenAgainstOrders": "0.00",
+      "availableCash": "0.00"
+    }
+  ],
+  "securitiesCashTotal": "19988.00",
+  "securitiesAvailableCashTotal": "19961.00",
+  "fundedAccountCount": 4,
+  "accountLedgerCashTotal": "447500.00"
+}

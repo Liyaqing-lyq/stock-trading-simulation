@@ -1,0 +1,43 @@
+{
+  "baseline": "be4ebb7ddbdf5ef6dee39646cd00b29951681c78",
+  "isolatedStudy": "V25 controlled interview, both speakers made independent test turns, native close; actual browser clicked Rita's own turn on a marked takeover copy.",
+  "testCases": 7,
+  "browser": "151.0.7922.34",
+  "selectedTurnId": "dialogue-turn:20:SESSION-4:rita:visit:1",
+  "paper": "wire",
+  "buttonAction": "RELEASE_TURN",
+  "actualPostTarget": "dialogue-turn:20:SESSION-4:rita:visit:1",
+  "receipt": {
+    "receipt": "SCHEDULED:web-news:4:rita:82cfb3cb-d244-4e4a-ba89-ac184b821a36-task"
+  },
+  "receivingPerson": "nina",
+  "received": "INTERVIEW_SUPPLEMENT",
+  "speaker": "rita",
+  "otherSpeakerStillHolds": 1,
+  "childPositionAfterProcessing": 87,
+  "historicalFrozenInputGuidesCompared": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "historicalBytesUnchanged": true,
+  "newModelOutboundRequests": 0,
+  "evidence": [
+    "result.json",
+    "old-inputs-proof.json",
+    "browser1/browser.json",
+    "browser1/native.json"
+  ],
+  "localEvidenceFolder": "logs/operating-cycle/20261203-world-fault-8460/media-target-guide",
+  "evidenceSha256": {
+    "result.json": "c27f9b4003515bf82397c6e6b7f1b41fe1086c2761a5b1605557a8be672766ad",
+    "old-inputs-proof.json": "5cc142103b380cd679fa3f9acc3f9f6f7d32d868db8ef1209684f279adc3fa20",
+    "browser1/browser.json": "890e89fb410fc120579983d6f772c1b42054e3cbdea4c79ddea6674281a78157",
+    "browser1/native.json": "b689546cebd3c41b4b863a64412ab3192ae7024098a223073ffecbb4468fd99a"
+  }
+}

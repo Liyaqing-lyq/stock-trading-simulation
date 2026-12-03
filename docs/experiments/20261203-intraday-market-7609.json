@@ -1,0 +1,448 @@
+{
+  "source": {
+    "journal": "logs\\operating-cycle\\20261202-founder-full-978224e\\confirmed-7609.journal",
+    "sha256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "position": 7609,
+    "worldMillis": 46910600,
+    "time": "13:01:50.600",
+    "window": "观察到13:01:50.600。上午09:30–11:30完整，下午13:00–13:01完整，13:01当分钟只观察到50.600秒。午休无交易分钟；HY1首日10:30–11:00依法停牌。",
+    "prototypeDates": [
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01"
+    ],
+    "prototypeManifest": "docs/experiments/20261202-market-reference.json",
+    "prototypeManifestSHA256": "3257a353a8ab3624a4f1c94ee125832e6f7655e3fdad5d66fffaee69c5650e0b",
+    "twentyPrototypeRawSHA256": {
+      "AGED": {
+        "eastmoney": "6b4a8acce0b15c242fb21bcb7d0bb03394f8601b12c6554d78ab9133dc190877",
+        "tencent": "f3e13482ceb1d4d0287347028b6dfa9e9f30bfa13f7de2ee7315c46a71966575"
+      },
+      "BNK1": {
+        "eastmoney": "90b54e6e86ad74b458abfa2da113bdf5de56d1fd093815e37ac0dec56e8d5f27",
+        "tencent": "54bd2160a446a7111a76a2fa95bba143d79dce91ad165023107152b3dfae477b"
+      },
+      "CUFE-A": {
+        "eastmoney": "9799868e0e320418d87ec53b5f15ad078d9b949474c7d09138a27c33e11327fe",
+        "tencent": "641df7ed40ddbb467941db1b771476d945117d9db50180ecaac13a76c809bb48"
+      },
+      "DIGITAL": {
+        "eastmoney": "f9fa8a807f29a8c6d855d1fefdecb77449309507dd4d1e1cac476a1ee54bada1",
+        "tencent": "36e30c426ea947f9744c5f2eaad2a4b27a9a85ce5d62a45c2d31f4ac2d9187e6"
+      },
+      "HY1": {
+        "eastmoney": "6299308f904f248fcd2cec2bc883aa7370908675c3e4478ac2aa7f6858133d97",
+        "tencent": "3633517a8ea64cbbccc44935dcab99638aa4ea8c4ad4492420de0f337c23e21e"
+      },
+      "MS1": {
+        "eastmoney": "b61729da7e1cc4cdd84afa3b9721c5e6d271ed5ffa7a2b08dd52f531af3f04a9",
+        "tencent": "5f5a00b9c427d87625faccb7fe8b6456d61559eca1a86e951abc83720be46665"
+      },
+      "MT1": {
+        "eastmoney": "b257386992aa8b6fe27521e73d557e31c86fc85eb9f284281e4f640d4a09fa18",
+        "tencent": "d3d52abb0a936816995009d82d9dcefef00bd969395637d346bcba761de766d6"
+      },
+      "MV1": {
+        "eastmoney": "3f25e63309f262730a1ec50e79b11392b7d9f9b33d049a7160caafcb35cb794c",
+        "tencent": "786cffdcca514e5ec1d218ab4802611e67a15aaf5662c29633b51a8d8374b2b6"
+      },
+      "PH1": {
+        "eastmoney": "e3f69bb2395003105fc047073a06dfd0f57d4b83068e1c79bb7c0b23c38d7daa",
+        "tencent": "15f339b54d9a31ac150b0f5cb1e81cb5033126b3e12c43e72e77401d8edf14eb"
+      },
+      "RESOURCE": {
+        "eastmoney": "1a122330d02d44d9a2b1f8d18e66c01f9603bbcf2d89e200edf8bdf21438748e",
+        "tencent": "f418388ee1a9a105bc13fbcdc6f9d93786dc8f117e9edbe47e58247dcee52aed"
+      }
+    }
+  },
+  "world": {
+    "validMinutes": 1180,
+    "tradedMinutes": 7,
+    "eligibleAdjacentPairs": 1159,
+    "adjacentWithTwoTrades": 0,
+    "confirmedExecutions": 9,
+    "shares": 105,
+    "turnover": "945.00",
+    "prices": [
+      "9.00"
+    ],
+    "executedSharesByBuyer": {
+      "omar": 71,
+      "investor": 34
+    },
+    "executedSharesBySeller": {
+      "nina": 105
+    },
+    "acceptedOrders": 27,
+    "afternoonFrom1300Through130150600": {
+      "newOrders": 2,
+      "newFills": 0,
+      "company": "CUFE-A",
+      "price": "9.99",
+      "sharesEach": 50
+    },
+    "simultaneouslyRestingTwoSidedMilliseconds": 0
+  },
+  "prototypeMatched": {
+    "eligibleMinutes": 3540,
+    "minutesWithTrades": 3540,
+    "eligibleAdjacentPairs": 3477,
+    "comparableAdjacentPairs": 3477,
+    "up": 1478,
+    "down": 1551,
+    "flat": 448,
+    "eastmoneyLots": 24078302,
+    "tencentLots": 24078289,
+    "differentLotCounts": 147
+  },
+  "classification": {
+    "TRADED": [
+      "AGED",
+      "DIGITAL",
+      "HY1",
+      "PH1",
+      "RESOURCE"
+    ],
+    "BOTH_SIDES_NO_TRADE": [],
+    "BUY_ONLY_NO_TRADE": [
+      "MS1"
+    ],
+    "SELL_ONLY_NO_TRADE": [
+      "BNK1",
+      "CUFE-A"
+    ],
+    "NO_ORDERS": [
+      "MT1",
+      "MV1"
+    ]
+  },
+  "tenStocks": [
+    {
+      "symbol": "AGED",
+      "prototype": "贵州茅台",
+      "buyOrders": 2,
+      "buyAcceptedShares": 68,
+      "sellOrders": 1,
+      "sellAcceptedShares": 25,
+      "fills": 2,
+      "volumeShares": 25,
+      "lastTrade": {
+        "at": "09:44:09.000",
+        "price": "9.00",
+        "shares": 17
+      },
+      "closingBook": {
+        "BUY": [],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        1,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        169,
+        183,
+        5
+      ]
+    },
+    {
+      "symbol": "BNK1",
+      "prototype": "招商银行",
+      "buyOrders": 0,
+      "buyAcceptedShares": 0,
+      "sellOrders": 1,
+      "sellAcceptedShares": 5,
+      "fills": 0,
+      "volumeShares": 0,
+      "lastTrade": null,
+      "closingBook": {
+        "BUY": [],
+        "SELL": [
+          [
+            "13.50",
+            5
+          ]
+        ]
+      },
+      "tradedOfValid": [
+        0,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        143,
+        163,
+        51
+      ]
+    },
+    {
+      "symbol": "CUFE-A",
+      "prototype": "金螳螂",
+      "buyOrders": 0,
+      "buyAcceptedShares": 0,
+      "sellOrders": 8,
+      "sellAcceptedShares": 405,
+      "fills": 0,
+      "volumeShares": 0,
+      "lastTrade": null,
+      "closingBook": {
+        "BUY": [],
+        "SELL": [
+          [
+            "9.99",
+            145
+          ],
+          [
+            "10.00",
+            20
+          ],
+          [
+            "10.50",
+            100
+          ]
+        ]
+      },
+      "tradedOfValid": [
+        0,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        117,
+        109,
+        131
+      ]
+    },
+    {
+      "symbol": "DIGITAL",
+      "prototype": "天娱数科",
+      "buyOrders": 2,
+      "buyAcceptedShares": 25,
+      "sellOrders": 1,
+      "sellAcceptedShares": 25,
+      "fills": 2,
+      "volumeShares": 25,
+      "lastTrade": {
+        "at": "11:20:44.000",
+        "price": "9.00",
+        "shares": 15
+      },
+      "closingBook": {
+        "BUY": [],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        1,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        136,
+        133,
+        88
+      ]
+    },
+    {
+      "symbol": "HY1",
+      "prototype": "长江电力",
+      "buyOrders": 2,
+      "buyAcceptedShares": 25,
+      "sellOrders": 2,
+      "sellAcceptedShares": 25,
+      "fills": 2,
+      "volumeShares": 25,
+      "lastTrade": {
+        "at": "11:20:47.000",
+        "price": "9.00",
+        "shares": 17
+      },
+      "closingBook": {
+        "BUY": [],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        2,
+        91
+      ],
+      "prototypeUpDownFlat": [
+        107,
+        123,
+        34
+      ]
+    },
+    {
+      "symbol": "MS1",
+      "prototype": "宁德时代",
+      "buyOrders": 1,
+      "buyAcceptedShares": 60,
+      "sellOrders": 0,
+      "sellAcceptedShares": 0,
+      "fills": 0,
+      "volumeShares": 0,
+      "lastTrade": null,
+      "closingBook": {
+        "BUY": [],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        0,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        178,
+        177,
+        2
+      ]
+    },
+    {
+      "symbol": "MT1",
+      "prototype": "中际旭创",
+      "buyOrders": 0,
+      "buyAcceptedShares": 0,
+      "sellOrders": 0,
+      "sellAcceptedShares": 0,
+      "fills": 0,
+      "volumeShares": 0,
+      "lastTrade": null,
+      "closingBook": {
+        "BUY": [],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        0,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        186,
+        169,
+        2
+      ]
+    },
+    {
+      "symbol": "MV1",
+      "prototype": "黄河旋风",
+      "buyOrders": 0,
+      "buyAcceptedShares": 0,
+      "sellOrders": 0,
+      "sellAcceptedShares": 0,
+      "fills": 0,
+      "volumeShares": 0,
+      "lastTrade": null,
+      "closingBook": {
+        "BUY": [],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        0,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        141,
+        149,
+        67
+      ]
+    },
+    {
+      "symbol": "PH1",
+      "prototype": "恒瑞医药",
+      "buyOrders": 1,
+      "buyAcceptedShares": 8,
+      "sellOrders": 1,
+      "sellAcceptedShares": 5,
+      "fills": 1,
+      "volumeShares": 5,
+      "lastTrade": {
+        "at": "09:44:18.000",
+        "price": "9.00",
+        "shares": 5
+      },
+      "closingBook": {
+        "BUY": [
+          [
+            "9.00",
+            3
+          ]
+        ],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        1,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        156,
+        168,
+        33
+      ]
+    },
+    {
+      "symbol": "RESOURCE",
+      "prototype": "中国神华",
+      "buyOrders": 3,
+      "buyAcceptedShares": 46,
+      "sellOrders": 2,
+      "sellAcceptedShares": 25,
+      "fills": 2,
+      "volumeShares": 25,
+      "lastTrade": {
+        "at": "11:20:29.000",
+        "price": "9.00",
+        "shares": 17
+      },
+      "closingBook": {
+        "BUY": [
+          [
+            "9.00",
+            21
+          ]
+        ],
+        "SELL": []
+      },
+      "tradedOfValid": [
+        2,
+        121
+      ],
+      "prototypeUpDownFlat": [
+        145,
+        177,
+        35
+      ]
+    }
+  ],
+  "sameMinuteExamples": [
+    "AGED 09:44:06买60股加入已有买8股，09:44:09卖25股在9.00先后成交8和17股。",
+    "DIGITAL 11:20:38卖25股挂9.00，11:20:41和11:20:44两张买单分别成交10、15股。",
+    "HY1 11:20:35卖17股挂9.00，11:20:47买17股成交。",
+    "RESOURCE 11:20:26买24股挂9.00，11:20:29卖出市价单17股立即成交17股。"
+  ],
+  "morningReconciliation": {
+    "position": 4849,
+    "sha256": "4bde408e8efe6180e49c6ad24683254e5429a866b04b2d77ab52ca960c71dd85",
+    "sourcePrefixByteIdentical": true,
+    "allTenWorldCalendarRowsCompared": 1200,
+    "allTenPrototypeCalendarRowsCompared": 3600,
+    "allMorningTradeRowsByteIdentical": 9,
+    "eachSymbolQuoteDurationsMatch": true
+  },
+  "coverageAndLimits": [
+    "模拟数量为股、原型源为手；原型分钟回报无盘口逐笔与参与者身份，不能比较价差/账户集中度或反推未成交原因。",
+    "同分钟先后按确认帧、毫秒及逐笔，不将不同时间的买卖或瞬时撮合当成可持续双边报价。",
+    "午休前后及停牌/无成交分钟不连线。原型表的源量差保留双源。"
+  ],
+  "canBuildFullDay": {
+    "referenceSourcesReady": true,
+    "checkedFullDayMinutePairs": 7200,
+    "bothVendorsAgreeOnAllMinuteLastPricesAndPositiveVolumes": true,
+    "fullDayVendorLotCountDifferences": 298,
+    "dayZeroWorldFileStillRequiredAtOrAfter": "15:00",
+    "partialPdfPagesVerified": 10,
+    "partialPdfSHA256": "064e5d4dbf8fd53496e023da686c9c25294c30e614f6298b3f92a9b8185597c8",
+    "sourceOfMinuteVolume": "模拟为股；原型逐分钟另列东方财富手数及腾讯相邻累计手数之差。",
+    "command": "python -B logs/operating-cycle/20261202-morning-market/full_day_atlas.py --journal <封存的首日收市原卷> --out <新的G盘目录>"
+  },
+  "details": {
+    "extended": "quantitative-comparison.json",
+    "nativeOrderReports": "timing.json",
+    "partialDayPdf": "atlas/十股逐分钟量价.pdf",
+    "nativeMinuteRows": "atlas/world-minutes.csv",
+    "bothOriginalReferenceMinuteVolumes": "atlas/reference-minutes.csv"
+  }
+}

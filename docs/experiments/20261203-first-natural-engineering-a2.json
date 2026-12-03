@@ -1,0 +1,182 @@
+{
+ "source": "978224ee68185bbc5cb1adb93569b40dde31ad53",
+ "attempt": "ATT-1604",
+ "cutoff": 7069,
+ "replyPosition": 7075,
+ "choice": "engineering.sign",
+ "args": {
+  "companyPartyId": "eng-a",
+  "contractId": "A2"
+ },
+ "decision": {
+  "objective": "manager:eng-a",
+  "basis": "43053015：本人eng-a经理任命已于43000000生效，期0预算已实施（采购2000、用工1200可用），公司现金5000。选A2：单价50、单位成本20、单分段[40]，总额成本800在用工额度1200内，且单段不依赖尚未核准的并行假设；A1全段成本2400超期0用工上限。质保基点含义、业主付款记录等四项缺项影响回款时点而非合同真实性，敞口限于800成本，故先签约，再按开工、验收、开票、收款节点核对，并跟踪期1预算会（closesAt 45000000）与实施结果。",
+  "reviewAfterMillis": 60000
+ },
+ "judgment": "任命生效后以经理身份务实开工：先签A2（成本800≤用工1200、单分段），A1需2400超期0额度。四项缺项（质保基点含义、并行、业主付款记录、承包能力）只影响回款时点与条件，敞口有限。",
+ "begin": 7076,
+ "finish": {
+  "taskId": "decT:22:person-decision:bob:71:22:finish",
+  "commandId": "dec:22:person-decision:bob:71:22",
+  "kind": "ENGINEERING_ACTION_V1",
+  "companyPartyId": "eng-a",
+  "accepted": true,
+  "reason": "SIGNED",
+  "timeMillis": 43055015,
+  "position": 7077
+ },
+ "activeContract": {
+  "acceptedUnits": 0,
+  "advanceReceived": "0.00",
+  "appliedByTranche": [],
+  "completedUnits": 0,
+  "contractId": "A2",
+  "invoicedTranches": 0,
+  "invoices": [],
+  "retentionWithheld": "0.00",
+  "signedAt": 43055015,
+  "status": "ACTIVE",
+  "terms": {
+   "advanceBp": 1000,
+   "mode": "TIME_ONLY",
+   "netDays": 30,
+   "retentionBp": 1000,
+   "retentionNetDays": 60,
+   "trancheUnits": [
+    40
+   ]
+  },
+  "unitCost": "20.0000",
+  "unitPrice": "50.00"
+ },
+ "contractLedger": {
+  "allowance": "0.00",
+  "arCurrent": "0.00",
+  "arRetention": "0.00",
+  "cogs": "0.00",
+  "contractAsset": "0.00",
+  "contractCost": "0.00",
+  "contractLiability": "0.00",
+  "impairmentLoss": "0.00",
+  "memo": "0.00",
+  "recoveryIncome": "0.00",
+  "revenue": "0.00",
+  "terminationLoss": "0.00",
+  "waiverLoss": "0.00"
+ },
+ "priorAvailableLaborBudget": "1200.00",
+ "availableLaborBudgetAfterSign": "1200.00",
+ "companyCashAfterSign": "5000.00",
+ "laborBudgetReservedBySigning": "0.00",
+ "newWorkOrdersAtSigning": 0,
+ "wagesPaidBySigning": "0.00",
+ "nativeFieldsFromObservationToFinish": [
+  {
+   "position": 7070,
+   "changedFields": [
+    "commandContents",
+    "commandOutcomes",
+    "decisions",
+    "groups",
+    "position"
+   ],
+   "changedEngineeringFields": [],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7071,
+   "changedFields": [
+    "commandContents",
+    "commandOutcomes",
+    "decisions",
+    "position"
+   ],
+   "changedEngineeringFields": [],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7072,
+   "changedFields": [
+    "commandContents",
+    "commandOutcomes",
+    "decisions",
+    "groups",
+    "position"
+   ],
+   "changedEngineeringFields": [],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7073,
+   "changedFields": [
+    "commandContents",
+    "commandOutcomes",
+    "decisions",
+    "position"
+   ],
+   "changedEngineeringFields": [],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7074,
+   "changedFields": [
+    "commandContents",
+    "commandOutcomes",
+    "decisions",
+    "pending",
+    "position",
+    "usedTaskIds"
+   ],
+   "changedEngineeringFields": [],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7075,
+   "changedFields": [
+    "commandContents",
+    "commandOutcomes",
+    "decisions",
+    "pending",
+    "position",
+    "usedTaskIds"
+   ],
+   "changedEngineeringFields": [],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7076,
+   "changedFields": [
+    "engineering",
+    "lastPhase",
+    "pending",
+    "position",
+    "timeMillis",
+    "usedTaskIds"
+   ],
+   "changedEngineeringFields": [
+    "reports"
+   ],
+   "changedEngAFields": []
+  },
+  {
+   "position": 7077,
+   "changedFields": [
+    "engineering",
+    "pending",
+    "position",
+    "timeMillis"
+   ],
+   "changedEngineeringFields": [
+    "companies",
+    "reports"
+   ],
+   "changedEngAFields": [
+    "claims",
+    "commandContents",
+    "commandOutcomes",
+    "contracts",
+    "usedIds"
+   ]
+  }
+ ]
+}

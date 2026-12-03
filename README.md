@@ -5,7 +5,11 @@ Java 程序设计课程项目（中央财经大学）：用多智能体模拟真
 
 ## 快速开始
 
-十公司世界已提供 [Web 实验工作台](#web-实验工作台)，可启动、推进时间、审计账目和恢复调试分支；本机已运行入口与验收状态见[当前实施](docs/CURRENT_IMPLEMENTATION.md)。设计目标见[总体设计基线](docs/design/总体设计基线.md)与[本轮复审及争议处置](docs/research/2026-11-05-设计复审与争议处置.md)。下述 JavaFX、控制台与独立夹具保留为课程演示和分层检查入口。
+在仓根运行 `mvnw.cmd compile exec:java`，打开 [本机世界工作台](http://127.0.0.1:18080/)。课程和研究共用这一网页。股票行情查看成交与价格，进入人物视角查看五档、持仓和委托。手工交易在标记的接管子档内办理。“课程竞赛”按当前确认帧查看五类排名，导出排名、委托、成交和办理回执 CSV。未配置模型凭据时仍可查看账本、进行本地操作。已启用部分及验收边界见[当前差距表](docs/2026-12-01-计划差距与分项验收.md)。
+
+原课程规格的桌面界面和样式保存在 [JavaFX 历史对照目录](reference/legacy-javafx/)。
+
+十公司世界的管理员可在原首页逐户登记创始股东的具名证券代理，查看生效期限或撤权。市场专项按当前有效授权选人。个人、基金产品和创始股东各用自己的资金与持仓。[九户名单和分时实测](docs/2026-12-01-计划差距与分项验收.md)
 
 持续施工与接续见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)。世界基础调试夹具可运行 `mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldFoundationDemo`；同一路径重跑复用原付款回报，不重复发钱。它尚未接入股票、公司、银行或模型。
 
@@ -25,15 +29,17 @@ mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleReadingDemo -D
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -Dexec.args="logs/my-role-trading prepare"
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -Dexec.args="logs/my-role-trading full"
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldRoleTradingDemo -Dexec.args="logs/my-role-trading full"
-# 原命令再跑一次不重复收付款。世界存档放logs，课程验收会清理data目录。
+# 重跑原命令会复用已确认的收付款。世界存档放在 logs，课程验收的对照 CSV 写入 logs/verify 下单独的测试目录。
 ```
 
 制造夹具连接同一世界交易和现金日志，治理夹具加入五席预算表决、经营承诺和固定期间复盘。schema6人物阅读夹具保存任职、固定版本、实际阅读和本人经历。schema7四岗交易夹具通过绑定人物会话依次提交研究、经理目标、风控审核、经理确认及真实子单，prepare保留部分成交后的活动单，full恢复到绝对目标60股，第三次启动逐条重发原计划并保持成交与位置不变。以上独立夹具采用model=none，其历史范围不代表最新十公司 Web 的能力；当前可用项和剩余任务见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)，实际证据见[运行记录](docs/05-运行与验证记录.md)。
 
+需要用现有工程与个人模板建立新实例时，可将 [开局草稿示例](src/main/resources/world/opening-copies-example.json) 另存到独立工作目录并命名为 `opening-copies.json`，修改个人与公司的 ID、显示名及董事映射。以该目录作为 `WorldWebApp` 的第一参数，第四参数使用 `world-opening-copies`。新公司初始未上市，新个人和公司初始现金、持股均为零。首次成功建立后，重启从同一目录的 `world-opening-copies-v1.journal` 读取当时的配置。
+
 需要 JDK 17+（本机为 JDK 21）。仓库自带 Maven Wrapper，**无需安装 Maven**。
 
 ```bash
-# 0) 一键验证：测试套件 + 从 CSV 黑盒复算（加 --with-gui 会短暂弹出界面）
+# 0) 一键验证：测试套件 + 从 CSV 黑盒复算（加 --with-gui 会真实启动并核验课程网页）
 bash scripts/verify.sh --with-gui
 
 # 1) 编译并跑完整测试套件（当前数量见运行记录）
@@ -42,32 +48,34 @@ mvnw.cmd test
 # 2) 控制台演示：跑 15 秒行情，结束后输出排行榜与 CSV 路径
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.ConsoleApp -Dexec.args="15"
 
-# 3) JavaFX 界面
-mvnw.cmd javafx:run
+# 3) 课程与十公司网页
+mvnw.cmd compile exec:java
 
 # 4) 生成 JavaDoc（交付物）
 mvnw.cmd javadoc:javadoc     # 结果在 target/site/apidocs
 ```
 
+进入十公司网页的“股票行情”，可以按证券查看一分钟、日、周的成交 K 线、收盘走势、成交量和五档报价。在“图形”选“买一 / 卖一走势”，可按原生委托、撤单和成交回报查看最高买价与最低卖价的变化。空侧留空。“历史回看”冻结当前数据，可拖动截止时段。首页的“运行市场角色”按当时有效的本人证券账户和基金授权选人。当前开局为三位个人持股人和同一基金的四位在任人员。基金依次办理研究、目标、风控和交易，四人共用一个产品账户。工作台给有读权的人物提供最近一小时实际成交的分钟量价，以及本人或授权产品的持仓成本。人物自行决定是否交易。按首页提示在“模型与密钥”启用所需场景。选择“开始角色运行”会唤醒全体符合条件的人物。
+
 在 git-bash 中，Maven 自带的 POSIX 脚本会因为 MSYS 路径不转换而报
 `ClassNotFoundException: ...classworlds...`，改用仓库外的 shim：
 `"C:/Users/JXGU/DevTools/Runtimes/apache-maven-3.9.9/bin/mvn-msys" test`。
 
-启用真实 LLM 交易员（不配置则 AI agent 自动回退为规则型动量策略）：
+## 课程控制台对照演示
+
+在控制台演示中启用真实 LLM 交易员（不配置则 AI agent 自动回退为规则型动量策略）：
 
 ```bash
 export LLM_API_KEY=<你的 key>     # 或用 cmd: set LLM_API_KEY=...
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.ConsoleApp -Dexec.args="20"
 ```
 
-## 功能一览
-
 - **撮合引擎**：价格-时间优先；限价单挂簿、市价单扫簿后剩余自动撤销；部分成交；撤单；收盘清算。
 - **多标的**：每个标的独立订单簿；默认配置使用 V001 / G001 / T001 / S001 四个 A 股模拟标的。
 - **A 股价格制度**：按标的档案执行涨跌停限制和 0.01 元最小变动价位，越界委托由撮合引擎拒绝并返回原因。
 - **账户**：初始资金 + 初始持仓、下单冻结/成交结算、摊薄成本、已实现盈亏、权益、收益率、胜率、最大回撤。
-- **行情广播**：成交与盘口快照推送给全部监听者（GUI、CSV、agent），监听者异常被隔离；Agent 成交统计以成交广播为唯一来源，覆盖主动与被动成交，自成交按买卖两侧各计一次。
-- **Agent**：人类 broker（GUI/控制台手工下单）、LLM 交易员（DeepSeek，含限流/价格边界/JSON 校验/失败回退）、
+- **行情广播**：成交与盘口快照推送给已订阅的 CSV 记录器和 agent，监听者异常被隔离；Agent 成交统计以成交广播为唯一来源，覆盖主动与被动成交，自成交按买卖两侧各计一次。
+- **Agent**：人类经纪账户（由控制台演示脚本下单）、LLM 交易员（DeepSeek，含限流/价格边界/JSON 校验/失败回退）、
   规则型动量 agent（对照组）、噪音做市 agent（提供初始流动性）。
 - **多线程**：agent 在调度线程池中并发决策，撮合走单锁临界区，锁外做广播与落盘。
 - **持久化**：`data/orders.csv`、`data/trades.csv`、`data/ranking.csv`；排行榜包含每个 Agent 的累计成交股数，便于与成交流水交叉验证。
@@ -84,14 +92,15 @@ src/main/java/edu/cufe/auction/
   io/       CsvHistoryRecorder
   config/   SimulationConfig
   sim/      SimulationRunner（装配与调度）
-  app/      ConsoleApp（控制台演示）
-  gui/      AuctionApp（GUI 入口）、AuctionUi（JavaFX 界面实现）
+  app/      WorldWebApp（课程与十公司网页）、ConsoleApp（控制台演示）
+  gui/      AuctionApp（兼容旧类名，启动 WorldWebApp）
+reference/legacy-javafx/  旧课程桌面界面源码和样式
 docs/       需求拆解、架构设计（类图/时序图）、接口定义、开发计划、运行与验证记录
 ```
 
 ## 在 IntelliJ IDEA 中打开与运行
 
-1. `File → Open`，选目录 `G:\项目\java-stock-auction`（或直接选其中的 `pom.xml`）→ `Open as Project`。
+1. `File → Open`，选择与本 README 同目录的 [pom.xml](pom.xml)，点击 `Open as Project`。
    右侧出现 **Maven** 面板、且模块名为 `stock-auction-sim`，即导入成功。仓库自带 Maven Wrapper，
    不需要本机安装 Maven。
 2. **设置 JDK（必做）**：`File → Project Structure → SDKs → Add SDK → JDK`，
@@ -99,16 +108,8 @@ docs/       需求拆解、架构设计（类图/时序图）、接口定义、�
    `Language level` 设为 `17`。
 
    > 实测提醒：本机 IDEA 里原本没有注册任何 Java JDK，不设这一项会全项目标红、无法运行。
-3. 运行入口（任选）：
-   - **图形界面**：Maven 面板 → `Plugins → javafx → javafx:run` 双击；
-   - **控制台演示**：Maven 面板 → `Plugins → exec → exec:java` 双击（默认跑 20 秒）；
-   - **测试**：右键 `src/test/java` → `Run 'All Tests'`；或 Maven 面板 `Lifecycle → test`。
-4. 关于"右键直接 Run"：
-   - **入口是 `gui/AuctionApp`**：它有 `main`、且不继承 `Application`，右键 Run 即可（走 classpath）；
-   - `app/ConsoleApp`（控制台演示）同样可直接 Run；
-   - ⚠ 别直接 Run `gui/AuctionUi`（界面实现）：它继承 `javafx.application.Application`，JavaFX 启动器
-     会要求 JavaFX 位于 *module-path*，而 Maven 依赖在 classpath，实测报「缺少 JavaFX 运行时组件」。
-     入口与实现分离正是为了让"随手点入口"这件事不会失败。
+3. 在 Maven 面板运行 `compile`、`exec:java`，或直接运行 `app/WorldWebApp`。控制台给出工作台地址。
+4. 右键 `src/test/java` 可运行测试，正式验收使用上面的 `verify.sh --with-gui`。
 
 扩展世界提供`DecisionModel`及schema8决定运行桥，支持冻结人物输入、真实推进屏障、双层预算、有界异步回执和恢复。`WorldDecisionDemo prepare|full <journal>`可按prepare/full/full在三个独立JVM复跑。当前提供方为scripted，费用0.00。新进程须用新的宿主命令接续，队列满时runner保留结果供retryPending重投。标准573项、持久回执审计、真实旧schema7/8交叉续写回读的证据见`docs/05`第20–21节。真实模型、六层认知和完整世界继续按实施Plan推进。
 
@@ -124,13 +125,13 @@ docs/       需求拆解、架构设计（类图/时序图）、接口定义、�
 
 ## Web 实验工作台
 
-十公司内部调试版在本机启动（JDK 21）：
+标准十公司网页使用 JDK 21，在本机运行。
 
 ```powershell
-.\mvnw.cmd compile exec:java "-Dexec.mainClass=edu.cufe.auction.app.WorldWebApp" "-Dexec.args=logs/web-baseline C:/Users/JXGU/api-key/deepseek/java-stock-trade.txt 18088 world-baseline"
+.\mvnw.cmd compile exec:java
 ```
 
-打开启动窗口显示的本机网址，输入一次性管理员引导凭据。上例读取用户指定的外部五Key文件，不把 API Key 粘贴到登录框。引导凭据每次登录后轮换，返回管理员时使用控制台新值。重启使用同一工作目录恢复原世界；端口占用时明确报错，不会停止其他运行。省略参数仍保留旧 `live` 模式和 `logs/web-workbench`，不会把旧档改成十公司。
+打开启动窗口显示的本机网址即可进入管理员工作台。默认目录为 `logs/web-workbench`，端口为 18080。启动前可通过环境变量 `STOCK_STUDY_KEY_FILE` 指定自己的五槽模型配置文件。需要恢复历史档时，可用 `-Dexec.args="工作目录 凭据文件或- 端口 模式"` 指定原目录和原模式。
 
 新开局包含三制造、工程、银行、研发、资源、水电、数字服务和陈酿，共十家发行人。上帝可核对真实账目、治理、历史和分支，人物只能使用真实任职下的工具。经理和经营预算须经治理建立，不在开局预置。详细步骤与有限需求、实验参数和未开放能力见[十公司开局与调试边界](docs/design/十公司开局与调试边界.md)。
 
@@ -145,7 +146,7 @@ AI 决策间隔、LLM 端点与限流、输出目录。要点：
   首笔成交永远无法产生，见 `docs/01` 第 5.1 节）。
 - 每个标的可配置 `<SYMBOL>.limit.percent` 和 `<SYMBOL>.tick.size`；默认分别为 `10` 和 `0.01`。
 - `llm.api.key=${LLM_API_KEY}` 从环境变量注入，密钥不进仓库。
-- 需要 JDK 11 环境时：把 `pom.xml` 的 `javafx.version` 降到 `17.0.10`，并把 `maven.compiler.release` 改为 `11`。
+- 当前工程需要 JDK 17 或更高版本，推荐使用本项目验证过的 JDK 21。
 
 类型化资本流已接入新档案的同一现金账，管理端可用 `scheduleCapitalFlow`、`capitalFlows`、`performance` 查询真实出入资与逐帧投资表现。追加资金不计盈利，分红付款不重复计收益，减值回撤保留。42专项、858标准及独立复算见 `docs/05` 第27节。最终交付已确定为Web，上帝五key配置与内部工作台已接入，完整自主工作台继续按Plan施工。
 
@@ -164,11 +165,11 @@ AI 决策间隔、LLM 端点与限流、输出目录。要点：
 
 世界工作台新增有界 `DeepSeekClient`：固定官方地址、单请求不重试、输入/响应体与总等待时间均有限额，严格区分完整回答、截断和技术失败。它已接入Web研究与交易角色单轮，默认场景关闭；启动、读页和保存配置不自动调用。真实用量及独立验证记录见 `docs/05` 第29、35节。
 
-- GUI 已具备深度、最新价、涨跌停价格区间、排行榜、手动下单和价格走势图；P&L 配色待第 12 周阶段补。
-- 尚未实现：夏普比率、最活跃交易员、AI 专项排名（规格第 10 节的其余奖项）。
+- 课程页面的指标来自当前世界的实际确认帧。夏普按完整模拟日统计；开局或零波动时显示缺项。个人与产品按账本独立参赛。
+- 旧桌面源码及早期控制台样本作为课程对照资料。网页功能及可复算结果见[课程实验](docs/experiments/2026-12-01-课程竞赛与策略分析.md)。
 - 世界扩展通过标注AI生成的草稿PR交付，每项代码改动均须至少一名人工review后合入。
-- 个人实验报告（Human vs AI 策略对比）待撰写，数据来自 `data/*.csv`。
-本机Windows部署成功，可以正常启动GUI模拟交易界面。
+- 课程策略实验和可复算数据见[实验报告](docs/experiments/2026-12-01-课程竞赛与策略分析.md)。
+
 
 真实模型用量纯核已区分“账单未知”和免费脚本，调用前预留运行及个人预算，超额冻结后续尝试。953项标准、真实旧存档交替续写及兼容证据见docs/05第30节；真实场景执行和完整Web世界仍在实施。
 
@@ -204,6 +205,14 @@ AI 决策间隔、LLM 端点与限流、输出目录。要点：
 .\mvnw.cmd compile exec:java "-Dexec.mainClass=edu.cufe.auction.app.WorldWebApp" "-Dexec.args=logs/web-media C:/Users/JXGU/api-key/deepseek/java-stock-trade.txt 18081 media"
 ```
 
+同一份开局草稿也可用第四参数 `world-unpriced-reference` 启动独立缺价对照档，日志名为 `world-unpriced-reference-v1.journal`。HY1 保留全部发行股数和历史配售成本，开局参考估值留空。个人与管理页会显示缺价状态，依据不全时净资产、收益和收益名次留空。其他证券继续按各自行情撮合。
+
 启动、浏览和保存模型配置均不会自动调用提供方。要执行模型决定，需启用已接入的场景并显式启动单轮；原始Key只从指定本机文件加载，上帝配置页默认遮罩，人物接口不返回Key。
 
 账户表现页现已实现净资产规模、剔除出入资后的表现指数、当前回撤三条历史曲线，以及逐确认点的精确数值表。区间最多400个确认点，超出直接提示；缺估值或单点区间明确显示不可计算，注资和提款不会算作投资收益。本地1280项标准、CSV、两组Web图表回归和真实GUI通过；真实HTTP浏览器已验证资本流、回撤恢复、区间错误和身份清空。独审、持续网页升级及PR状态以实施Plan为准，详见docs/05第41节。
+
+将上述开局草稿放入新的工作目录，第四参数改为 `world-owner-bank-valuation`，可在个人页查看现金、股票、存款、托管、借款与净资产。有效基金经理可用角色银行表单在产品自己的账户之间划转。新档保存到 `world-owner-bank-valuation-v1.journal`；管理端“账户表现与历史”提供各主体同一确认帧的净资产和期间收益。
+
+常规十公司开局的第四参数为 `world-ten-company-autonomy`。新工作目录按当前冻结版本建立十公司日志（版本和验收见[实施看板](docs/CURRENT_IMPLEMENTATION.md)），包含十家上市公司、61 名各有私人关切的自然人及一个系统刊发身份。本人决定前可查获准阅读材料的预计耗时，完成后才能取得正文。已有第一或第二版日志的目录按原版本打开。仅打开网页即可核对开局，自主调度由运行控制启用。在“世界人物”可分别暂停或恢复某人接受新决定，已排定的业务仍按时复核。独立验证角色暂停的复制实验入口为 `world-person-pause`，使用上文的开局草稿。
+
+开放式基金使用独立工作目录与模式 `world-open-fund`。以投资者本人身份在“基金份额”提交申购、赎回或撤回，可逐笔核对交易日收市确认和下一交易日到账。常规档沿用固定资本基金。制造采购模板的成组变更使用 `world-manufacturing-upgrade`。管理员在“产品经营与扩产”选定制造公司，核对并登记，再应用该批变更。经理经营页显示当前版本及新采购单交期。

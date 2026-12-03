@@ -1,0 +1,426 @@
+{
+  "title": "朔川资源卖方盘点",
+  "extent": {
+    "runId": "web-ten-company-autonomy-v25",
+    "runtime": "21c48b269c02382b306ac1c0b0109ff289f4082f",
+    "timeMillis": 47228205,
+    "clock": "13:07:08.205",
+    "position": 7967,
+    "prefixBytes": 95589242,
+    "prefixSHA256": "39e5f1c386ceea057850eafbfe5e3f6473f45719beaeaf2e38846a0f27136d34",
+    "nativeStateDigest": "c0534f764fde9135860bb8b0389b751054378a5ee57ca6202d2e1706f15cef46",
+    "source": "logs/web-workbench/world-ten-company-autonomy-v25.journal"
+  },
+  "shares": {
+    "issuedFloat": 1000,
+    "eligible": 975,
+    "t1Ineligible": 25,
+    "stockFrozenForActiveSales": 0,
+    "ordersByAccount": {
+      "ACC-FUND": {
+        "openingFloat": 100,
+        "propertyOwner": "fund-a",
+        "quantity": 100,
+        "tPlusOneEligibleBeforeFreeze": 100,
+        "todayBoughtNotSellable": 0,
+        "sellerFrozen": 0,
+        "sellable": 100,
+        "accountOrderRoute": "基金执行交易员＋已确认母任务",
+        "operator": "dave",
+        "appointments": [
+          {
+            "org": "cufe",
+            "role": "EXECUTION_TRADER"
+          }
+        ],
+        "ordinaryWindow": "09:00–12:00、13:00–15:00",
+        "liveOrders": []
+      },
+      "HOUSE-NINA": {
+        "openingFloat": 25,
+        "propertyOwner": "nina",
+        "quantity": 0,
+        "tPlusOneEligibleBeforeFreeze": 0,
+        "todayBoughtNotSellable": 0,
+        "sellerFrozen": 0,
+        "sellable": 0,
+        "accountOrderRoute": "本人证券户",
+        "operator": "nina",
+        "appointments": [
+          {
+            "org": "aggregator-desk",
+            "role": "JOURNALIST"
+          }
+        ],
+        "ordinaryWindow": "09:00–12:00、13:00–15:00",
+        "liveOrders": []
+      },
+      "HOUSE-OMAR": {
+        "openingFloat": 15,
+        "propertyOwner": "omar",
+        "quantity": 23,
+        "tPlusOneEligibleBeforeFreeze": 15,
+        "todayBoughtNotSellable": 8,
+        "sellerFrozen": 0,
+        "sellable": 15,
+        "accountOrderRoute": "本人证券户",
+        "operator": "omar",
+        "appointments": [
+          {
+            "org": "aggregator-desk",
+            "role": "EDITOR"
+          }
+        ],
+        "ordinaryWindow": "09:00–12:00、13:00–15:00",
+        "liveOrders": [
+          {
+            "id": 25,
+            "side": "BUY",
+            "remaining": 14,
+            "price": "9.00"
+          }
+        ]
+      },
+      "INV": {
+        "openingFloat": 60,
+        "propertyOwner": "investor",
+        "quantity": 77,
+        "tPlusOneEligibleBeforeFreeze": 60,
+        "todayBoughtNotSellable": 17,
+        "sellerFrozen": 0,
+        "sellable": 60,
+        "accountOrderRoute": "本人证券户",
+        "operator": "investor",
+        "appointments": [
+          {
+            "org": "markets-desk",
+            "role": "JOURNALIST"
+          }
+        ],
+        "ordinaryWindow": "09:00–12:00、13:00–15:00",
+        "liveOrders": [
+          {
+            "id": 16,
+            "side": "BUY",
+            "remaining": 7,
+            "price": "9.00"
+          },
+          {
+            "id": 28,
+            "side": "BUY",
+            "remaining": 15,
+            "price": "9.00"
+          }
+        ]
+      },
+      "RES-FOUNDER": {
+        "openingFloat": 800,
+        "propertyOwner": "resource-founder",
+        "quantity": 800,
+        "tPlusOneEligibleBeforeFreeze": 800,
+        "todayBoughtNotSellable": 0,
+        "sellerFrozen": 0,
+        "sellable": 800,
+        "accountOrderRoute": "已登记股东代理",
+        "operator": "aged-company-director-5",
+        "appointments": [],
+        "ordinaryWindow": "09:30–11:00、14:00–15:00",
+        "liveOrders": []
+      }
+    }
+  },
+  "actualAfternoonDispatchesThroughCutoff": {
+    "dave": {
+      "confirmedDispatches": 7,
+      "withAccountTool": 7,
+      "withExecutableSellHoldingAndMandate": 0,
+      "last": {
+        "attempt": "ATT-1794",
+        "at": "13:05:54.600",
+        "observed": 7907,
+        "replyTool": "role.wait",
+        "availableInOwnView": 100,
+        "inputDigest": "02ecf9febf83e8e778e4e2e7e2f7994dbded238e6d32b3600649c3588e71f985"
+      },
+      "latestHeldInFlightReads": []
+    },
+    "nina": {
+      "confirmedDispatches": 7,
+      "withAccountTool": 6,
+      "withExecutableSellHoldingAndMandate": 0,
+      "last": {
+        "attempt": "ATT-1799",
+        "at": "13:06:02.000",
+        "observed": 7926,
+        "replyTool": "role.wait",
+        "availableInOwnView": null,
+        "inputDigest": "63d47ea3f6909e3b4874b010d96cff7f40129d5f6ff03c02b93170c1de993c70"
+      },
+      "latestHeldInFlightReads": []
+    },
+    "omar": {
+      "confirmedDispatches": 6,
+      "withAccountTool": 6,
+      "withExecutableSellHoldingAndMandate": 6,
+      "last": {
+        "attempt": "ATT-1786",
+        "at": "13:05:39.005",
+        "observed": 7876,
+        "replyTool": "role.reading.start",
+        "availableInOwnView": 15,
+        "inputDigest": "2fe39b7de7d0af1e0b3692e2b172adf211fcda8855f155d2f4ca59ad65a7540a"
+      },
+      "latestHeldInFlightReads": [
+        {
+          "kind": "INFORMATION_COMPLETE_READ_V1",
+          "due": "13:07:31.605"
+        }
+      ]
+    },
+    "investor": {
+      "confirmedDispatches": 8,
+      "withAccountTool": 8,
+      "withExecutableSellHoldingAndMandate": 8,
+      "last": {
+        "attempt": "ATT-1806",
+        "at": "13:07:05.205",
+        "observed": 7962,
+        "replyTool": "personal.order.limit",
+        "availableInOwnView": 60,
+        "inputDigest": "84864f7bf9853c7b000b458f6b16114d85d67ada159b330af33c93415a6fa52e"
+      },
+      "latestHeldInFlightReads": []
+    },
+    "aged-company-director-5": {
+      "confirmedDispatches": 0,
+      "withAccountTool": 0,
+      "withExecutableSellHoldingAndMandate": 0,
+      "last": null,
+      "latestHeldInFlightReads": []
+    }
+  },
+  "founder": {
+    "name": "梁修远",
+    "person": "aged-company-director-5",
+    "companyHeldBoard": "aged-company",
+    "seat": "aged-company-seat-4",
+    "grant": {
+      "accountId": "RES-FOUNDER",
+      "endsAt": 7743600000,
+      "grantId": "founder:resource-founder:2320",
+      "ownerId": "resource-founder",
+      "permissions": [
+        "LIMIT_BUY",
+        "LIMIT_SELL",
+        "CANCEL"
+      ],
+      "personPartyId": "aged-company-director-5",
+      "revokedAt": null,
+      "startsAt": 37571200,
+      "symbol": "RESOURCE"
+    },
+    "recordedAfterGrant": [
+      {
+        "attempt": "ATT-491",
+        "observed": 2347,
+        "clock": "10:26:11.200",
+        "dispatch": 2349,
+        "reply": 2350,
+        "tool": "role.wait",
+        "routineOpen": true,
+        "specialDuty": "",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "fe5afffb30030167657cf05be74b02e2b2563c07187c15c3c74b01304c3d9cfc"
+      },
+      {
+        "attempt": "ATT-567",
+        "observed": 2711,
+        "clock": "10:30:00.000",
+        "dispatch": 2713,
+        "reply": 2714,
+        "tool": "role.wait",
+        "routineOpen": true,
+        "specialDuty": "",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "1dd5f535b179374d30cf15e1211aa96bb6907127a42cd1a8a2c4645d8a6471f8"
+      },
+      {
+        "attempt": "ATT-619",
+        "observed": 2951,
+        "clock": "10:39:05.600",
+        "dispatch": 2953,
+        "reply": 2954,
+        "tool": "board.vote",
+        "routineOpen": true,
+        "specialDuty": "董事在本次表决窗口有投票资格",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "46a868a1649118a85d35a93bfa3385e2aa65f1edcf0eb335b4d7c36d96cf4c04"
+      },
+      {
+        "attempt": "ATT-620",
+        "observed": 2956,
+        "clock": "10:39:07.600",
+        "dispatch": 2958,
+        "reply": 2959,
+        "tool": "role.wait",
+        "routineOpen": true,
+        "specialDuty": "",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "eea6ed318718c7f4b29f94397d1ee807f21ee2d01809602c6c36f5ab9b5d926d"
+      },
+      {
+        "attempt": "ATT-687",
+        "observed": 3225,
+        "clock": "10:55:31.600",
+        "dispatch": 3227,
+        "reply": 3228,
+        "tool": "role.wait",
+        "routineOpen": true,
+        "specialDuty": "",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "5b6318df9b1d45f1cce92f30362a5f031c7973cb1673d32f72970af20470cfa6"
+      },
+      {
+        "attempt": "ATT-704",
+        "observed": 3285,
+        "clock": "10:55:34.600",
+        "dispatch": 3287,
+        "reply": 3288,
+        "tool": "role.wait",
+        "routineOpen": true,
+        "specialDuty": "",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "8101c9425db82ab4b421828cca12b450d0a8634cdc38ba8153da64a897d72070"
+      },
+      {
+        "attempt": "ATT-714",
+        "observed": 3320,
+        "clock": "10:55:37.600",
+        "dispatch": 3322,
+        "reply": 3323,
+        "tool": "role.wait",
+        "routineOpen": true,
+        "specialDuty": "",
+        "permittedToPlaceLimit": true,
+        "visibleAvailable": 800,
+        "inputDigest": "face664683b64facbb3b0c4e3e07f27b54e185ce177437056739958d319492d4"
+      },
+      {
+        "attempt": "ATT-747",
+        "observed": 3456,
+        "clock": "11:10:00.000",
+        "dispatch": 3458,
+        "reply": 3459,
+        "tool": "board.vote",
+        "routineOpen": false,
+        "specialDuty": "董事在本次表决窗口有投票资格",
+        "permittedToPlaceLimit": false,
+        "visibleAvailable": 800,
+        "inputDigest": "91274ee7f5cae9ba09c4ad94eb2e4b390bca970718f27a3566e438d4a563037a"
+      }
+    ],
+    "afternoonOrdinaryFirstMillis": 50400000,
+    "interviewInvitesForThisPerson": [],
+    "meetingsThroughCutoff": [
+      {
+        "id": "aged-mgr-appt-1",
+        "status": "REJECTED",
+        "opened": "10:39:05.600",
+        "closed": "11:09:05.600",
+        "voted": true
+      },
+      {
+        "id": "aged-budget-1",
+        "status": "ADOPTED",
+        "opened": "11:10:00.000",
+        "closed": "11:36:40.000",
+        "voted": true
+      }
+    ],
+    "reason": "本人的任职是康养公司董事，800股属于授权的资源创始户。普通午后窗口14:00才开。11:10曾因董事投票获邀，只含该席的义务动作及等待，代理持股虽可见却无下单工具。13:07:08.205时两个会议均已办结，8家采访台无向其或由其发出的采访邀约。授权生效后的七次普通受邀实际看到800股和限价工具，六次等待、一次投票。"
+  },
+  "fund": {
+    "mandate": {
+      "accountIds": [
+        "ACC-FUND"
+      ],
+      "organizationPartyId": "cufe",
+      "productOwnerId": "fund-a"
+    },
+    "staff": [
+      {
+        "person": "alice",
+        "role": "RESEARCHER",
+        "term": [
+          0,
+          31104000000
+        ]
+      },
+      {
+        "person": "bob",
+        "role": "PORTFOLIO_MANAGER",
+        "term": [
+          0,
+          31104000000
+        ]
+      },
+      {
+        "person": "carol",
+        "role": "RISK_OFFICER",
+        "term": [
+          0,
+          31104000000
+        ]
+      },
+      {
+        "person": "dave",
+        "role": "EXECUTION_TRADER",
+        "term": [
+          0,
+          31104000000
+        ]
+      }
+    ],
+    "targetRecords": 0,
+    "childRecords": 0,
+    "scope": "Dave实际收到role.child.submit工具，但不存在任何已确认母任务，不能就这100股直接提交有效卖单。其他三岗分别研究、定目标、审核；不能代替交易员。"
+  },
+  "queueAtNine": {
+    "asks": [],
+    "bids": [
+      {
+        "orderId": 16,
+        "owner": "INV",
+        "remaining": 7
+      },
+      {
+        "orderId": 25,
+        "owner": "HOUSE-OMAR",
+        "remaining": 14
+      },
+      {
+        "orderId": 28,
+        "owner": "INV",
+        "remaining": 15
+      }
+    ],
+    "counterfactualReachWithoutCancels": "按原生同主防自成交和价格时间优先，若维持此刻队列并发出可成交卖单，Investor先碰本人旧7股，会立即停止；Omar至多先卖给Investor旧7股，再遇本人14股而停止。二者均不能直接触达新单28。创始机构与基金的所有人均与三张买单属主不同，但当时分别缺普通人物窗口与有效基金目标。没有人实际为此尝试卖单。",
+    "proof": "冻结21c48b2 WorldExchange.java:47、1009；对比交易所中三单的owner、顺序与可卖数量。"
+  },
+  "boundary": "普通时段和账户/岗位权限分别核实；统计实际派发以本人冻结菜单为准。一次短时没有派发不能记成拒绝。股东为账户属主，记者、代理和基金员工的本人钱股不与机构合并。",
+  "code": [
+    "PersonalDutyWindows.java:10",
+    "WorldRuntime.java:6713",
+    "WorldRuntime.java:6724",
+    "WorldRuntime.java:9206",
+    "FounderAgentTrading.java:22",
+    "SecuritiesLedger.java:378",
+    "WorldExchange.java:1009"
+  ]
+}

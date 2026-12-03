@@ -1,0 +1,179 @@
+{
+  "sourceCommit": "9f2747360b902c9e55f306114ac0ba515927f1cb",
+  "sample": "calibration-s001",
+  "confirmedThrough": 1861,
+  "timeMillis": 33347200,
+  "prefixSha256": "6ffff3fbbda7df87870e4c020f165e03942936554880a41f205f37d4d45a79c6",
+  "confirmedReceipts": 403,
+  "providerOutcomes": {
+    "COMPLETE": 397,
+    "LENGTH": 3,
+    "UNKNOWN": 3
+  },
+  "technicalFailures": [
+    {
+      "number": 76,
+      "person": "investor",
+      "attempt": "ATT-76",
+      "providerOutcome": "LENGTH",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 398,
+      "auditOutcome": "TECHNICAL_FAILED:PROVIDER_LENGTH",
+      "nativeReason": "PROVIDER_LENGTH",
+      "providerFailureCode": "PROVIDER_LENGTH"
+    },
+    {
+      "number": 203,
+      "person": "rita",
+      "attempt": "ATT-203",
+      "providerOutcome": "UNKNOWN",
+      "model": null,
+      "ledgerReceipt": "rejectedLate",
+      "position": 959,
+      "auditOutcome": "TIMEOUT",
+      "nativeReason": "UNKNOWN_USAGE:TIMEOUT",
+      "providerFailureCode": "HTTP_TIMEOUT"
+    },
+    {
+      "number": 208,
+      "person": "investor",
+      "attempt": "ATT-208",
+      "providerOutcome": "LENGTH",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 985,
+      "auditOutcome": "TECHNICAL_FAILED:PROVIDER_LENGTH",
+      "nativeReason": "PROVIDER_LENGTH",
+      "providerFailureCode": "PROVIDER_LENGTH"
+    },
+    {
+      "number": 261,
+      "person": "alice",
+      "attempt": "ATT-261",
+      "providerOutcome": "UNKNOWN",
+      "model": null,
+      "ledgerReceipt": "rejectedLate",
+      "position": 1218,
+      "auditOutcome": "TIMEOUT",
+      "nativeReason": "UNKNOWN_USAGE:TIMEOUT",
+      "providerFailureCode": "HTTP_TIMEOUT"
+    },
+    {
+      "number": 286,
+      "person": "investor",
+      "attempt": "ATT-286",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 1336,
+      "auditOutcome": "TECHNICAL_FAILED:TOOL_ARGS_INVALID",
+      "nativeReason": "TOOL_ARGS_INVALID:对象不在此次本人的试刊清单中",
+      "providerFailureCode": null,
+      "chosenTool": "media.subscription.releaseTurn",
+      "suppliedFields": [
+        "target"
+      ],
+      "declaredFields": [
+        "target"
+      ]
+    },
+    {
+      "number": 315,
+      "person": "investor",
+      "attempt": "ATT-315",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 1459,
+      "auditOutcome": "TECHNICAL_FAILED:TOOL_ARGS_INVALID",
+      "nativeReason": "TOOL_ARGS_INVALID:未声明字段 cites，可用字段为 body、channel、title、toPartyId",
+      "providerFailureCode": null,
+      "chosenTool": "social.send",
+      "suppliedFields": [
+        "toPartyId",
+        "channel",
+        "title",
+        "body",
+        "cites"
+      ],
+      "declaredFields": [
+        "toPartyId",
+        "channel",
+        "title",
+        "body"
+      ]
+    },
+    {
+      "number": 326,
+      "person": "mfgstruct-mgr",
+      "attempt": "ATT-326",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 1508,
+      "auditOutcome": "TECHNICAL_FAILED:BAD_DELIBERATION",
+      "nativeReason": "BAD_DELIBERATION",
+      "providerFailureCode": null,
+      "chosenTool": "role.reading.start",
+      "suppliedFields": [
+        "docId",
+        "version"
+      ],
+      "declaredFields": [
+        "docId",
+        "version"
+      ]
+    },
+    {
+      "number": 364,
+      "person": "rita",
+      "attempt": "ATT-364",
+      "providerOutcome": "UNKNOWN",
+      "model": null,
+      "ledgerReceipt": "rejectedLate",
+      "position": 1681,
+      "auditOutcome": "TIMEOUT",
+      "nativeReason": "UNKNOWN_USAGE:TIMEOUT",
+      "providerFailureCode": "HTTP_TIMEOUT"
+    },
+    {
+      "number": 392,
+      "person": "dave",
+      "attempt": "ATT-392",
+      "providerOutcome": "LENGTH",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 1811,
+      "auditOutcome": "TECHNICAL_FAILED:PROVIDER_LENGTH",
+      "nativeReason": "PROVIDER_LENGTH",
+      "providerFailureCode": "PROVIDER_LENGTH"
+    },
+    {
+      "number": 403,
+      "person": "alice",
+      "attempt": "ATT-403",
+      "providerOutcome": "COMPLETE",
+      "model": "deepseek-flash",
+      "ledgerReceipt": "attempt",
+      "position": 1858,
+      "auditOutcome": "TECHNICAL_FAILED:TOOL_ARGS_INVALID",
+      "nativeReason": "TOOL_ARGS_INVALID:未声明字段 source，可用字段为 body、channel、title、toPartyId",
+      "providerFailureCode": null,
+      "chosenTool": "social.send",
+      "suppliedFields": [
+        "toPartyId",
+        "channel",
+        "title",
+        "body",
+        "source"
+      ],
+      "declaredFields": [
+        "toPartyId",
+        "channel",
+        "title",
+        "body"
+      ]
+    }
+  ]
+}

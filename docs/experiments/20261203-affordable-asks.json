@@ -1,0 +1,417 @@
+{
+  "run": "web-ten-company-autonomy-v25",
+  "fromWorldMillis": 46800000,
+  "through": 7609,
+  "throughWorldMillis": 46910600,
+  "sourceSHA256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+  "summary": {
+    "investor": {
+      "actualPaidDispatches": 4,
+      "withCashAndOtherVisibleBestAsk": 4,
+      "toolsWhenCashAndAsk": {
+        "personal.order.limit": 2,
+        "role.wait": 1,
+        "role.reading.start": 1
+      },
+      "buysWhenCashAndAsk": 0
+    },
+    "nina": {
+      "actualPaidDispatches": 2,
+      "withCashAndOtherVisibleBestAsk": 0,
+      "toolsWhenCashAndAsk": {},
+      "buysWhenCashAndAsk": 0
+    },
+    "omar": {
+      "actualPaidDispatches": 4,
+      "withCashAndOtherVisibleBestAsk": 4,
+      "toolsWhenCashAndAsk": {
+        "role.wait": 3,
+        "role.reading.start": 1
+      },
+      "buysWhenCashAndAsk": 0
+    }
+  },
+  "rows": [
+    {
+      "person": "omar",
+      "cutoff": 7268,
+      "observedAt": 46800000,
+      "inputSHA256": "19d8032f6478d74f36faf02fc687e26b5e7840f7dea8858b81f7919b78b36518",
+      "cash": "1208.00",
+      "personalTargetCash": "1200.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 45,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 45,
+          "sharesCoveredByAvailableCashAtBest": 45
+        }
+      },
+      "attempt": "ATT-1640",
+      "action": "person-decision:omar:72",
+      "dispatch": 7270,
+      "reply": 7276,
+      "tool": "role.wait",
+      "outcome": "RECORDED",
+      "replySHA256": "2be530a1522d0cf6e8da2bfcf9f17a57293ed8d64a5d3d6e3d919fab23cdf72e",
+      "personalBuy": false
+    },
+    {
+      "person": "investor",
+      "cutoff": 7273,
+      "observedAt": 46800000,
+      "inputSHA256": "a0060aef255d60aa0e80f8d3603eb9a3b00f5e090ec8acc8ea70e6538538fabd",
+      "cash": "4595.00",
+      "personalTargetCash": "4400.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 45,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 45,
+          "sharesCoveredByAvailableCashAtBest": 45
+        }
+      },
+      "attempt": "ATT-1642",
+      "action": "person-decision:investor:125",
+      "dispatch": 7275,
+      "reply": 7282,
+      "tool": "personal.order.limit",
+      "outcome": "RECORDED",
+      "replySHA256": "8ddd6f24cac7828a38c5035529cf7df2a3275a78405c47f781c23cb1f62b6aea",
+      "personalBuy": false
+    },
+    {
+      "person": "nina",
+      "cutoff": 7338,
+      "observedAt": 46802000,
+      "inputSHA256": "cb51afa040c460da4bdfe43b4e2f91906226351a7a82f243524c24327fc08212",
+      "cash": "3945.00",
+      "personalTargetCash": "3400.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": false,
+      "routineOpen": true,
+      "interview": true,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": true,
+          "otherSharesAtBestBeforeSelf": 0,
+          "sharesCoveredByAvailableCashAtBest": 0
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 45,
+          "firstOrder": 15,
+          "firstIsOwn": true,
+          "otherSharesAtBestBeforeSelf": 0,
+          "sharesCoveredByAvailableCashAtBest": 0
+        }
+      },
+      "attempt": "ATT-1658",
+      "action": "person-decision:nina:81",
+      "dispatch": 7340,
+      "reply": 7341,
+      "tool": "role.reading.start",
+      "outcome": "RECORDED",
+      "replySHA256": "f4a65299c5ae9db33abe749704f6c88c17486f9890bbc43d14f6128b93e11543",
+      "personalBuy": false
+    },
+    {
+      "person": "omar",
+      "cutoff": 7365,
+      "observedAt": 46803000,
+      "inputSHA256": "b50f1f86315a7f9d7de248cbd6952d981a120d1b7fc7366eed00e4e1a194810f",
+      "cash": "1208.00",
+      "personalTargetCash": "1200.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 95,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 95,
+          "sharesCoveredByAvailableCashAtBest": 95
+        }
+      },
+      "attempt": "ATT-1665",
+      "action": "person-decision:omar:73",
+      "dispatch": 7367,
+      "reply": 7371,
+      "tool": "role.wait",
+      "outcome": "RECORDED",
+      "replySHA256": "46a332dd2333e50e4f0fbe1ba11b9a1c11424d8422be0275b9a0aee3aba15b65",
+      "personalBuy": false
+    },
+    {
+      "person": "investor",
+      "cutoff": 7368,
+      "observedAt": 46803000,
+      "inputSHA256": "ea72189954da2e0f2814a1348aecd8cadf1f2faf68fe85c3e49b82514500434e",
+      "cash": "4595.00",
+      "personalTargetCash": "4400.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 95,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 45,
+          "sharesCoveredByAvailableCashAtBest": 45
+        }
+      },
+      "attempt": "ATT-1666",
+      "action": "person-decision:investor:126",
+      "dispatch": 7370,
+      "reply": 7375,
+      "tool": "personal.order.limit",
+      "outcome": "RECORDED",
+      "replySHA256": "eca98976d2a3779ff55f6ea261bd1b01dedfe7b19c0a31ffaa6a6a902619fc90",
+      "personalBuy": false
+    },
+    {
+      "person": "omar",
+      "cutoff": 7411,
+      "observedAt": 46806000,
+      "inputSHA256": "1b94a5a4ef12ffeec11d6d5544695701021abfe7877b2665a2721282f6361143",
+      "cash": "1208.00",
+      "personalTargetCash": "1200.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 145,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 145,
+          "sharesCoveredByAvailableCashAtBest": 120
+        }
+      },
+      "attempt": "ATT-1675",
+      "action": "person-decision:omar:74",
+      "dispatch": 7413,
+      "reply": 7417,
+      "tool": "role.wait",
+      "outcome": "RECORDED",
+      "replySHA256": "e7a3cba97351ba12d94ad77d6b59995d3144c88107a30691d6c487ca2a212da3",
+      "personalBuy": false
+    },
+    {
+      "person": "investor",
+      "cutoff": 7414,
+      "observedAt": 46806000,
+      "inputSHA256": "42072139b7df4aae0a0984c3851d771fd55246ebe08f28f61c468c6f31777f12",
+      "cash": "4595.00",
+      "personalTargetCash": "4400.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 145,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 45,
+          "sharesCoveredByAvailableCashAtBest": 45
+        }
+      },
+      "attempt": "ATT-1676",
+      "action": "person-decision:investor:127",
+      "dispatch": 7416,
+      "reply": 7423,
+      "tool": "role.wait",
+      "outcome": "RECORDED",
+      "replySHA256": "0e29e513de47b1763c259ae2e83caf4b195122096d7d7a481827722efac3352d",
+      "personalBuy": false
+    },
+    {
+      "person": "omar",
+      "cutoff": 7483,
+      "observedAt": 46861005,
+      "inputSHA256": "e0839238f11424a4529f263db8a71b09353bd2e19f232300e1733f80f3381eba",
+      "cash": "1208.00",
+      "personalTargetCash": "1200.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 145,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 145,
+          "sharesCoveredByAvailableCashAtBest": 120
+        }
+      },
+      "attempt": "ATT-1693",
+      "action": "person-decision:omar:75",
+      "dispatch": 7485,
+      "reply": 7487,
+      "tool": "role.reading.start",
+      "outcome": "RECORDED",
+      "replySHA256": "c653e85b17bca17e6a63896d3a66dd1f403f5cfc0919e4a523188b5c363ce06f",
+      "personalBuy": false
+    },
+    {
+      "person": "investor",
+      "cutoff": 7489,
+      "observedAt": 46861005,
+      "inputSHA256": "06f72dd8d29cab96b420b846a8f5d1eb96494ec48e7a87f128f2a91073fe7af1",
+      "cash": "4595.00",
+      "personalTargetCash": "4400.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 5,
+          "sharesCoveredByAvailableCashAtBest": 5
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 145,
+          "firstOrder": 15,
+          "firstIsOwn": false,
+          "otherSharesAtBestBeforeSelf": 45,
+          "sharesCoveredByAvailableCashAtBest": 45
+        }
+      },
+      "attempt": "ATT-1695",
+      "action": "person-decision:investor:128",
+      "dispatch": 7491,
+      "reply": 7495,
+      "tool": "role.reading.start",
+      "outcome": "RECORDED",
+      "replySHA256": "0d7f8d4f6b65c9f1a61cc7dbf39ea0427eaac379e39b94f7cb066232df8cc87f",
+      "personalBuy": false
+    },
+    {
+      "person": "nina",
+      "cutoff": 7538,
+      "observedAt": 46865000,
+      "inputSHA256": "191f0bd59f9b9760bb9e8616e880b087c533a98a042a96ebb743d26196af1852",
+      "cash": "3945.00",
+      "personalTargetCash": "3400.00",
+      "marketRestrictions": [],
+      "personalLimitOffered": true,
+      "routineOpen": true,
+      "interview": false,
+      "asks": {
+        "BNK1": {
+          "price": "13.50",
+          "shown": 5,
+          "firstOrder": 21,
+          "firstIsOwn": true,
+          "otherSharesAtBestBeforeSelf": 0,
+          "sharesCoveredByAvailableCashAtBest": 0
+        },
+        "CUFE-A": {
+          "price": "9.99",
+          "shown": 145,
+          "firstOrder": 15,
+          "firstIsOwn": true,
+          "otherSharesAtBestBeforeSelf": 0,
+          "sharesCoveredByAvailableCashAtBest": 0
+        }
+      },
+      "attempt": "ATT-1707",
+      "action": "person-decision:nina:82",
+      "dispatch": 7540,
+      "reply": 7541,
+      "tool": "social.send",
+      "outcome": "RECORDED",
+      "replySHA256": "fbbfca8605b3cbdc0ec62dcf4e5aca62c97f347a7dd8b552e5d3e69a6ca58838",
+      "personalBuy": false
+    }
+  ],
+  "scope": "只核对该次已冻结输入的个人可用现金、真实卖一、同价队列中排在本人前的他人股数、明示下单工具和未公开财报限制。个人现金目标另列，各笔相互独立。这里没有向市场提交买单。"
+}

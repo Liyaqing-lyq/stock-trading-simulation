@@ -1,0 +1,21 @@
+{
+  "prefixSha256": "512d7b3e9c8b620cb40cde32a65f40dfaf5c255f4f1d00f996f5a58b64560987",
+  "physicalFrameSha256": "074f539d0433c0560a94264ec99376b1195c01cc98b77c71765cf3b000d58b5b",
+  "appendedBytes": 16040,
+  "command": "dec-reply:live-reply:ATT-1638",
+  "result": "RECORDED",
+  "newPosition": 7267,
+  "strictOpenMillis": 4004074,
+  "physicalBytesEqual": true,
+  "providerRequests": 0,
+  "liveWorldWrites": 0,
+  "proofMethod": "closed-file byte comparison after native check of committed position; Windows locked same-process post-commit read failed",
+  "originalToolExit": 1,
+  "originalToolLogSha256": "8aeaa4c7372ea51b9de872cd35ec4c5f798c228c915d4a42f71b99ce18f5f344",
+  "openedEvidenceUtc": "2026-12-02T21:33:22.471906+00:00",
+  "outputJournalLastWriteUtc": "2026-12-02T21:33:24.535623+00:00",
+  "processExitEvidenceUtc": "2026-12-02T21:33:24.644403+00:00",
+  "elapsedThroughJournalWriteUpperSeconds": 2.0637169,
+  "elapsedThroughProcessExitUpperSeconds": 2.1724973,
+  "singleReceiptValidationAndCommitNanos": null
+}

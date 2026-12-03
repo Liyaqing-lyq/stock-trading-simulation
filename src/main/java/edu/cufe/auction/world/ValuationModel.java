@@ -44,6 +44,37 @@ public final class ValuationModel {
         MISSING
     }
 
+    /**
+     * 自然人在同一确认帧的投资资产与个人总财产。已完工未付的劳务是本人债权，到账后由现金承接。
+     * @param ownerId 本人的财产主体
+     * @param position 已确认帧
+     * @param timeMillis 该帧的模拟时点
+     * @param status 投资资产的估值完整性
+     * @param investmentNetWorth 原口径投资净资产，缺价时为空
+     * @param laborReceivable 具名履约已确认、尚未付入本人账户的金额
+     * @param totalNetWorth 投资净资产与劳务应收之和，估值不完整时为空
+     * @param hasEarnedLabor 截止该帧已有本人交付并确认的劳务
+     */
+    public record PersonalWealth(String ownerId, long position, long timeMillis, Status status,
+                                 BigDecimal investmentNetWorth, BigDecimal laborReceivable, BigDecimal totalNetWorth, boolean hasEarnedLabor) {
+        static PersonalWealth of(Value value, NamedLabor.Book labor) {
+            BigDecimal receivable = ZERO;
+            boolean earned = false;
+            if (labor != null) {
+                for (var contract : labor.contracts().values()) {
+                    if (!contract.workerOwnerId().equals(value.ownerId()) || contract.report() == null) continue;
+                    if (contract.status() == NamedLabor.Status.COMPLETED) {
+                        receivable = receivable.add(contract.wage());
+                        earned = true;
+                    } else if (contract.status() == NamedLabor.Status.PAID) earned = true;
+                }
+            }
+            BigDecimal total = value.netWorth() == null ? null : value.netWorth().add(receivable);
+            return new PersonalWealth(value.ownerId(), value.position(), value.atMillis(), value.status(),
+                    value.netWorth(), receivable, total, earned);
+        }
+    }
+
     /** 账户估值状态。 */
     public enum Status {
         /** 所有持仓都有价格，且不是组织主体。 */
@@ -177,7 +208,27 @@ public final class ValuationModel {
     public record Value(String ownerId, long position, long atMillis, Status status,
                         BigDecimal cash, BigDecimal holdings, BigDecimal dividendReceivable,
                         BigDecimal dividendPayable, BigDecimal netWorth,
-                        Set<String> missingSymbols, List<HoldingLine> lines) {
+                        Set<String> missingSymbols, List<HoldingLine> lines,
+                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                        BankClaims bankClaims,
+                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                        FundClaims fundClaims) {
+        /** 不含基金份额的原有主体估值。 */
+        public Value(String ownerId, long position, long atMillis, Status status, BigDecimal cash, BigDecimal holdings,
+                     BigDecimal dividendReceivable, BigDecimal dividendPayable, BigDecimal netWorth,
+                     Set<String> missingSymbols, List<HoldingLine> lines, BankClaims bankClaims) {
+            this(ownerId, position, atMillis, status, cash, holdings, dividendReceivable, dividendPayable, netWorth,
+                    missingSymbols, lines, bankClaims, null);
+        }
+
+
+        /** 旧估值合同没有银行权利分项。 */
+        public Value(String ownerId, long position, long atMillis, Status status, BigDecimal cash, BigDecimal holdings,
+                     BigDecimal dividendReceivable, BigDecimal dividendPayable, BigDecimal netWorth,
+                     Set<String> missingSymbols, List<HoldingLine> lines) {
+            this(ownerId, position, atMillis, status, cash, holdings, dividendReceivable, dividendPayable, netWorth,
+                    missingSymbols, lines, null);
+        }
 
         /** 校验字段、金额精度、状态与空值组合，并冻结集合。 */
         public Value {
@@ -210,6 +261,24 @@ public final class ValuationModel {
                     .thenComparing(HoldingLine::symbol));
             missingSymbols = Collections.unmodifiableSet(missing);
             lines = Collections.unmodifiableList(lineCopy);
+        }
+    }
+
+    /** 开放式基金的份额市值、待确认申购权益、已确认待收赎回款，以及产品尚欠投资者的全部受限资金。 */
+    public record FundClaims(BigDecimal units, BigDecimal marketValue, BigDecimal subscriptionAdvance,
+                            BigDecimal redemptionReceivable, BigDecimal productLiability) { }
+
+    /** 主体在确认帧中享有的存款、存款应收利息、客户托管受益权及所欠贷款合同本金、利息。 */
+    public record BankClaims(BigDecimal deposits, BigDecimal depositInterestReceivable, BigDecimal custodyBeneficial,
+                             BigDecimal loanPrincipal, BigDecimal loanInterestPayable) {
+        /** 所有金额均为非负两位货币；银行处置减记仍按实际剩余合同义务处理。 */
+        public BankClaims {
+            for (var amount : List.of(deposits, depositInterestReceivable, custodyBeneficial, loanPrincipal, loanInterestPayable))
+                if (amount.signum() < 0 || amount.scale() != 2) throw new IllegalArgumentException("银行权利金额非法");
+        }
+
+        BigDecimal net() {
+            return deposits.add(depositInterestReceivable).add(custodyBeneficial).subtract(loanPrincipal).subtract(loanInterestPayable);
         }
     }
 
@@ -268,7 +337,7 @@ public final class ValuationModel {
             Price price = tradePrice(symbol, cutoffMillis, exchange);
             if (price == null) {
                 OpeningRegistry.Security security = registry.security(symbol);
-                price = security == null
+                price = security == null || security.initialReferencePrice() == null
                         ? new Price(symbol, null, PriceSource.MISSING, -1L, -1L)
                         : new Price(symbol, security.initialReferencePrice(),
                                 PriceSource.OPENING_REFERENCE, 0L, cutoffMillis);
@@ -287,7 +356,7 @@ public final class ValuationModel {
      * @param dividends    分红状态
      * @return 除息参考价、原价格或缺价
      */
-    private static Price withExDividend(Price base, String symbol, long cutoffMillis,
+    static Price withExDividend(Price base, String symbol, long cutoffMillis,
                                         DividendModel.State dividends) {
         if (base.source() == PriceSource.MISSING) {
             return base;
@@ -373,6 +442,12 @@ public final class ValuationModel {
                               Map<String, CashLedger.CashAccount> accounts,
                               SecuritiesLedger.State securities, DividendModel.State dividends,
                               PriceBook book) {
+        return value(ownerId, position, atMillis, registry, accounts, securities, dividends, book, null);
+    }
+
+    static Value value(String ownerId, long position, long atMillis, OpeningRegistry registry,
+                       Map<String, CashLedger.CashAccount> accounts, SecuritiesLedger.State securities,
+                       DividendModel.State dividends, PriceBook book, BankClaims bankClaims) {
         requireText(ownerId, "财产主体");
         if (position < 0 || atMillis < 0) {
             throw new IllegalArgumentException("估值位置与时点不能为负");
@@ -447,10 +522,11 @@ public final class ValuationModel {
                 : missingPrice ? Status.MISSING_PRICE : Status.COMPLETE;
         BigDecimal holdingsValue = missingPrice ? null : money(holdings, "持仓市值");
         BigDecimal netWorth = status == Status.COMPLETE
-                ? money(cash.add(holdingsValue).add(receivable).subtract(payable), "净资产")
+                ? money(cash.add(holdingsValue).add(receivable).subtract(payable)
+                        .add(bankClaims == null ? ZERO : bankClaims.net()), "净资产")
                 : null;
         return new Value(ownerId, position, atMillis, status, cash, holdingsValue,
-                receivable, payable, netWorth, missing, lines);
+                receivable, payable, netWorth, missing, lines, bankClaims);
     }
 
     // ------------------------------------------------------------------

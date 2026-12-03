@@ -1,0 +1,925 @@
+{
+  "run": "web-ten-company-autonomy-v25",
+  "policy": {
+    "personal-attention": "weekday-duty-windows-v1"
+  },
+  "windows": {
+    "EMPLOYED": [
+      [
+        540,
+        720
+      ],
+      [
+        780,
+        900
+      ]
+    ],
+    "ACTIVE": [
+      [
+        570,
+        660
+      ],
+      [
+        840,
+        900
+      ]
+    ],
+    "PART_TIME": [
+      [
+        570,
+        590
+      ],
+      [
+        880,
+        900
+      ]
+    ]
+  },
+  "cuts": {
+    "5843": {
+      "timeMillis": 42104810,
+      "prefixSHA256": "a2fd796725f452f0a92ace061bc3a2e4e3b72b2da893524de03063a26f71fad1",
+      "stateDigest": "da973792ad2129912ca2ab3a972e0b43e1943dd69194702140b67dabdefc4ca1"
+    },
+    "7249": {
+      "timeMillis": 46800000,
+      "prefixSHA256": "e01de33e8825365fc5824643c073d0cb031c89fc94a60e8abe2a53dd810c5913",
+      "stateDigest": "41145e93ff78724a0e814f3bacecaf40509b290daf537fad907c6449eab1f977"
+    },
+    "7609": {
+      "timeMillis": 46910600,
+      "prefixSHA256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+      "stateDigest": "25cf6c9658a96053d31516c1abd1f671d7da31dcbe8d85ecad5ec294007f6512"
+    }
+  },
+  "cohort": 41,
+  "summary": {
+    "tiersAtStart": {
+      "ACTIVE": 40,
+      "PART_TIME": 1
+    },
+    "changedTier": 0,
+    "hadPriorDispatch": 40,
+    "routineOpenBy7249": 0,
+    "potentialMeetingDuty": 0,
+    "ongoingInterview": 0,
+    "dispatchedBy7609": 0
+  },
+  "people": {
+    "aged-company-director-1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "aged-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3548,
+        "millis": 40811200,
+        "attempt": "ATT-774"
+      },
+      "nextDispatch": null
+    },
+    "aged-company-director-2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "aged-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3550,
+        "millis": 40811200,
+        "attempt": "ATT-775"
+      },
+      "nextDispatch": null
+    },
+    "aged-company-director-3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "aged-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3553,
+        "millis": 40811200,
+        "attempt": "ATT-776"
+      },
+      "nextDispatch": null
+    },
+    "aged-company-director-4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "aged-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1801,
+        "millis": 37453600,
+        "attempt": "ATT-383"
+      },
+      "nextDispatch": null
+    },
+    "aged-company-director-5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "aged-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3458,
+        "millis": 40200000,
+        "attempt": "ATT-747"
+      },
+      "nextDispatch": null
+    },
+    "digital-company-director-1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "digital-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2134,
+        "millis": 37475200,
+        "attempt": "ATT-459"
+      },
+      "nextDispatch": null
+    },
+    "digital-company-director-2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "digital-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2011,
+        "millis": 37467200,
+        "attempt": "ATT-433"
+      },
+      "nextDispatch": null
+    },
+    "digital-company-director-3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "digital-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2008,
+        "millis": 37467200,
+        "attempt": "ATT-432"
+      },
+      "nextDispatch": null
+    },
+    "digital-company-director-4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "digital-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1837,
+        "millis": 37457200,
+        "attempt": "ATT-390"
+      },
+      "nextDispatch": null
+    },
+    "digital-company-director-5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "digital-company"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3444,
+        "millis": 40100000,
+        "attempt": "ATT-745"
+      },
+      "nextDispatch": null
+    },
+    "eng-a-customer-representative": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "PART_TIME",
+          "boardSeats": []
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": null,
+      "nextDispatch": null
+    },
+    "frank": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "pharma"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3493,
+        "millis": 40811200,
+        "attempt": "ATT-756"
+      },
+      "nextDispatch": null
+    },
+    "grace": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "pharma"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3490,
+        "millis": 40811200,
+        "attempt": "ATT-755"
+      },
+      "nextDispatch": null
+    },
+    "heidi": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "pharma"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3485,
+        "millis": 40811200,
+        "attempt": "ATT-753"
+      },
+      "nextDispatch": null
+    },
+    "hydro-director-1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "hydro"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3481,
+        "millis": 40811200,
+        "attempt": "ATT-752"
+      },
+      "nextDispatch": null
+    },
+    "hydro-director-2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "hydro"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1651,
+        "millis": 37422800,
+        "attempt": "ATT-352"
+      },
+      "nextDispatch": null
+    },
+    "hydro-director-3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "hydro"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1645,
+        "millis": 37422800,
+        "attempt": "ATT-350"
+      },
+      "nextDispatch": null
+    },
+    "hydro-director-4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "hydro"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3479,
+        "millis": 40811200,
+        "attempt": "ATT-751"
+      },
+      "nextDispatch": null
+    },
+    "hydro-director-5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "hydro"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3295,
+        "millis": 39337600,
+        "attempt": "ATT-705"
+      },
+      "nextDispatch": null
+    },
+    "ivan": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "pharma"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3487,
+        "millis": 40811200,
+        "attempt": "ATT-754"
+      },
+      "nextDispatch": null
+    },
+    "judy": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "pharma"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3301,
+        "millis": 39337600,
+        "attempt": "ATT-707"
+      },
+      "nextDispatch": null
+    },
+    "mfgstruct-d1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-struct"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2018,
+        "millis": 37468000,
+        "attempt": "ATT-434"
+      },
+      "nextDispatch": null
+    },
+    "mfgstruct-d2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-struct"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1843,
+        "millis": 37457200,
+        "attempt": "ATT-392"
+      },
+      "nextDispatch": null
+    },
+    "mfgstruct-d3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-struct"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1543,
+        "millis": 37415000,
+        "attempt": "ATT-327"
+      },
+      "nextDispatch": null
+    },
+    "mfgstruct-d4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-struct"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3386,
+        "millis": 39594600,
+        "attempt": "ATT-729"
+      },
+      "nextDispatch": null
+    },
+    "mfgstruct-d5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-struct"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3369,
+        "millis": 39403000,
+        "attempt": "ATT-725"
+      },
+      "nextDispatch": null
+    },
+    "mfgtech-d1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-tech"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1934,
+        "millis": 37462000,
+        "attempt": "ATT-415"
+      },
+      "nextDispatch": null
+    },
+    "mfgtech-d2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-tech"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1945,
+        "millis": 37462000,
+        "attempt": "ATT-419"
+      },
+      "nextDispatch": null
+    },
+    "mfgtech-d3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-tech"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1942,
+        "millis": 37462000,
+        "attempt": "ATT-418"
+      },
+      "nextDispatch": null
+    },
+    "mfgtech-d4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-tech"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1939,
+        "millis": 37462000,
+        "attempt": "ATT-417"
+      },
+      "nextDispatch": null
+    },
+    "mfgtech-d5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-tech"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3357,
+        "millis": 39397600,
+        "attempt": "ATT-722"
+      },
+      "nextDispatch": null
+    },
+    "mfgversa-d1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-versa"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1823,
+        "millis": 37455400,
+        "attempt": "ATT-388"
+      },
+      "nextDispatch": null
+    },
+    "mfgversa-d2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-versa"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1591,
+        "millis": 37419000,
+        "attempt": "ATT-338"
+      },
+      "nextDispatch": null
+    },
+    "mfgversa-d3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-versa"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1817,
+        "millis": 37455400,
+        "attempt": "ATT-386"
+      },
+      "nextDispatch": null
+    },
+    "mfgversa-d4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-versa"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 1820,
+        "millis": 37455400,
+        "attempt": "ATT-387"
+      },
+      "nextDispatch": null
+    },
+    "mfgversa-d5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "mfg-versa"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3298,
+        "millis": 39337600,
+        "attempt": "ATT-706"
+      },
+      "nextDispatch": null
+    },
+    "resource-director-1": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "resources"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2110,
+        "millis": 37474600,
+        "attempt": "ATT-452"
+      },
+      "nextDispatch": null
+    },
+    "resource-director-2": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "resources"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2112,
+        "millis": 37474600,
+        "attempt": "ATT-453"
+      },
+      "nextDispatch": null
+    },
+    "resource-director-3": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "resources"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2121,
+        "millis": 37474600,
+        "attempt": "ATT-456"
+      },
+      "nextDispatch": null
+    },
+    "resource-director-4": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "resources"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 2118,
+        "millis": 37474600,
+        "attempt": "ATT-455"
+      },
+      "nextDispatch": null
+    },
+    "resource-director-5": {
+      "tierChanges": [
+        {
+          "position": 5843,
+          "millis": 42104810,
+          "tier": "ACTIVE",
+          "boardSeats": [
+            "resources"
+          ]
+        }
+      ],
+      "firstRoutine": null,
+      "possibleMeeting": [],
+      "interviews": [],
+      "priorDispatch": {
+        "position": 3360,
+        "millis": 39397600,
+        "attempt": "ATT-723"
+      },
+      "nextDispatch": null
+    }
+  }
+}

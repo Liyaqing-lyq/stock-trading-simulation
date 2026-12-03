@@ -12,31 +12,15 @@
   <description>Java 课程项目：多智能体连续竞价股票交易模拟系统</description>
 
   <properties>
-    <!-- 规格要求 Java SE 11+；JavaFX 21 要求 JDK 17+，故定位 17(LTS)。
-         若老师机器只有 JDK 11：把 javafx.version 降到 17.0.10，release 改 11。 -->
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <javafx.version>21.0.2</javafx.version>
+    <exec.mainClass>edu.cufe.auction.app.WorldWebApp</exec.mainClass>
     <jackson.version>2.17.1</jackson.version>
     <junit.version>5.10.2</junit.version>
   </properties>
 
   <dependencies>
-    <!-- GUI -->
-    <dependency>
-      <groupId>org.openjfx</groupId>
-      <artifactId>javafx-controls</artifactId>
-      <version>${javafx.version}</version>
-      <classifier>${javafx.platform}</classifier>
-    </dependency>
-    <dependency>
-      <groupId>org.openjfx</groupId>
-      <artifactId>javafx-fxml</artifactId>
-      <version>${javafx.version}</version>
-      <classifier>${javafx.platform}</classifier>
-    </dependency>
-
     <!-- JSON：解析 LLM 返回、写 CSV 时的转义 -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
@@ -66,15 +50,16 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.2.5</version>
-      </plugin>
-
-      <!-- mvn javafx:run 直接启动 GUI（入口 = AuctionApp，界面实现在 AuctionUi） -->
-      <plugin>
-        <groupId>org.openjfx</groupId>
-        <artifactId>javafx-maven-plugin</artifactId>
-        <version>0.0.8</version>
         <configuration>
-          <mainClass>edu.cufe.auction.gui.AuctionApp</mainClass>
+          <!-- 临时测试卷和测试派生的子进程随本次构建存储。正式存档在 logs 下。 -->
+          <systemPropertyVariables>
+            <java.io.tmpdir>${project.build.directory}</java.io.tmpdir>
+          </systemPropertyVariables>
+          <environmentVariables>
+            <TMP>${project.build.directory}</TMP>
+            <TEMP>${project.build.directory}</TEMP>
+            <TMPDIR>${project.build.directory}</TMPDIR>
+          </environmentVariables>
         </configuration>
       </plugin>
 
@@ -91,31 +76,14 @@
         </configuration>
       </plugin>
 
-      <!-- mvn exec:java -Dexec.mainClass=edu.cufe.auction.app.ConsoleApp 跑无界面演示 -->
+      <!-- 默认课程网页，可用 -Dexec.mainClass 选择控制台等工具 -->
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.2.0</version>
+        <configuration><mainClass>${exec.mainClass}</mainClass></configuration>
       </plugin>
     </plugins>
   </build>
 
-  <profiles>
-    <!-- JavaFX 需要按操作系统选择平台 jar -->
-    <profile>
-      <id>javafx-windows</id>
-      <activation><os><family>windows</family></os></activation>
-      <properties><javafx.platform>win</javafx.platform></properties>
-    </profile>
-    <profile>
-      <id>javafx-mac</id>
-      <activation><os><family>mac</family></os></activation>
-      <properties><javafx.platform>mac</javafx.platform></properties>
-    </profile>
-    <profile>
-      <id>javafx-linux</id>
-      <activation><os><family>unix</family></os></activation>
-      <properties><javafx.platform>linux</javafx.platform></properties>
-    </profile>
-  </profiles>
 </project>

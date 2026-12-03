@@ -47,7 +47,7 @@ public final class KeySlots {
      * 只读槽位视图。
      *
      * @param slotId     固定槽位标识
-     * @param masked     固定星号加末 4 位
+     * @param masked     配置后为固定星号加末 4 位，未配置为空串
      * @param configured 是否已配置
      */
     public record SlotView(String slotId, String masked, boolean configured) {
@@ -56,10 +56,20 @@ public final class KeySlots {
         public SlotView {
             Objects.requireNonNull(slotId, "槽位标识");
             Objects.requireNonNull(masked, "遮罩");
-            if (masked.length() < MASK_STARS + 4) {
+            if (configured ? masked.length() < MASK_STARS + 4 : !masked.isEmpty()) {
                 throw new IllegalArgumentException("遮罩长度非法");
             }
         }
+    }
+
+    /** @return 五个均未配置的槽位，用于本地网页操作。 */
+    public static KeySlots unconfigured() {
+        return new KeySlots(null, null, null, null, null);
+    }
+
+    /** @return 当前是否加载了完整五槽文件。 */
+    public boolean configured() {
+        return key1 != null;
     }
 
     /**
@@ -121,7 +131,7 @@ public final class KeySlots {
     public List<SlotView> views() {
         List<SlotView> views = new ArrayList<>(SLOT_COUNT);
         for (int index = 0; index < SLOT_COUNT; index++) {
-            views.add(new SlotView(SLOT_IDS[index], mask(valueAt(index)), true));
+            views.add(new SlotView(SLOT_IDS[index], configured() ? mask(valueAt(index)) : "", configured()));
         }
         return List.copyOf(views);
     }
@@ -132,10 +142,12 @@ public final class KeySlots {
      * @param slotId 固定槽位标识
      * @return 明文
      * @throws IllegalArgumentException 未知槽位（文案不复述输入）
+     * @throws IllegalStateException 模型凭据尚未配置
      */
     String credential(String slotId) {
         for (int index = 0; index < SLOT_COUNT; index++) {
             if (SLOT_IDS[index].equals(slotId)) {
+                if (!configured()) throw new IllegalStateException("模型凭据未配置");
                 return valueAt(index);
             }
         }

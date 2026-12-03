@@ -1,0 +1,209 @@
+{
+  "type": "同一普通卷前缀的受控决策，零外发",
+  "cases": [
+    {
+      "case": "no-wage",
+      "buyerCashAtOpen": 0.0,
+      "sellerOpeningSellable": 25,
+      "minuteBars": [],
+      "buyerSettlement": {
+        "tradingAvailable": 0,
+        "orderFrozen": 0,
+        "unsettledSaleCash": 0,
+        "withdrawableCash": 0,
+        "transactionFees": 0
+      },
+      "workerCapitalFlows": [],
+      "orders": [
+        {
+          "accepted": true,
+          "reason": "ACCEPTED",
+          "position": 206
+        },
+        {
+          "accepted": false,
+          "reason": "INSUFFICIENT_CASH",
+          "position": 210
+        }
+      ],
+      "totals": {
+        "fills": 0,
+        "shares": 0,
+        "turnover": 0
+      },
+      "journalSha256": "a44c405d499825ec7dd0d458090c229c627316bbed30fbf09b00832514d50d0c"
+    },
+    {
+      "case": "paid-wait",
+      "buyerCashAtOpen": 75.0,
+      "sellerOpeningSellable": 25,
+      "minuteBars": [],
+      "buyerSettlement": {
+        "tradingAvailable": 75,
+        "orderFrozen": 0,
+        "unsettledSaleCash": 0,
+        "withdrawableCash": 75,
+        "transactionFees": 0
+      },
+      "workerCapitalFlows": [
+        {
+          "flowId": "labor-capital:pending-a2",
+          "taskId": "decT:21:settle-earlier-report:21",
+          "commandId": "dec:21:settle-earlier-report:21",
+          "position": 206,
+          "atMillis": 33811323,
+          "actorOwnerId": "eng-a",
+          "fromAccountId": "ENG-A",
+          "toAccountId": "PERSON-SEC-alice",
+          "fromOwnerId": "eng-a",
+          "toOwnerId": "alice",
+          "amount": 75,
+          "evidenceRef": "labor-report:pending-a2"
+        }
+      ],
+      "orders": [
+        {
+          "accepted": true,
+          "reason": "ACCEPTED",
+          "position": 211
+        }
+      ],
+      "totals": {
+        "fills": 0,
+        "shares": 0,
+        "turnover": 0
+      },
+      "journalSha256": "d0b7a0560d530149a202ebf47678a36709f1c692d773b52921e36e1e7c0b17d8"
+    },
+    {
+      "case": "paid-no-seller",
+      "buyerCashAtOpen": 75.0,
+      "sellerOpeningSellable": 25,
+      "minuteBars": [],
+      "buyerSettlement": {
+        "tradingAvailable": 54,
+        "orderFrozen": 21,
+        "unsettledSaleCash": 0,
+        "withdrawableCash": 54,
+        "transactionFees": 0
+      },
+      "workerCapitalFlows": [
+        {
+          "flowId": "labor-capital:pending-a2",
+          "taskId": "decT:21:settle-earlier-report:21",
+          "commandId": "dec:21:settle-earlier-report:21",
+          "position": 206,
+          "atMillis": 33811323,
+          "actorOwnerId": "eng-a",
+          "fromAccountId": "ENG-A",
+          "toAccountId": "PERSON-SEC-alice",
+          "fromOwnerId": "eng-a",
+          "toOwnerId": "alice",
+          "amount": 75,
+          "evidenceRef": "labor-report:pending-a2"
+        }
+      ],
+      "orders": [
+        {
+          "accepted": true,
+          "reason": "ACCEPTED",
+          "position": 212
+        }
+      ],
+      "totals": {
+        "fills": 0,
+        "shares": 0,
+        "turnover": 0
+      },
+      "journalSha256": "c852396b18cc9d64bb99423fd279c95a88bcf361ae6337f1cfeff7eacf5c208e"
+    },
+    {
+      "case": "paid-match",
+      "buyerCashAtOpen": 75.0,
+      "sellerOpeningSellable": 25,
+      "minuteBars": [
+        {
+          "startMillis": 34200000,
+          "endMillis": 34260000,
+          "complete": true,
+          "firstTradeId": 1,
+          "lastTradeId": 1,
+          "count": 1,
+          "open": 9.5,
+          "high": 9.5,
+          "low": 9.5,
+          "close": 9.5,
+          "volume": 2,
+          "volumeStatus": "OK",
+          "amount": 19
+        },
+        {
+          "startMillis": 34260000,
+          "endMillis": 34320000,
+          "complete": true,
+          "firstTradeId": 2,
+          "lastTradeId": 2,
+          "count": 1,
+          "open": 10.0,
+          "high": 10.0,
+          "low": 10.0,
+          "close": 10.0,
+          "volume": 3,
+          "volumeStatus": "OK",
+          "amount": 30.0
+        }
+      ],
+      "buyerSettlement": {
+        "tradingAvailable": 26,
+        "orderFrozen": 0,
+        "unsettledSaleCash": 0,
+        "withdrawableCash": 26,
+        "transactionFees": 0
+      },
+      "workerCapitalFlows": [
+        {
+          "flowId": "labor-capital:pending-a2",
+          "taskId": "decT:21:settle-earlier-report:21",
+          "commandId": "dec:21:settle-earlier-report:21",
+          "position": 206,
+          "atMillis": 33811323,
+          "actorOwnerId": "eng-a",
+          "fromAccountId": "ENG-A",
+          "toAccountId": "PERSON-SEC-alice",
+          "fromOwnerId": "eng-a",
+          "toOwnerId": "alice",
+          "amount": 75,
+          "evidenceRef": "labor-report:pending-a2"
+        }
+      ],
+      "orders": [
+        {
+          "accepted": true,
+          "reason": "ACCEPTED",
+          "position": 211
+        },
+        {
+          "accepted": true,
+          "reason": "FILLED",
+          "position": 215
+        },
+        {
+          "accepted": true,
+          "reason": "ACCEPTED",
+          "position": 220
+        },
+        {
+          "accepted": true,
+          "reason": "FILLED",
+          "position": 224
+        }
+      ],
+      "totals": {
+        "fills": 2,
+        "shares": 5,
+        "turnover": "49.00"
+      },
+      "journalSha256": "89600322c1567865c769b16e3bfe92e3ef5ac8f7a2935848b95f0dd306b9d377"
+    }
+  ]
+}

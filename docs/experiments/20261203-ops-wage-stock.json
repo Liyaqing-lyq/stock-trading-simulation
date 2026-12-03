@@ -1,0 +1,47 @@
+{
+  "mode" : "受控普通人物决定，研究者指定双方交易选择和限价",
+  "factoryPaid" : "12.00",
+  "subcontractWage" : "10.00",
+  "cases" : [ {
+    "approved" : false,
+    "buyerBeforeOrder" : "0.00",
+    "operatorAfterReview" : "12.00",
+    "buyReceipt" : "INSUFFICIENT_CASH",
+    "buyerAfterOrder" : "0.00",
+    "trades" : [ ],
+    "laborCashFlows" : [ ],
+    "position" : 438
+  }, {
+    "approved" : true,
+    "buyerBeforeOrder" : "10.00",
+    "operatorAfterReview" : "2.00",
+    "buyReceipt" : "FILLED",
+    "buyerAfterOrder" : "0.50",
+    "trades" : [ {
+      "tradeId" : 1,
+      "symbol" : "AGED",
+      "price" : 9.5,
+      "quantity" : 1,
+      "buyOrderId" : 2,
+      "sellOrderId" : 1,
+      "buyAccountId" : "PERSON-SEC-alice",
+      "sellAccountId" : "HOUSE-NINA",
+      "timeMillis" : 640806000
+    } ],
+    "laborCashFlows" : [ {
+      "flowId" : "labor-capital:stock-pay",
+      "taskId" : "decT:7:approve:7",
+      "commandId" : "dec:7:approve:7",
+      "position" : 434,
+      "atMillis" : 639654803,
+      "actorOwnerId" : "mfg-struct-ops",
+      "fromAccountId" : "MFG-STRUCT-OPS",
+      "toAccountId" : "PERSON-SEC-alice",
+      "fromOwnerId" : "mfg-struct-ops",
+      "toOwnerId" : "alice",
+      "amount" : 1E+1,
+      "evidenceRef" : "labor-report:stock-pay"
+    } ],
+    "position" : 443
+  } ]
+}

@@ -31,7 +31,14 @@ public final class BankModel {
      * @param accounts accounts 参数
      */
 public record Outcome(boolean accepted, String reason, String receipt,
-                          BankState state, Map<String, CashLedger.CashAccount> accounts) {
+                          BankState state, Map<String, CashLedger.CashAccount> accounts,
+                          @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                          CustodyBook resolutionCustody) {
+        /** 兼容原银行命令的无托管变更结果。 */
+        public Outcome(boolean accepted, String reason, String receipt, BankState state,
+                       Map<String, CashLedger.CashAccount> accounts) {
+            this(accepted, reason, receipt, state, accounts, null);
+        }
     }
 
     private BankModel() {
@@ -64,12 +71,18 @@ public record Outcome(boolean accepted, String reason, String receipt,
      * @param config 冻结档案
      * @param ctx 运行上下文
      * @param cmd 命令（完整 body）
-     * @param frozen 受信冻结快照（非 PAYMENT 命令忽略）
+     * @param frozen 世界侧派生的受信资金冻结快照
      * @return 结果；协议错误与配置错误不消费 commandId
      */
     public static Outcome apply(BankState state, Map<String, CashLedger.CashAccount> accounts,
                                 BankConfig config, BankContext ctx, BankCommand cmd,
                                 CashFreeze frozen) {
+        return apply(state, accounts, config, ctx, cmd, frozen, null);
+    }
+
+    static Outcome apply(BankState state, Map<String, CashLedger.CashAccount> accounts,
+                         BankConfig config, BankContext ctx, BankCommand cmd, CashFreeze frozen,
+                         CustodyBook resolutionCustody) {
         if (state.runId() == null) {
             return reject(Reasons.NO_ACTIVE_RUN, state, accounts);
         }
@@ -103,6 +116,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
             return new Outcome(accepted, reason, previous.receipt(), state, accounts);
         }
         Working work = new Working(state.draft(), new LinkedHashMap<>(accounts), frozen);
+        work.resolutionCustody = resolutionCustody;
         try {
             syncReserve(work);
             execute(work, config, ctx, cmd, frozen);
@@ -115,7 +129,11 @@ public record Outcome(boolean accepted, String reason, String receipt,
             String receipt = receipt(true, "ACCEPTED", work.receipt);
             work.draft.putCommand(cmd.commandId(),
                     new BankState.CommandRecord(cmd.canonicalBody(), receipt, true));
-            return new Outcome(true, "ACCEPTED", receipt, work.draft.freeze(), work.accounts);
+            if (work.resolutionCustody != null) {
+                var custodyProblems = work.resolutionCustody.validate(candidate, work.accounts, config);
+                if (!custodyProblems.isEmpty()) throw new BankException("INVARIANT:" + custodyProblems.get(0));
+            }
+            return new Outcome(true, "ACCEPTED", receipt, work.draft.freeze(), work.accounts, work.resolutionCustody);
         } catch (BankException failure) {
             if (failure.reason().startsWith(Reasons.PROTOCOL_ERROR)) {
                 return new Outcome(false, failure.reason(), null, state, accounts);
@@ -142,7 +160,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
         return new Outcome(false, reason, null, state, accounts);
     }
 
-    private static String reasonOf(String receipt) {
+    static String reasonOf(String receipt) {
         for (String part : receipt.split(";")) {
             if (part.startsWith("reason=")) {
                 return part.substring("reason=".length());
@@ -166,9 +184,9 @@ public record Outcome(boolean accepted, String reason, String receipt,
             case WITHDRAW -> withdraw(w, cmd, now);
             case TRANSFER -> transfer(w, config, cmd, now);
             case LOAN_ORIGINATE -> originate(w, config, cmd, now);
-            case LOAN_REPAY -> repay(w, cmd, now);
+            case LOAN_REPAY, CONTRACT_REPAY -> repay(w, cmd, now);
             case IMPAIR -> impair(w, cmd);
-            case WRITE_OFF -> writeOff(w, cmd, now);
+            case WRITE_OFF, CONTRACT_WRITE_OFF -> writeOff(w, cmd, now);
             case THIRD_PARTY_PAY -> thirdPartyPay(w, cmd, now);
             case WAIVE -> waive(w, cmd, now);
             case COMMITMENT_INCREASE -> commit(w, config, cmd);
@@ -178,7 +196,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
             case FACILITY_PROVISION -> facilityProvision(w, config, cmd);
             case FACILITY_DEFAULT -> facilityDefault(w, cmd);
             case MIGRATE -> migrate(w, config, cmd, now);
-            case ACCRUE_LOAN -> accrueLoanCommand(w, cmd, now);
+            case ACCRUE_LOAN -> accrueLoanCommand(w, cmd, now, BankConfig.ISSUER_CREDIT_ARCHIVE.equals(config.archiveId()));
             case ACCRUE_DEPOSIT -> accrueDepositCommand(w, cmd, now);
             case PAY_LOAN_INTEREST -> payLoanInterest(w, cmd, now);
             case PAY_DEPOSIT_INTEREST -> payDepositInterest(w, cmd, now);
@@ -718,11 +736,12 @@ public record Outcome(boolean accepted, String reason, String receipt,
         requireBank(w, bank);
         String bucket = w.chart().bucketFor(borrower);
         BankState.Loan loan = w.draft.loan(bank, borrower);
-        String trancheId = optionalTranche(cmd);
+        boolean recourse = cmd.kind() == BankCommand.Kind.CONTRACT_REPAY;
+        String trancheId = recourse ? cmd.text("tranche") : optionalTranche(cmd);
         if (trancheId != null) {
             // 定位到具体期次：只能还这一期的本金，绝不挪用其它合同余额。
             BankState.Tranche tranche = requireTranche(loan, trancheId);
-            if (amount.compareTo(tranche.onbook()) > 0) {
+            if (amount.compareTo(recourse ? tranche.contract() : tranche.onbook()) > 0) {
                 throw new BankException(Reasons.REPAY_EXCEEDS_CONTRACT + ":tranche:"
                         + trancheId);
             }
@@ -734,10 +753,24 @@ public record Outcome(boolean accepted, String reason, String receipt,
             syncDeposit(w, bank, borrower, now);
             requireDepositRoom(w, bank, borrower, amount);
             BankState.Loan current = w.draft.loan(bank, borrower);
-            addGl(w, bank, bucket, amount.negate());
+            BigDecimal recovery = recourse ? amount.min(tranche.writtenOff()) : Money.zero();
+            BigDecimal onbook = amount.subtract(recovery);
+            addGl(w, bank, bucket, onbook.negate());
             addGl(w, bank, w.chart().depositAccountOf(borrower), amount);
-            w.draft.putLoan(bank, borrower,
-                    normalize(allocateOnbookOn(current, trancheId, amount)));
+            if (recovery.signum() > 0) {
+                addGl(w, bank, "RECOVERY", recovery.negate());
+                w.receipt.put("recovery", Money.text(recovery));
+            }
+            w.draft.putLoan(bank, borrower, normalize(allocatePaymentOn(current, trancheId, onbook, recovery)));
+            if (recourse) {
+                String provisionAccount = w.chart().llpFor(borrower);
+                BigDecimal release = w.draft.gl(bank, provisionAccount).negate().subtract(w.draft.gl(bank, bucket));
+                if (release.signum() > 0) {
+                    addGl(w, bank, provisionAccount, release);
+                    addGl(w, bank, "IMPAIR", release.negate());
+                    w.receipt.put("provisionReleased", Money.text(release));
+                }
+            }
             syncPledgeOfLoan(w, bank, borrower);
             shrinkDeposit(w, bank, borrower);
             w.receipt.put("amount", Money.text(amount));
@@ -779,14 +812,22 @@ public record Outcome(boolean accepted, String reason, String receipt,
         if (amount.compareTo(provision) > 0) {
             throw new BankException(Reasons.INSUFFICIENT_PROVISION);
         }
-        if (amount.compareTo(loan.onbook()) > 0) {
+        String trancheId = cmd.kind() == BankCommand.Kind.CONTRACT_WRITE_OFF ? cmd.text("tranche") : null;
+        if (amount.compareTo(trancheId == null ? loan.onbook() : requireTranche(loan, trancheId).onbook()) > 0) {
             throw new BankException(Reasons.ONBOOK_INSUFFICIENT);
         }
         syncLoan(w, bank, borrower, now);
         BankState.Loan current = w.draft.loan(bank, borrower);
         addGl(w, bank, loanAccount, amount.negate());
         addGl(w, bank, provisionAccount, amount);
-        w.draft.putLoan(bank, borrower, normalize(allocateWriteOff(current, amount)));
+        if (trancheId == null) {
+            w.draft.putLoan(bank, borrower, normalize(allocateWriteOff(current, amount)));
+        } else {
+            w.draft.putLoan(bank, borrower, normalize(new BankState.Loan(current.tranches().stream()
+                    .map(t -> t.trancheId().equals(trancheId) ? copy(t, t.contract(),
+                            t.onbook().subtract(amount), t.writtenOff().add(amount)) : t).toList())));
+            w.receipt.put("tranche", trancheId);
+        }
         syncPledgeOfLoan(w, bank, borrower);
         w.receipt.put("amount", Money.text(amount));
     }
@@ -846,14 +887,20 @@ public record Outcome(boolean accepted, String reason, String receipt,
         w.receipt.put("amount", Money.text(amount));
     }
 
-    private static void accrueLoanCommand(Working w, BankCommand cmd, long now) {
+    private static void accrueLoanCommand(Working w, BankCommand cmd, long now, boolean checkMaturity) {
         String bank = cmd.text("bank");
         String borrower = cmd.text("borrower");
         long toMs = cmd.integer("toMs");
         requireActor(cmd, bank);
         requireBank(w, bank);
-        accrueLoan(w, bank, borrower, optionalTranche(cmd), toMs, now);
+        String trancheId = optionalTranche(cmd);
+        accrueLoan(w, bank, borrower, trancheId, toMs, now);
         BankState.Loan loan = w.draft.loan(bank, borrower);
+        if (checkMaturity && trancheId != null && toMs >= requireTranche(loan, trancheId).terms().maturityMs()) {
+            loan = new BankState.Loan(loan.tranches().stream().map(tranche ->
+                    tranche.trancheId().equals(trancheId) ? matured(tranche) : tranche).toList());
+            w.draft.putLoan(bank, borrower, loan);
+        }
         w.receipt.put("borrower", borrower);
         w.receipt.put("toMs", Long.toString(toMs));
         w.receipt.put("accrued", Money.text(loan.accruedInterest()));
@@ -926,13 +973,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
         List<BankState.Tranche> next = new ArrayList<>();
         for (BankState.Tranche tranche : loan.tranches()) {
             if (tranche.terms() != null && now >= tranche.terms().maturityMs()) {
-                boolean settled = tranche.contract().signum() == 0
-                        && tranche.interestReceivable().signum() == 0;
-                next.add(new BankState.Tranche(tranche.trancheId(), tranche.source(),
-                        tranche.contract(), tranche.onbook(), tranche.writtenOff(),
-                        tranche.terms().withStatus(
-                                settled ? BankState.SETTLED : BankState.PAST_DUE, !settled),
-                        null));
+                next.add(matured(tranche));
             } else {
                 next.add(tranche);
             }
@@ -944,6 +985,13 @@ public record Outcome(boolean accepted, String reason, String receipt,
         w.receipt.put("overdue", Boolean.toString(updated.overdue()));
         w.receipt.put("principal", Money.text(updated.contract()));
         w.receipt.put("interestReceivable", Money.text(updated.interestReceivable()));
+    }
+
+    private static BankState.Tranche matured(BankState.Tranche tranche) {
+        boolean settled = tranche.contract().signum() == 0 && tranche.interestReceivable().signum() == 0;
+        return new BankState.Tranche(tranche.trancheId(), tranche.source(), tranche.contract(),
+                tranche.onbook(), tranche.writtenOff(),
+                tranche.terms().withStatus(settled ? BankState.SETTLED : BankState.PAST_DUE, !settled), null);
     }
 
     // ------------------------------------------------------------ 承诺
@@ -1241,7 +1289,12 @@ public record Outcome(boolean accepted, String reason, String receipt,
         } else if (collateralId != null) {
             throw new BankException(Reasons.FACILITY_COLLATERAL_POLICY_INVALID + ":unsecured");
         }
-        move(w, provider, w.chart().cashAccountOf(provider), w.chart().reserveAccountOf(bank), amount);
+        String providerAccount = w.chart().cashAccountOf(provider);
+        // 旧 EXP-3 现金账户含分隔符，无法用作交易资金桶；只检查冻结快照中实际存在的桶。
+        if (w.frozen != null && w.frozen.frozenByBucket().containsKey("CASH|" + providerAccount)) {
+            requireCashRoom(w, providerAccount, amount);
+        }
+        move(w, provider, providerAccount, w.chart().reserveAccountOf(bank), amount);
         addGl(w, bank, BankChart.FACILITY_DEBT, amount.negate());
         long frozenMaturity = saturate(now, account.loanTenorMs());
         w.draft.putFacilityAccount(account.withDraw(amount, frozenMaturity, pledged));
@@ -2244,7 +2297,11 @@ public record Outcome(boolean accepted, String reason, String receipt,
         String bank = cmd.text("bank");
         requireFacilityProfile(config);
         requireResolutionAuthority(w, config, cmd, bank);
-        if (w.draft.gl(bank, BankChart.INTEREST_PAYABLE).signum() != 0) {
+        if (w.resolutionCustody != null) {
+            for (var party : new TreeMap<>(w.chart().profile().parties()).entrySet()) {
+                if (party.getValue().depositGl() != null) syncDeposit(w, bank, party.getKey(), now);
+            }
+        } else if (w.draft.gl(bank, BankChart.INTEREST_PAYABLE).signum() != 0) {
             throw new BankException(Reasons.INTEREST_OUTSTANDING + ":deposit");
         }
         Map<String, BigDecimal> paid = new TreeMap<>();
@@ -2318,6 +2375,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
                 || claimId.startsWith(BankChart.FACILITY_INTEREST_PAYABLE + ":")
                 ? claimId.substring(0, claimId.indexOf(':')) : claimId;
         String id = claimId.indexOf(':') > 0 ? claimId.substring(claimId.indexOf(':') + 1) : null;
+        if (w.resolutionCustody != null && payBeneficiaries(w, bank, account, amount)) return;
         if (w.chart().isDepositAccount(account)) {
             String owner = w.chart().ownerOfDeposit(account);
             if (owner == null) {
@@ -2376,6 +2434,46 @@ public record Outcome(boolean accepted, String reason, String receipt,
             return;
         }
         throw new BankException(Reasons.UNKNOWN_ACCOUNT + ":" + account);
+    }
+
+    /** 在该科目取得按阶梯分配的金额后，按各人的实际债权拆分；分配余量仍为原持有人的债权。 */
+    private static boolean payBeneficiaries(Working w, String bank, String gl, BigDecimal payment) {
+        boolean interest = BankChart.INTEREST_PAYABLE.equals(gl);
+        var pool = w.chart().profile().custodians().entrySet().stream()
+                .filter(e -> e.getValue().bankId().equals(bank) && e.getValue().liabilityId().equals(gl))
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+        if (!interest && pool == null) return false;
+        var claims = new TreeMap<String,BigDecimal>();
+        for (String party : w.chart().profile().parties().keySet()) {
+            var deposit = w.draft.depositAccount(bank, party);
+            BigDecimal owed = interest ? (deposit == null ? Money.zero() : deposit.interestPayable())
+                    : w.resolutionCustody.detailOf(pool, party);
+            if (owed.signum() > 0) claims.put(party, owed);
+        }
+        var total = claims.values().stream().reduce(Money.zero(), BigDecimal::add);
+        if (total.compareTo(w.draft.gl(bank, gl).negate()) != 0)
+            throw new BankException("RESOLUTION_BENEFICIARY_TOTAL_MISMATCH:" + gl);
+        var details = new TreeMap<>(w.resolutionCustody.details());
+        for (var entry : allocateProRata(claims, payment).entrySet()) {
+            String party = entry.getKey();
+            BigDecimal paid = entry.getValue();
+            if (paid.signum() == 0) continue;
+            move(w, bank, w.chart().reserveAccountOf(bank), w.chart().cashAccountOf(party), paid);
+            if (interest) {
+                var deposit = w.draft.depositAccount(bank, party);
+                w.draft.putDepositAccount(bank, party, deposit.withPayment(
+                        Math.addExact(deposit.paidCents(), InterestAccrual.cents(paid))));
+            } else {
+                details.put(CustodyBook.detailKey(pool, party), claims.get(party).subtract(paid));
+            }
+            w.receipt.put("payout:" + gl + ":" + party, Money.text(paid));
+        }
+        addGl(w, bank, gl, payment);
+        if (!interest) {
+            w.resolutionCustody = w.resolutionCustody.withDetails(details);
+            shrinkDeposit(w, bank, pool);
+        }
+        return true;
     }
 
     /**
@@ -2584,17 +2682,17 @@ public record Outcome(boolean accepted, String reason, String receipt,
         return tranche;
     }
 
-    /** 还本：只减少指定期次的表内与合同（其余期次原样）。 */
-    private static BankState.Loan allocateOnbookOn(BankState.Loan loan, String trancheId,
-                                                   BigDecimal amount) {
+    /** 只冲同一具名合同的表内及备查本金，其他期次原样。 */
+    private static BankState.Loan allocatePaymentOn(BankState.Loan loan, String trancheId,
+                                                   BigDecimal onbook, BigDecimal recovery) {
         List<BankState.Tranche> next = new ArrayList<>();
         for (BankState.Tranche tranche : loan.tranches()) {
             if (!tranche.trancheId().equals(trancheId)) {
                 next.add(tranche);
                 continue;
             }
-            next.add(copy(tranche, tranche.contract().subtract(amount),
-                    tranche.onbook().subtract(amount), tranche.writtenOff()));
+            next.add(copy(tranche, tranche.contract().subtract(onbook).subtract(recovery),
+                    tranche.onbook().subtract(onbook), tranche.writtenOff().subtract(recovery)));
         }
         return new BankState.Loan(next);
     }
@@ -3137,6 +3235,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
     }
 
     private static void move(Working w, String actor, String from, String to, BigDecimal amount) {
+        if (w.frozen != null && w.frozen.checkAllCashDebits()) requireCashRoom(w, from, amount);
         CashTransfers.Move moved = CashTransfers.move(w.accounts, w.chart().ownerIdOf(actor),
                 from, to, amount);
         if (!moved.accepted()) {
@@ -3250,6 +3349,7 @@ public record Outcome(boolean accepted, String reason, String receipt,
      * 旧入口传 null 时不做该校验，旧档行为逐字不变。</p>
      */
     private static final class Working {
+        private CustodyBook resolutionCustody;
         private final BankState.Draft draft;
         private Map<String, CashLedger.CashAccount> accounts;
         private final CashFreeze frozen;

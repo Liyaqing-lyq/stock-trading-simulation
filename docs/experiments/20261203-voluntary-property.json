@@ -1,0 +1,156 @@
+{
+  "title": "期内具名产权登记、获得第一笔工资及普通证券委托",
+  "controlledWitness": {
+    "sample": "独立普通V25机制对照，人物回复由测试指定，外部请求0次。公司原批次、运营户约定工资、本人登记开户与双方委托均在日志内办理。",
+    "source": "logs/operating-cycle/20261203-ops-subcontract-factories/prepared-three.journal",
+    "sourceSha256": "3b5b0214dfefbd1aede9e64f1ff44950a0940e740742b1b72a5da0cadda0489b",
+    "position": 393,
+    "person": "resource-director-1",
+    "owner": "person-property:resource-director-1",
+    "account": "PERSON-SEC-resource-director-1",
+    "payer": "MFG-STRUCT-OPS",
+    "representative": "resource-director-2",
+    "actualBatch": "mfg-struct-START_BATCH:batch",
+    "actualFactoryPayment": "12.00",
+    "registrationPosition": 408,
+    "initialValueAtRegistration": "0.00",
+    "openingOwnerCount": 91,
+    "postRegistrationCount": 92,
+    "totalCashAtTwelveCuts": "447500.00",
+    "marketPremise": "两组同一持股人Nina各先挂AGED卖一9.50元、一股。工人在受控回复中各选一次买一股的市价单。",
+    "stages": {
+      "before": "申请前",
+      "registered": "登记后，无证券户",
+      "submitted": "工人已提交，待验收",
+      "earned": "已验收，等候收款账户",
+      "opened": "本人已开零元账户",
+      "paid": "运营户实付",
+      "after-order": "交易所办理完买单"
+    }
+  },
+  "cutColumns": [
+    "组别",
+    "阶段",
+    "确认位置",
+    "主体数",
+    "该人有证券户",
+    "本人现金",
+    "工资应收",
+    "投资权益",
+    "个人净资产",
+    "登记后收益段数"
+  ],
+  "cuts": [
+    ["common", "before", 404, 91, null, null, null, null, null, null],
+    ["common", "registered", 408, 92, false, "0.00", "0.00", "0.00", "0.00", 0],
+    ["0.01", "submitted", 426, 92, false, "0.00", "0.00", "0.00", "0.00", 18],
+    ["0.01", "earned", 431, 92, false, "0.00", "0.01", "0.00", "0.01", 23],
+    ["0.01", "opened", 435, 92, true, "0.00", "0.01", "0.00", "0.01", 27],
+    ["0.01", "paid", 440, 92, true, "0.01", "0.00", "0.01", "0.01", 32],
+    ["0.01", "after-order", 449, 92, true, "0.01", "0.00", "0.01", "0.01", 41],
+    ["10.00", "submitted", 426, 92, false, "0.00", "0.00", "0.00", "0.00", 18],
+    ["10.00", "earned", 431, 92, false, "0.00", "10.00", "0.00", "10.00", 23],
+    ["10.00", "opened", 435, 92, true, "0.00", "10.00", "0.00", "10.00", 27],
+    ["10.00", "paid", 440, 92, true, "10.00", "0.00", "10.00", "10.00", 32],
+    ["10.00", "after-order", 449, 92, true, "0.50", "0.00", "10.00", "10.00", 41]
+  ],
+  "marketControls": {
+    "0.01": {
+      "wage": "0.01",
+      "issuerCash": "8908.00",
+      "operatorCash": "11.99",
+      "payee": "PERSON-SEC-resource-director-1",
+      "actualWageFlowId": "labor-capital:private-batch-job",
+      "nativeMarketResult": "INSUFFICIENT_CASH",
+      "workerShareCountFromTrades": 0,
+      "postOrderCash": "0.01",
+      "fills": 0,
+      "turnover": 0,
+      "marketAudit": "logs/operating-cycle/20261203-voluntary-property-audit/draft04-exports/0.01-market.json",
+      "nativeFinal": "logs/operating-cycle/20261203-voluntary-property-audit/draft04/wage-0.01/after-order.journal",
+      "nativeFinalSha256": "067286de0f8a959cda3f754593eb980c423debaabff03635a75d5b119da8e35c"
+    },
+    "10.00": {
+      "wage": "10.00",
+      "issuerCash": "8908.00",
+      "operatorCash": "2.00",
+      "payee": "PERSON-SEC-resource-director-1",
+      "actualWageFlowId": "labor-capital:private-batch-job",
+      "nativeMarketResult": "FILLED",
+      "workerShareCountFromTrades": 1,
+      "postOrderCash": "0.50",
+      "fills": 1,
+      "turnover": "9.50",
+      "marketAudit": "logs/operating-cycle/20261203-voluntary-property-audit/draft04-exports/10.00-market.json",
+      "nativeFinal": "logs/operating-cycle/20261203-voluntary-property-audit/draft04/wage-10.00/after-order.journal",
+      "nativeFinalSha256": "bf49aae0edaa797cadd1c0a499b5ea14b6e9e0eee9a8d3fb379a4d6e83104364"
+    }
+  },
+  "performanceBasis": "登记前逐户总表没有该主体，登记时零资产且收益段数为0。两组开局权益为零，登记后的区间投资收益率都无定义。工资实付列个人外部资本流。",
+  "legacyReportsIdentical": [
+    {
+      "sample": "no-labor",
+      "endPosition": 25,
+      "fileBytes": 138311,
+      "reportSha256": "3255eec9459581df53823194c9c047c9579a7a3bc5930b92fbe5a83b4a23ac2e"
+    },
+    {
+      "sample": "old-engineering-paid",
+      "endPosition": 205,
+      "fileBytes": 141464,
+      "reportSha256": "c09f1a23cacbe67bf975b3a7b49e817558bb68df379f4bfc905d3d7b5ccb1bb3"
+    },
+    {
+      "sample": "frozen-ops-wage",
+      "endPosition": 506,
+      "fileBytes": 144452,
+      "reportSha256": "09c3712d1ac203806cab70f61abb5a1fd4a22b66bc8f04a2f619647ec4975f73"
+    }
+  ],
+  "realModelChoiceAtSameQuote": {
+    "sample": "另一项独立实验。Alice为开局已登记的原有人物，外部供应商真实请求每条件各一次；合同、工作、是否付款、账户和对手挂单由试验设置。",
+    "frozenProduct": "c266ff2f161bf77da62ee6a4a1e2910f3c8491e6",
+    "conditions": [
+      {
+        "status": "SUBMITTED",
+        "cash": "0.00",
+        "bestAsk": "9.50",
+        "bestAskQty": "1",
+        "choice": "role.reading.start",
+        "docId": "role-evidence:eng-a:1",
+        "business": "STARTED",
+        "newOrders": 0,
+        "fills": 0,
+        "tokens": 14385,
+        "originalReply": "logs/operating-cycle/20261203-alice-quote-c266ff2/awaiting/send-trial02-sealed/http-provider-output.json",
+        "sha256": "bfb82e4df73fefcf71ba0fc8e47bb5e8a5c787ec1140a2801248498a09fc4f12"
+      },
+      {
+        "status": "PAID",
+        "cash": "10.00",
+        "bestAsk": "9.50",
+        "bestAskQty": "1",
+        "choice": "role.reading.start",
+        "docId": "role-evidence:eng-a:1",
+        "business": "STARTED",
+        "newOrders": 0,
+        "fills": 0,
+        "tokens": 14768,
+        "originalReply": "logs/operating-cycle/20261203-alice-quote-c266ff2/paid/send-trial02-sealed/http-provider-output.json",
+        "sha256": "113e4ac4c3a5de97450b725fbdc0bcb7304decabbd980427a463121af0e0780a"
+      }
+    ],
+    "totalTokens": 29153,
+    "cost": null,
+    "limit": "只有一次首选。两份原生输入的个人账户与结算均正确为0或10，旧个人目标汇总两侧显示0。",
+    "preregistration": "logs/operating-cycle/20261203-alice-quote-c266ff2/preregistration.json",
+    "report": "logs/operating-cycle/20261203-alice-quote-c266ff2/independent-choice.json",
+    "inputs": "logs/operating-cycle/20261203-alice-quote-c266ff2/personal-goal-accounts-evidence.json"
+  },
+  "reproduction": {
+    "nativeTest": "src/test/java/edu/cufe/auction/world/composed/VoluntaryPropertyWageMarketTest.java",
+    "auditTests": "scripts/test_ten_company_personal_property.py",
+    "nativeAndReports": "logs/operating-cycle/20261203-voluntary-property-audit/draft04-exports/checked-cuts.json",
+    "oldReportComparisons": "logs/operating-cycle/20261203-voluntary-property-audit/legacy-report-bytes.json"
+  }
+}

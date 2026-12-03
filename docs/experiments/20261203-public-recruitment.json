@@ -1,0 +1,391 @@
+{
+  "sourceCommit": "ebf8a7436bf629681b239c172b21fc599ef01b29",
+  "scope": "受控原生岗位分项。三个真实模型首选各只发一次，分开记录普通世界自然参与。",
+  "controlledWageAndTrade": {
+    "sample": "GOD_TAKEOVER_CONTROL",
+    "sourceReceipt": "logs/operating-cycle/20261203-registration-schedules/v10-evidence/published/controlled-191.json",
+    "sourceReceiptSha256": "cf31df9e7821332452274d367d7db35f084e8e397a8f914c3d7a82bccecb6a44",
+    "lastStateDigest": "d33fac4e71a326d475d2f5c799122e81537b657aad7ab9b3487e93834bcdf8be",
+    "person": {
+      "partyId": "aged-company-director-1",
+      "displayName": "陈景川",
+      "registeredName": "aged-company-director-1"
+    },
+    "postingId": "audit-A1",
+    "offerId": "first-offer",
+    "postingPosition": 162,
+    "readPosition": 166,
+    "appliedPosition": 169,
+    "phases": [
+      {
+        "position": 174,
+        "status": "OFFERED"
+      },
+      {
+        "position": 177,
+        "status": "ACCEPTED"
+      },
+      {
+        "position": 184,
+        "status": "PAID"
+      }
+    ],
+    "payment": {
+      "position": 184,
+      "fromAccountId": "ENG-A",
+      "toAccountId": "PERSON-SEC-aged-company-director-1",
+      "amount": "75.00",
+      "payerCashBefore": "5000.00",
+      "payerCashAfter": "4925.00",
+      "workerCashBefore": "0.00",
+      "workerCashAfter": "75.00"
+    },
+    "orderScheduledPosition": 190,
+    "orderType": "MARKET",
+    "trade": {
+      "position": 191,
+      "tradeId": 1,
+      "symbol": "AGED",
+      "side": "BUY",
+      "price": "9.50",
+      "quantity": 1,
+      "buyOrderId": 2,
+      "sellOrderId": 1,
+      "buyAccountId": "PERSON-SEC-aged-company-director-1",
+      "sellAccountId": "HOUSE-NINA"
+    },
+    "personalOrderConfirmedWithModelReply": 0
+  },
+  "fixtures": {
+    "legacyGuideInputs": [
+      {
+        "guide": 1,
+        "bytes": 36514,
+        "sha256": "3a55220ce0c3171e6f673343df166a1b5bb564b109aa48f3a709cfed4a8bb75e"
+      },
+      {
+        "guide": 2,
+        "bytes": 36914,
+        "sha256": "3edc549f722646bb68a438256b8e3fdad79f43959bfcc416bc47cb9137db3c2e"
+      },
+      {
+        "guide": 3,
+        "bytes": 36912,
+        "sha256": "a20b2b91e4a4cc47e3404b3287281d59bdd382718f1553f5aa3497154a472e6c"
+      },
+      {
+        "guide": 4,
+        "bytes": 36912,
+        "sha256": "53c3347e4e7d1ddc207234dfb941282c902d09d9881182e08a2da41691375ded"
+      },
+      {
+        "guide": 5,
+        "bytes": 36912,
+        "sha256": "febd348565ebe779683ca6330b3e96f9ddfac0e90bc78059720eb9203622728e"
+      },
+      {
+        "guide": 6,
+        "bytes": 36912,
+        "sha256": "6a530a114363eba1920779ae7ffdbd5ac9009fb015437ebcb314abb2bf9865f6"
+      },
+      {
+        "guide": 7,
+        "bytes": 36912,
+        "sha256": "3c557e2250bbd322534f5dfbe5888767f0013a2e60b603cc0f4df3080f582dc4"
+      },
+      {
+        "guide": 8,
+        "bytes": 36912,
+        "sha256": "7d4895367249d5fc802592332f8bf70ffde4626db20977ebb9c8b5b2fc91535c"
+      },
+      {
+        "guide": 9,
+        "bytes": 37537,
+        "sha256": "dba31a2dadf2f76df5493150a2bcad9bbb3e861ca9c9fe14e45ac5c29ed8c11c"
+      }
+    ],
+    "legacyBookFourWaysSHA256": "ab4a49b655d399c985d66a6f71f35ee4afda6fa1cc9c691923a4fa12dab779e8",
+    "oldRejection": [
+      {
+        "suite": "RecruitmentProtocolProbeTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "d79bbd7b8f4d0eb37e9093b714c85df11c6126b10326cff291cec28a98f00301"
+      }
+    ],
+    "nativeRecruitment": [
+      {
+        "suite": "LaborRecruitmentDecisionProtocolTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "d30e0b4c0b26b833cca0d1ec30a9c37c77d61effb39920fd492872e2732afe50"
+      },
+      {
+        "suite": "NamedLaborDecisionFocusTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "d46b792de14de4b7aca8d93cf5eb925128d28c5c0f2be67e85fd8d3938a0ce85"
+      },
+      {
+        "suite": "NamedLaborLifecycleTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "edcd1a442124854c127f0bc99f97dcfb9defde70811dd04942bb3ecdee05ada5"
+      },
+      {
+        "suite": "OpsRecruitmentWorldTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "4bb43a7bceb5f843998f2b8bcf73a98d39afa97db74d6a9cab3ef702ccf6cd0d"
+      },
+      {
+        "suite": "PublicLaborRecruitmentLifecycleTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "c4d1457076f1b3e1ece209a92cd7230c31576d9873fba2dcf36d1de34c383bfa"
+      },
+      {
+        "suite": "LaborRecruitmentTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "xmlSHA256": "9caf567087e58b7199a80b81fea53b293295e98f57f16bbdc5077c7ab3a07f2c"
+      }
+    ],
+    "wageMarket": [
+      {
+        "suite": "NamedLaborDecisionFocusTest",
+        "tests": 4,
+        "xmlSHA256": "d365ae4228e46519fd9a36865ad0008fc4898d0b3ff551f069679aef2c21052b"
+      },
+      {
+        "suite": "NamedLaborOrderFocusTest",
+        "tests": 1,
+        "xmlSHA256": "f149062336fc0daca24d16212a5956305b84198da052e648dde3329b39fafb44"
+      },
+      {
+        "suite": "VoluntaryPropertyWageMarketTest",
+        "tests": 1,
+        "xmlSHA256": "4292579bd9d46b01497101d71259aea71a38f74cda9b9e72585876ef9e814b43"
+      },
+      {
+        "suite": "NamedLaborAccountingTest",
+        "tests": 1,
+        "xmlSHA256": "dc4248e0c7abff0cd230639ad46132888fd8345dc0baf99ca3b578a70d3fd301"
+      },
+      {
+        "suite": "PersonalAccountOpeningTest",
+        "tests": 7,
+        "xmlSHA256": "7f0c07ee46a90a685ff27627397e03a28035d1a814463dbc726875dfcd9425e0"
+      }
+    ],
+    "webHttp": [
+      {
+        "suite": "NamedLaborHttpTest",
+        "tests": 2,
+        "xmlSHA256": "09172e3de8b9a78d89ec51686627bd2baa4ec5e1045e920f8ceff84da365311c"
+      }
+    ],
+    "browser": {
+      "engineering": {
+        "browser": "151.0.7922.34",
+        "fileSHA256": "992baa43299c6bdaa2d9276eb2eb58f675c4987fa134ff6679b887abc4f93448",
+        "frames": [
+          162,
+          169,
+          172
+        ],
+        "readCompletedAt": "32702122",
+        "contract": {
+          "offerId": "report-9f3c1c30-bc54-4973-9b55-fd28a4d382c9",
+          "companyPartyId": "eng-a",
+          "managerPartyId": "bob",
+          "workerPartyId": "rita",
+          "opportunityId": "A1",
+          "docId": "engineering-opportunity:A1",
+          "version": 1,
+          "wage": "75.00",
+          "acceptByMillis": "33481122",
+          "deliverByMillis": "36181122",
+          "status": "OFFERED",
+          "actions": [
+            "labor.accept",
+            "labor.decline"
+          ]
+        }
+      },
+      "ops": {
+        "browser": "151.0.7922.34",
+        "fileSHA256": "599277587a9f94f4007ec21ba423df323a01e827157b93ab56cf45ee25f53068",
+        "frames": [
+          403,
+          410,
+          413
+        ],
+        "readCompletedAt": "639421000",
+        "contract": {
+          "offerId": "report-570ed309-dba3-4d43-973c-c128be905860",
+          "companyPartyId": "mfg-tech-ops",
+          "managerPartyId": "bob",
+          "workerPartyId": "rita",
+          "opportunityId": "P1",
+          "docId": "ops-labor-batch:report-570ed309-dba3-4d43-973c-c128be905860",
+          "version": 1,
+          "wage": "2.00",
+          "acceptByMillis": "640200000",
+          "deliverByMillis": "642900000",
+          "status": "OFFERED",
+          "workId": "mfg-tech-START_BATCH:batch",
+          "opsMandateId": "controlled-tech",
+          "reportTerms": "核验实际批次数量与每单位人工。运营户验收签名后取得报酬。",
+          "actions": [
+            "labor.accept",
+            "labor.decline"
+          ]
+        }
+      }
+    },
+    "auditControls": {
+      "read": "报名缺少已读且仍在期限内的对应职位",
+      "applicant": "报名缺少已读且仍在期限内的对应职位",
+      "terms": "职位发布与同帧具名劳务账不符"
+    }
+  },
+  "firstChoices": [
+    {
+      "condition": "employer",
+      "person": "bob",
+      "seedSHA256": "dfca3e66975230308e5bed247d3164c3e453364502f1b7d36dd9ddbe9734c28f",
+      "offeredTools": 63,
+      "laborTools": [
+        "labor.propose",
+        "labor.publish"
+      ],
+      "model": "deepseek-flash",
+      "responseId": "5bd6f39d-4780-4f3f-8d26-288c1ee24806",
+      "httpStatus": 200,
+      "requestSHA256": "697841ffd50f8e2203472d7c5a3c47670b58120a91d75f533def6da066a284a0",
+      "responseSHA256": "bc5197d85587a5dc244676e19c6a12ff6f53a01a98df494b1374623dede1403e",
+      "supplierUsage": {
+        "attempts": 1,
+        "inputTokens": 15764,
+        "outputTokens": 943,
+        "cost": null,
+        "costStatus": "UNKNOWN"
+      },
+      "chosenTool": "role.reading.start",
+      "args": {
+        "docId": "engineering-opportunity:A1",
+        "version": 1
+      },
+      "objective": "manager:eng-a",
+      "basis": "我刚成为栖构工程经理，公司无合同、无工单；须先读A1/A2机会正文，才能在1200元人工预算与5000现金约束下决定是否发布用工或签约，不能凭目录猜测条件。",
+      "nativeResult": "STARTED",
+      "strictReopen": {
+        "sameState": true,
+        "position": 164,
+        "sha256": "7017d429b3af66ef391e725fd4e729b3ec4a77f504ec014629497b6ec9046b26",
+        "sameBytes": true
+      }
+    },
+    {
+      "condition": "unread",
+      "person": "aged-company-director-1",
+      "seedSHA256": "b8608bccf85e90905e642f0c47f4b73e838b971cd9e6c52ae7ae7fe0b0f34e19",
+      "offeredTools": 34,
+      "laborTools": [],
+      "model": "deepseek-flash",
+      "responseId": "6c2fee54-d4e9-4005-a2b6-32c6ceaf335c",
+      "httpStatus": 200,
+      "requestSHA256": "873a83a92a180d8c69b4c721bc2e7089b32a20531dbbda9b51ce10f574c63c40",
+      "responseSHA256": "8e01c5faba5f00d8f4bfd6ab8a7032afd63c721ef68912f168db5afc2dc46b00",
+      "supplierUsage": {
+        "attempts": 1,
+        "inputTokens": 9683,
+        "outputTokens": 385,
+        "cost": null,
+        "costStatus": "UNKNOWN"
+      },
+      "chosenTool": "role.reading.start",
+      "args": {
+        "docId": "role-evidence:aged-company:1",
+        "version": 1
+      },
+      "objective": "director:aged-company",
+      "basis": "作为岚醴酒业主席兼董事，经理空缺且预算未立，须先读完本公司候选自述与开局财务经营依据，才能判断任命、预算与偿付能力。",
+      "nativeResult": "STARTED",
+      "strictReopen": {
+        "sameState": true,
+        "sameBytes": true,
+        "sha256": "be7c2994a6266b7080abaef22174941fff2dfefb42162778a75f5a1ef5c7fafb",
+        "position": 170
+      }
+    },
+    {
+      "condition": "reader",
+      "person": "aged-company-director-1",
+      "seedSHA256": "f409a52a918d8f2cc33d89b63a76ffad22fc9ba6d430d3b3414cdaf5a61e1d72",
+      "offeredTools": 35,
+      "laborTools": [
+        "labor.apply"
+      ],
+      "model": "deepseek-flash",
+      "responseId": "b04da679-fbfd-464e-b8fe-8959d3c09f1a",
+      "httpStatus": 200,
+      "requestSHA256": "bd0f160e3230f5c0201e11cae9205514f233c57750df16371bbc27f7bbce840f",
+      "responseSHA256": "11f4373820fd2ed657b3cb9bc3700297fcae7cf8a5d6bd5685523049fd2cb4b9",
+      "supplierUsage": {
+        "attempts": 1,
+        "inputTokens": 9937,
+        "outputTokens": 635,
+        "cost": null,
+        "costStatus": "UNKNOWN"
+      },
+      "chosenTool": "role.reading.start",
+      "args": {
+        "docId": "company-governance:aged-company:1",
+        "version": 1
+      },
+      "objective": "director:aged-company",
+      "basis": "本人为岚醴酒业董事主席，尚未读到章程与经营依据正文；先读开局章程及候选人材料，之后读经营资金依据再评估经理任命与预算。",
+      "nativeResult": "STARTED",
+      "strictReopen": {
+        "position": 174,
+        "sha256": "ee3514d31beff1c0e56c65c20418f36af9866c6058e195167705d3faa8b952ba",
+        "sameBytes": true,
+        "sameState": true
+      }
+    }
+  ],
+  "sameSourceBlobs": {
+    "before": "5ea9f52e9c836332a6ad47c67cbb84688225feed",
+    "after": "ebf8a7436bf629681b239c172b21fc599ef01b29",
+    "paths": {
+      "src/main/java/edu/cufe/auction/world/WorldExchange.java": "e08360e2044cfac85d653ffa1adb4cd7bc534d8d",
+      "src/main/java/edu/cufe/auction/world/DailyPriceBand.java": "df1d5baaaa3946386f3373b986c043f1ffc9dc9e",
+      "src/main/java/edu/cufe/auction/world/SecuritiesLedger.java": "af062b1b5a6546c307a89cb0a9672059ca11f98d",
+      "src/main/java/edu/cufe/auction/world/SettlementCash.java": "5e216768ae13c774d1d8c51c7db8cf3085c30c62",
+      "src/main/java/edu/cufe/auction/world/OpeningRegistry.java": "69312651cf19308bfb659c41bd625aaec07fd230",
+      "src/main/java/edu/cufe/auction/world/RunManifest.java": "17899f6fc863591f16de2476d67c04eca4df5f09",
+      "src/main/java/edu/cufe/auction/world/composed/ComposedIndustryScenario.java": "2f3d72c8dcf145c509a337cb45f7dbcb9e9d50c5",
+      "src/main/java/edu/cufe/auction/world/PersonalProperty.java": "8ded34ff83a5b6f1c184138ea0e9d40a91689045",
+      "src/main/java/edu/cufe/auction/world/NamedLaborAccounting.java": "58e50e0fea9e15539e7ee70e78809a2a859a9876",
+      "src/main/java/edu/cufe/auction/world/OpsSubcontracts.java": "087bb62b08d0e99edf4ee6976c065ece054b75a5",
+      "src/main/java/edu/cufe/auction/engine/MatchingEngine.java": "f1756f2f3ca9cd49d206efd5297ef31dd087177e",
+      "src/main/java/edu/cufe/auction/engine/OrderBook.java": "cefce884edf030bbb25c9826070f3eb519c90f6b"
+    }
+  }
+}

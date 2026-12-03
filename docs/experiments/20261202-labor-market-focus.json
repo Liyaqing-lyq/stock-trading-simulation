@@ -1,0 +1,101 @@
+{
+  "controlledOfflineTrue": true,
+  "rule": "role-decision-field-guide-labor-v4",
+  "sourceSha256": {
+    "WorldRuntime": "ca8358bdbe91da8e7babce3733dad929aaae184b4708bef3fc9bfa876d6d565e",
+    "PersonalOrderDesk": "e0d0fac04372e12efdbc902a69fee9bc7402fe56c5876532b6f4d7ad545001b7",
+    "WorldRoleSession": "f3fd55495d363739a135cb63beb1723b49b06b59ca88352f8f6f22d429de16b5",
+    "ValuationModel": "4462df83398697415d03671c3c037611819106c6066a5812c1067e8155d06eeb",
+    "DecisionRun": "66752a088ece9d903171d7c6facfcab65a6f831cd21c691f25171255e66c84f9",
+    "DecisionModel": "57785f5518299212595730b4633754baa673566a592d935c3ba932a51d8fbb00",
+    "NamedLabor": "4bbd5d134e83f172009cea14afad1dd9e8418428e622cb542c8bfc29195beecf"
+  },
+  "newCases": [
+    {
+      "journalSha256": "ae56f9c580467da7a88018119dc621b8ac1f127613c41517ee25b9cc4484d5f4",
+      "account": "HOUSE-NINA",
+      "first": "personal.order.limit",
+      "second": "labor.accept",
+      "secondReceipt": "SOCIAL_REJECTED:FOCUS_CONFLICT",
+      "retryReceipt": "RECORDED",
+      "endPosition": 177
+    },
+    {
+      "journalSha256": "f663ddeafdc5392137833b657d095b2b1e16678d6be34436d24f62c6d018543b",
+      "account": "AGED-FOUNDER",
+      "first": "personal.order.limit",
+      "second": "labor.accept",
+      "secondReceipt": "SOCIAL_REJECTED:FOCUS_CONFLICT",
+      "retryReceipt": "RECORDED",
+      "endPosition": 178
+    },
+    {
+      "journalSha256": "bf175b5bdc48cd410ac1fe56ff4f2dc12243b49a06394af4dd50878b743c885e",
+      "account": "HOUSE-NINA",
+      "first": "labor.accept",
+      "second": "personal.order.limit",
+      "secondReceipt": "SOCIAL_REJECTED:FOCUS_CONFLICT",
+      "retryReceipt": "RECORDED",
+      "endPosition": 177
+    },
+    {
+      "journalSha256": "7f0464a8ca3a2aadef58437517266b8d2e75128489a34dc24cf6f2ed9fed654e",
+      "account": "AGED-FOUNDER",
+      "first": "labor.accept",
+      "second": "personal.order.limit",
+      "secondReceipt": "SOCIAL_REJECTED:FOCUS_CONFLICT",
+      "retryReceipt": "RECORDED",
+      "endPosition": 178
+    }
+  ],
+  "legacyModels": [
+    {
+      "sequence": "trade-first",
+      "oldAndNewOpeningBytesEqual": true,
+      "539a3e4Original": {
+        "originalRevision": "539a3e4",
+        "first": "personal.order.limit",
+        "firstDue": 34263000,
+        "firstResult": "ACCEPTED",
+        "second": "labor.accept",
+        "secondDue": 34321000,
+        "secondResult": "ACCEPTED",
+        "endPosition": 173
+      },
+      "firstInputSha256": "b97bd39415e33d0ac6aae2c3ff046130e7602439b5fde10140dbb9eefacc66d1",
+      "secondInputSha256": "81cb07ffc1f9e75f046afbf35f77c02896d5e7c42c7d20c5face143ba78d34ce",
+      "childParentAndSealedPrefixByteIdentical": true
+    },
+    {
+      "sequence": "labor-first",
+      "oldAndNewOpeningBytesEqual": true,
+      "539a3e4Original": {
+        "originalRevision": "539a3e4",
+        "first": "labor.accept",
+        "firstDue": 34321000,
+        "firstResult": "ACCEPTED",
+        "second": "personal.order.limit",
+        "secondDue": 34263000,
+        "secondResult": "ACCEPTED",
+        "endPosition": 173
+      },
+      "firstInputSha256": "b97bd39415e33d0ac6aae2c3ff046130e7602439b5fde10140dbb9eefacc66d1",
+      "secondInputSha256": "b09fc95121bec94db67b6af647c5c676c6199df5daf780141badcdbf045ebf0e",
+      "childParentAndSealedPrefixByteIdentical": true
+    }
+  ],
+  "legacyManual": {
+    "oldOrderResult": "ACCEPTED",
+    "oldOrderPosition": 166,
+    "oldOrderTimeMillis": 34262000,
+    "oldLaborResult": "ACCEPTED",
+    "strictReopenedPosition": 168,
+    "childParentAndSealedPrefixByteIdenticalAfterStrictReopen": true
+  },
+  "java": {
+    "found": 4,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  }
+}

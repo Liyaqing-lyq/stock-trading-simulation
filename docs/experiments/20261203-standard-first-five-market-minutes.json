@@ -1,0 +1,232 @@
+{
+  "sourceCommit": "9f2747360b902c9e55f306114ac0ba515927f1cb",
+  "openingType": "independent-standard-calibration",
+  "cutRule": "first confirmed frame with time >= 09:35",
+  "targetMillis": 34500000,
+  "runId": "web-ten-company-autonomy-v25",
+  "journalSHA256": "f903ebc3e227098e0979543020a59cc26520ffa658e0a3961876a2926d891836",
+  "intervalEnd": {
+    "position": 4214,
+    "timeMillis": 34500000
+  },
+  "marketOpenMillis": 300000,
+  "settledTotals": {
+    "fills": 0,
+    "shares": 0,
+    "turnover": 0
+  },
+  "completeMinutes": {
+    "scope": "登记证券的交易日历、首日 HY1 停牌、交易所永久关闭和已记录的发行人处置。逐笔统计按确认帧区间，完整分钟按世界钟 [分钟起点, 下一分钟起点)，不评价个人下单资格和价格带。",
+    "permanentClose": null,
+    "issuerResolutionHalts": {},
+    "bySymbol": {
+      "AGED": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "BNK1": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "CUFE-A": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "DIGITAL": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "HY1": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "MS1": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "MT1": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "MV1": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "PH1": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      },
+      "RESOURCE": {
+        "eligibleMinutes": 5,
+        "minutesWithTrades": 0,
+        "eligibleAdjacentPairs": 4,
+        "comparableAdjacentPairs": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "completeMinuteFills": 0,
+        "completeMinuteShares": 0,
+        "completeMinuteTurnover": "0.00",
+        "incompleteMinuteFills": 0,
+        "incompleteMinuteShares": 0,
+        "incompleteMinuteTurnover": "0.00"
+      }
+    },
+    "totals": {
+      "eligibleMinutes": 50,
+      "minutesWithTrades": 0,
+      "eligibleAdjacentPairs": 40,
+      "comparableAdjacentPairs": 0,
+      "up": 0,
+      "down": 0,
+      "flat": 0,
+      "completeMinuteFills": 0,
+      "completeMinuteShares": 0,
+      "completeMinuteTurnover": "0.00",
+      "incompleteMinuteFills": 0,
+      "incompleteMinuteShares": 0,
+      "incompleteMinuteTurnover": "0.00"
+    }
+  },
+  "closingNonemptyBooks": {
+    "CUFE-A": {
+      "bestBid": null,
+      "bestBidQuantity": 0,
+      "bestAsk": "9.00",
+      "bestAskQuantity": 50,
+      "totalBuyQuantity": 0,
+      "totalSellQuantity": 50
+    }
+  },
+  "quotePresence": {
+    "CUFE-A": {
+      "bid": false,
+      "ask": true,
+      "bothAtSameCut": false
+    }
+  },
+  "largestOwnerPairShare": {
+    "fills": null,
+    "shares": null,
+    "turnover": null
+  },
+  "nativeExchangeReports": [
+    {
+      "taskId": "decT:23:person-decision:nina:32:23",
+      "commandId": "dec:23:person-decision:nina:32:23",
+      "kind": "EXCHANGE_ORDER_V1",
+      "accepted": true,
+      "reason": "ACCEPTED",
+      "orderId": 1,
+      "tradeIds": [],
+      "cancelledOrderIds": [],
+      "timeMillis": 34203000,
+      "position": 2877,
+      "ownerId": "nina",
+      "ownerKind": "PERSON",
+      "orderSide": "SELL",
+      "symbol": "CUFE-A",
+      "cumulativeOrderStatus": "ACTIVE",
+      "modelActionId": "person-decision:nina:32"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "scope": "两个合法人工接管分支，实际DeepSeek在各分支一次自主选择。供应商本身可能产生不同采样；不用于估计成交概率、需求弹性或说明原盘走势。",
+  "frozen": "978224ee68185bbc5cb1adb93569b40dde31ad53",
+  "userDifferences": [
+    "/profile/market/8/bestAsk"
+  ],
+  "transmittedBodyComparison": {
+    "length": 44138,
+    "differingBytes": 1,
+    "differentByteOffsets": [
+      30069
+    ],
+    "identicalSystemMessage": true,
+    "allOtherFieldsEqual": true
+  },
+  "historicalComparisonLimit": "原盘提供三个个人的市场专属提示，接管分支原生关闭；新增的Nina委托按法定工时使Omar于09:31:33获唤醒。这些差异只影响与历史比较，两实验臂相同。",
+  "sourcePosition": 72,
+  "sourcePrefixSha256": "5089f16d87f20e2f171f16089f7e98a8436779966fa2272a1e1e76ae6f927efd",
+  "sourceReport": "logs/operating-cycle/20261203-omar-ph1-quote-choice/results.json",
+  "sourceReportSha256": "1f9a6e8c76b7c55215c0cbdc285cdb436437cacff5ff92c7cdc9ff94dff53577",
+  "arms": {
+    "low": {
+      "sellerAsk": "9.00",
+      "sellerQuantity": 5,
+      "wakePosition": 76,
+      "wakeMillis": 34293000,
+      "ownCashBefore": "2000.00",
+      "cashAfter": "1955.00",
+      "trades": [
+        {
+          "tradeId": 1,
+          "symbol": "PH1",
+          "price": 9,
+          "quantity": 5,
+          "buyOrderId": 3,
+          "sellOrderId": 2,
+          "buyAccountId": "HOUSE-OMAR",
+          "sellAccountId": "HOUSE-NINA",
+          "timeMillis": 34296000
+        }
+      ],
+      "strict": {
+        "sameState": true,
+        "position": 80,
+        "sha256": "6565a6e260437eaec793584823e5be0dccffd56ec142e8cc76f934c35cf273d4",
+        "sameBytes": true
+      },
+      "httpRequestSha256": "e44a19e49d174dd408b447c48ef1ae851a59e61b50ae0e892546f07d54336ac7",
+      "tool": "personal.order.limit",
+      "args": {
+        "accountId": "HOUSE-OMAR",
+        "symbol": "PH1",
+        "side": "BUY",
+        "limitPrice": "9.00",
+        "quantity": 5
+      },
+      "providerOutcome": "COMPLETE"
+    },
+    "high": {
+      "sellerAsk": "9.50",
+      "sellerQuantity": 5,
+      "wakePosition": 76,
+      "wakeMillis": 34293000,
+      "ownCashBefore": "2000.00",
+      "cashAfter": "2000.00",
+      "trades": [],
+      "strict": {
+        "sameState": true,
+        "position": 80,
+        "sha256": "c93b3b6d8c8c2f10bd68738167baafe17363e25eb2fe916c2645c380b629cbfc",
+        "sameBytes": true
+      },
+      "httpRequestSha256": "207b769c2004fc1dcdc926ff088c3bbfb3d7fdc3bfb1df44c549aa66e005ddc0",
+      "tool": "role.library.search",
+      "args": {
+        "query": "进修 课程 教材 报名"
+      },
+      "providerOutcome": "COMPLETE"
+    }
+  }
+}

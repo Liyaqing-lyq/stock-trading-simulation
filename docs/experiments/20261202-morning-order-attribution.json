@@ -1,0 +1,1140 @@
+{
+  "source": {
+    "frame": 4849,
+    "timeMillis": 41400000,
+    "journalSha256": "4bde408e8efe6180e49c6ad24683254e5429a866b04b2d77ab52ca960c71dd85",
+    "stateHash": "820ffa4302fccdc15c38cd13024f05f21734db5139a03ba3a17e620be37ac4b5"
+  },
+  "verifiedMarketRows": 10780,
+  "stageBounds": [
+    [
+      330,
+      "three"
+    ],
+    [
+      2153,
+      "firstAll"
+    ],
+    [
+      2313,
+      "seven"
+    ],
+    [
+      2322,
+      "registrations"
+    ],
+    [
+      3476,
+      "sixteen"
+    ],
+    [
+      4849,
+      "lastAll"
+    ]
+  ],
+  "stageSummary": {
+    "three": {
+      "orders": 12,
+      "accounts": {
+        "HOUSE-NINA": 5,
+        "HOUSE-OMAR": 4,
+        "INV": 3
+      },
+      "fills": 5,
+      "volume": 46,
+      "providers": 61,
+      "subjects": 3,
+      "quoteRows": {
+        "CUFE-A": 58,
+        "PH1": 56,
+        "MS1": 26,
+        "HY1": 25,
+        "RESOURCE": 21,
+        "AGED": 34
+      }
+    },
+    "firstAll": {
+      "orders": 1,
+      "accounts": {
+        "HOUSE-OMAR": 1
+      },
+      "fills": 0,
+      "volume": 0,
+      "providers": 400,
+      "subjects": 60,
+      "quoteRows": {
+        "CUFE-A": 400,
+        "PH1": 400,
+        "AGED": 400
+      }
+    },
+    "seven": {
+      "orders": 0,
+      "accounts": {},
+      "fills": 0,
+      "volume": 0,
+      "providers": 19,
+      "subjects": 7,
+      "quoteRows": {
+        "CUFE-A": 19,
+        "PH1": 19,
+        "AGED": 1
+      }
+    },
+    "registrations": {
+      "orders": 0,
+      "accounts": {},
+      "fills": 0,
+      "volume": 0,
+      "providers": 0,
+      "subjects": 0,
+      "quoteRows": {}
+    },
+    "sixteen": {
+      "orders": 2,
+      "accounts": {
+        "HOUSE-NINA": 2
+      },
+      "fills": 0,
+      "volume": 0,
+      "providers": 267,
+      "subjects": 16,
+      "quoteRows": {
+        "CUFE-A": 267,
+        "PH1": 267
+      }
+    },
+    "lastAll": {
+      "orders": 10,
+      "accounts": {
+        "INV": 1,
+        "HOUSE-NINA": 5,
+        "HOUSE-OMAR": 4
+      },
+      "fills": 4,
+      "volume": 59,
+      "providers": 331,
+      "subjects": 29,
+      "quoteRows": {
+        "CUFE-A": 331,
+        "PH1": 331,
+        "HY1": 35,
+        "RESOURCE": 298,
+        "DIGITAL": 17,
+        "BNK1": 245
+      }
+    }
+  },
+  "symbols": {
+    "AGED": {
+      "buy": {
+        "count": 2,
+        "quantity": 68,
+        "limitHistogram": {
+          "9.00": 2
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-OMAR": 1,
+          "INV": 1
+        }
+      },
+      "sell": {
+        "count": 1,
+        "quantity": 25,
+        "limitHistogram": {
+          "9.00": 1
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-NINA": 1
+        }
+      },
+      "fills": 2,
+      "volume": 25,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {
+            "PERSONAL": 34
+          },
+          "uniquePeople": 3,
+          "uniqueAttempts": 34
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {
+            "OTHER": 353,
+            "FUND": 19,
+            "PERSONAL": 28
+          },
+          "uniquePeople": 60,
+          "uniqueAttempts": 400
+        },
+        {
+          "stage": "seven",
+          "byRole": {
+            "PERSONAL": 1
+          },
+          "uniquePeople": 1,
+          "uniqueAttempts": 1
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        }
+      ]
+    },
+    "BNK1": {
+      "buy": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "sell": {
+        "count": 1,
+        "quantity": 5,
+        "limitHistogram": {
+          "13.50": 1
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-NINA": 1
+        }
+      },
+      "fills": 0,
+      "volume": 0,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {
+            "PERSONAL": 44,
+            "OTHER": 143,
+            "FUND": 58
+          },
+          "uniquePeople": 20,
+          "uniqueAttempts": 245
+        }
+      ]
+    },
+    "CUFE-A": {
+      "buy": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "sell": {
+        "count": 6,
+        "quantity": 305,
+        "limitHistogram": {
+          "9.00": 2,
+          "10.50": 1,
+          "10.00": 2,
+          "9.99": 1
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-NINA": 4,
+          "INV": 1,
+          "HOUSE-OMAR": 1
+        }
+      },
+      "fills": 0,
+      "volume": 0,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {
+            "PERSONAL": 58
+          },
+          "uniquePeople": 3,
+          "uniqueAttempts": 58
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {
+            "OTHER": 353,
+            "FUND": 19,
+            "PERSONAL": 28
+          },
+          "uniquePeople": 60,
+          "uniqueAttempts": 400
+        },
+        {
+          "stage": "seven",
+          "byRole": {
+            "PERSONAL": 9,
+            "FUND": 10
+          },
+          "uniquePeople": 7,
+          "uniqueAttempts": 19
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {
+            "FOUNDER": 95,
+            "FUND": 136,
+            "PERSONAL": 36
+          },
+          "uniquePeople": 16,
+          "uniqueAttempts": 267
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {
+            "OTHER": 187,
+            "FUND": 83,
+            "PERSONAL": 61
+          },
+          "uniquePeople": 29,
+          "uniqueAttempts": 331
+        }
+      ]
+    },
+    "DIGITAL": {
+      "buy": {
+        "count": 2,
+        "quantity": 25,
+        "limitHistogram": {
+          "9.00": 2
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-OMAR": 2
+        }
+      },
+      "sell": {
+        "count": 1,
+        "quantity": 25,
+        "limitHistogram": {
+          "9.00": 1
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-NINA": 1
+        }
+      },
+      "fills": 2,
+      "volume": 25,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {
+            "PERSONAL": 5,
+            "OTHER": 4,
+            "FUND": 8
+          },
+          "uniquePeople": 9,
+          "uniqueAttempts": 17
+        }
+      ]
+    },
+    "HY1": {
+      "buy": {
+        "count": 2,
+        "quantity": 25,
+        "limitHistogram": {
+          "9.00": 2
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-OMAR": 2
+        }
+      },
+      "sell": {
+        "count": 2,
+        "quantity": 25,
+        "limitHistogram": {
+          "9.00": 2
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-NINA": 2
+        }
+      },
+      "fills": 2,
+      "volume": 25,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {
+            "PERSONAL": 25
+          },
+          "uniquePeople": 3,
+          "uniqueAttempts": 25
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {
+            "OTHER": 9,
+            "PERSONAL": 10,
+            "FUND": 16
+          },
+          "uniquePeople": 10,
+          "uniqueAttempts": 35
+        }
+      ]
+    },
+    "MS1": {
+      "buy": {
+        "count": 1,
+        "quantity": 60,
+        "limitHistogram": {
+          "9.00": 1
+        },
+        "market": 0,
+        "accounts": {
+          "INV": 1
+        }
+      },
+      "sell": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "fills": 0,
+      "volume": 0,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {
+            "PERSONAL": 26
+          },
+          "uniquePeople": 3,
+          "uniqueAttempts": 26
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        }
+      ]
+    },
+    "MT1": {
+      "buy": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "sell": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "fills": 0,
+      "volume": 0,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        }
+      ]
+    },
+    "MV1": {
+      "buy": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "sell": {
+        "count": 0,
+        "quantity": 0,
+        "limitHistogram": {},
+        "market": 0,
+        "accounts": {}
+      },
+      "fills": 0,
+      "volume": 0,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        }
+      ]
+    },
+    "PH1": {
+      "buy": {
+        "count": 1,
+        "quantity": 8,
+        "limitHistogram": {
+          "9.00": 1
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-OMAR": 1
+        }
+      },
+      "sell": {
+        "count": 1,
+        "quantity": 5,
+        "limitHistogram": {
+          "9.00": 1
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-NINA": 1
+        }
+      },
+      "fills": 1,
+      "volume": 5,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {
+            "PERSONAL": 56
+          },
+          "uniquePeople": 3,
+          "uniqueAttempts": 56
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {
+            "OTHER": 353,
+            "FUND": 19,
+            "PERSONAL": 28
+          },
+          "uniquePeople": 60,
+          "uniqueAttempts": 400
+        },
+        {
+          "stage": "seven",
+          "byRole": {
+            "PERSONAL": 9,
+            "FUND": 10
+          },
+          "uniquePeople": 7,
+          "uniqueAttempts": 19
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {
+            "FOUNDER": 95,
+            "FUND": 136,
+            "PERSONAL": 36
+          },
+          "uniquePeople": 16,
+          "uniqueAttempts": 267
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {
+            "OTHER": 187,
+            "FUND": 83,
+            "PERSONAL": 61
+          },
+          "uniquePeople": 29,
+          "uniqueAttempts": 331
+        }
+      ]
+    },
+    "RESOURCE": {
+      "buy": {
+        "count": 3,
+        "quantity": 46,
+        "limitHistogram": {
+          "9.00": 3
+        },
+        "market": 0,
+        "accounts": {
+          "HOUSE-OMAR": 2,
+          "INV": 1
+        }
+      },
+      "sell": {
+        "count": 2,
+        "quantity": 25,
+        "limitHistogram": {
+          "9.00": 1
+        },
+        "market": 1,
+        "accounts": {
+          "HOUSE-NINA": 2
+        }
+      },
+      "fills": 2,
+      "volume": 25,
+      "simultaneousBidAskSnapshots": 0,
+      "observations": [
+        {
+          "stage": "three",
+          "byRole": {
+            "PERSONAL": 21
+          },
+          "uniquePeople": 3,
+          "uniqueAttempts": 21
+        },
+        {
+          "stage": "firstAll",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "seven",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "registrations",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "sixteen",
+          "byRole": {},
+          "uniquePeople": 0,
+          "uniqueAttempts": 0
+        },
+        {
+          "stage": "lastAll",
+          "byRole": {
+            "OTHER": 161,
+            "PERSONAL": 59,
+            "FUND": 78
+          },
+          "uniquePeople": 20,
+          "uniqueAttempts": 298
+        }
+      ]
+    }
+  },
+  "trades": [
+    {
+      "position": 243,
+      "stage": "three",
+      "tradeId": 1,
+      "symbol": "AGED",
+      "price": "9.00",
+      "quantity": 8,
+      "buyOrderId": 7,
+      "sellOrderId": 9,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 35049000,
+      "maker": 7,
+      "taker": 9,
+      "makerAccount": "HOUSE-OMAR",
+      "takerAccount": "HOUSE-NINA",
+      "takerSide": "SELL",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 171,
+      "eligiblePassiveOrderIds": [
+        7,
+        8
+      ],
+      "depthBefore": {
+        "BUY": [
+          [
+            "9.00",
+            68
+          ]
+        ],
+        "SELL": []
+      }
+    },
+    {
+      "position": 243,
+      "stage": "three",
+      "tradeId": 2,
+      "symbol": "AGED",
+      "price": "9.00",
+      "quantity": 17,
+      "buyOrderId": 8,
+      "sellOrderId": 9,
+      "buyAccountId": "INV",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 35049000,
+      "maker": 8,
+      "taker": 9,
+      "makerAccount": "INV",
+      "takerAccount": "HOUSE-NINA",
+      "takerSide": "SELL",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 235,
+      "eligiblePassiveOrderIds": [
+        8
+      ],
+      "depthBefore": {
+        "BUY": [
+          [
+            "9.00",
+            60
+          ]
+        ],
+        "SELL": []
+      }
+    },
+    {
+      "position": 247,
+      "stage": "three",
+      "tradeId": 3,
+      "symbol": "HY1",
+      "price": "9.00",
+      "quantity": 8,
+      "buyOrderId": 5,
+      "sellOrderId": 10,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 35052000,
+      "maker": 5,
+      "taker": 10,
+      "makerAccount": "HOUSE-OMAR",
+      "takerAccount": "HOUSE-NINA",
+      "takerSide": "SELL",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 133,
+      "eligiblePassiveOrderIds": [
+        5
+      ],
+      "depthBefore": {
+        "BUY": [
+          [
+            "9.00",
+            8
+          ]
+        ],
+        "SELL": []
+      }
+    },
+    {
+      "position": 251,
+      "stage": "three",
+      "tradeId": 4,
+      "symbol": "RESOURCE",
+      "price": "9.00",
+      "quantity": 8,
+      "buyOrderId": 6,
+      "sellOrderId": 11,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 35055000,
+      "maker": 6,
+      "taker": 11,
+      "makerAccount": "HOUSE-OMAR",
+      "takerAccount": "HOUSE-NINA",
+      "takerSide": "SELL",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 155,
+      "eligiblePassiveOrderIds": [
+        6
+      ],
+      "depthBefore": {
+        "BUY": [
+          [
+            "9.00",
+            8
+          ]
+        ],
+        "SELL": []
+      }
+    },
+    {
+      "position": 255,
+      "stage": "three",
+      "tradeId": 5,
+      "symbol": "PH1",
+      "price": "9.00",
+      "quantity": 5,
+      "buyOrderId": 2,
+      "sellOrderId": 12,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 35058000,
+      "maker": 2,
+      "taker": 12,
+      "makerAccount": "HOUSE-OMAR",
+      "takerAccount": "HOUSE-NINA",
+      "takerSide": "SELL",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 76,
+      "eligiblePassiveOrderIds": [
+        2
+      ],
+      "depthBefore": {
+        "BUY": [
+          [
+            "9.00",
+            8
+          ]
+        ],
+        "SELL": []
+      }
+    },
+    {
+      "position": 3659,
+      "stage": "lastAll",
+      "tradeId": 6,
+      "symbol": "RESOURCE",
+      "price": "9.00",
+      "quantity": 17,
+      "buyOrderId": 16,
+      "sellOrderId": 17,
+      "buyAccountId": "INV",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 40829000,
+      "maker": 16,
+      "taker": 17,
+      "makerAccount": "INV",
+      "takerAccount": "HOUSE-NINA",
+      "takerSide": "SELL",
+      "takerType": "MARKET",
+      "takerLimit": null,
+      "makerCreated": 3610,
+      "eligiblePassiveOrderIds": [
+        16
+      ],
+      "depthBefore": {
+        "BUY": [
+          [
+            "9.00",
+            24
+          ]
+        ],
+        "SELL": []
+      }
+    },
+    {
+      "position": 3792,
+      "stage": "lastAll",
+      "tradeId": 7,
+      "symbol": "DIGITAL",
+      "price": "9.00",
+      "quantity": 10,
+      "buyOrderId": 22,
+      "sellOrderId": 20,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 40841000,
+      "maker": 20,
+      "taker": 22,
+      "makerAccount": "HOUSE-NINA",
+      "takerAccount": "HOUSE-OMAR",
+      "takerSide": "BUY",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 3760,
+      "eligiblePassiveOrderIds": [
+        20
+      ],
+      "depthBefore": {
+        "BUY": [],
+        "SELL": [
+          [
+            "9.00",
+            25
+          ]
+        ]
+      }
+    },
+    {
+      "position": 3821,
+      "stage": "lastAll",
+      "tradeId": 8,
+      "symbol": "DIGITAL",
+      "price": "9.00",
+      "quantity": 15,
+      "buyOrderId": 23,
+      "sellOrderId": 20,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 40844000,
+      "maker": 20,
+      "taker": 23,
+      "makerAccount": "HOUSE-NINA",
+      "takerAccount": "HOUSE-OMAR",
+      "takerSide": "BUY",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 3760,
+      "eligiblePassiveOrderIds": [
+        20
+      ],
+      "depthBefore": {
+        "BUY": [],
+        "SELL": [
+          [
+            "9.00",
+            15
+          ]
+        ]
+      }
+    },
+    {
+      "position": 3850,
+      "stage": "lastAll",
+      "tradeId": 9,
+      "symbol": "HY1",
+      "price": "9.00",
+      "quantity": 17,
+      "buyOrderId": 24,
+      "sellOrderId": 19,
+      "buyAccountId": "HOUSE-OMAR",
+      "sellAccountId": "HOUSE-NINA",
+      "timeMillis": 40847000,
+      "maker": 19,
+      "taker": 24,
+      "makerAccount": "HOUSE-NINA",
+      "takerAccount": "HOUSE-OMAR",
+      "takerSide": "BUY",
+      "takerType": "LIMIT",
+      "takerLimit": "9.00",
+      "makerCreated": 3726,
+      "eligiblePassiveOrderIds": [
+        19
+      ],
+      "depthBefore": {
+        "BUY": [],
+        "SELL": [
+          [
+            "9.00",
+            17
+          ]
+        ]
+      }
+    }
+  ],
+  "frozenInputChecks": [
+    {
+      "attempt": "ATT-750",
+      "frozen": "20261202-founder-live-3481c99",
+      "result": "ATT-750 original=BAD_DELIBERATION singleFieldOmission=VALID argsUnchanged=true"
+    },
+    {
+      "attempt": "ATT-779",
+      "frozen": "20261202-founder-full-81d19b2",
+      "result": "ATT-779 original=BAD_DELIBERATION singleFieldOmission=VALID argsUnchanged=true"
+    },
+    {
+      "attempt": "ATT-783",
+      "frozen": "20261202-founder-full-81d19b2",
+      "result": "ATT-783 original=VALID singleFieldOmission=VALID argsUnchanged=true"
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "title": "Investor 午后首笔 RESOURCE 买单",
+  "runId": "web-ten-company-autonomy-v25",
+  "software": "21c48b269c02382b306ac1c0b0109ff289f4082f",
+  "extent": {
+    "nativePosition": 7967,
+    "timeMillis": 47228205,
+    "clock": "13:07:08.205",
+    "bytes": 95589242,
+    "physicalPrefixSHA256": "39e5f1c386ceea057850eafbfe5e3f6473f45719beaeaf2e38846a0f27136d34",
+    "nativeStateDigest": "c0534f764fde9135860bb8b0389b751054378a5ee57ca6202d2e1706f15cef46",
+    "source": "logs/web-workbench/world-ten-company-autonomy-v25.journal",
+    "sealedPredecessor7609": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "verification": "仅读取至第7967帧。核对5843及7609已封字节、后继帧长度与校验码、原生状态摘要连续；从已核账户/交易所状态应用两科目差量。"
+  },
+  "chain": {
+    "person": "investor",
+    "account": "INV",
+    "actionId": "person-decision:investor:132",
+    "attemptId": "ATT-1806",
+    "attemptNo": 1,
+    "provider": "DEEPSEEK_HTTP",
+    "model": "deepseek-flash",
+    "providerPolicy": "deepseek-thinking-high-v1",
+    "observation": [
+      7962,
+      47225205,
+      "13:07:05.205"
+    ],
+    "opened": 7963,
+    "dispatch": 7964,
+    "reply": 7965,
+    "scheduledTask": "decT:28:person-decision:investor:132:28",
+    "toolContract": "role-decision-tools-v6",
+    "nativeInputDigest": "84864f7bf9853c7b000b458f6b16114d85d67ada159b330af33c93415a6fa52e",
+    "userTextSHA256": "e62593ee8e653398427f9be0d0dacc19ec149cb6d7c4d0aad6909ac90336e3f0",
+    "systemTextSHA256": "ee5b2b9aa009db9915aa461adb194bc9e4ed1ef8671db2f3f0105f77a61b7971",
+    "responseSHA256": "4100ad7a2bc57b7c90baf3835eaf8da43f17287f65189c744769a1b97b13d373",
+    "systemAudit": "logs/web-workbench/market-mandates/investor-50657fc97d28e0be81ce5f5d998f8436ed0259077b20bf380b5b7a3b3ed45f0e.json",
+    "dispatchToRecordedMillis": 13857,
+    "usage": {
+      "attempts": 1,
+      "inputTokens": 25319,
+      "outputTokens": 1988,
+      "cost": null,
+      "costStatus": "UNKNOWN"
+    },
+    "decisionRaw": {
+      "tool": "personal.order.limit",
+      "args": {
+        "accountId": "INV",
+        "symbol": "RESOURCE",
+        "side": "BUY",
+        "limitPrice": "9.00",
+        "quantity": 15
+      },
+      "decision": {
+        "objective": "person:investor",
+        "basis": "开市核对：可用现金4595.00，旧房维修首笔预留4400.00，可动余款约195.00；CUFE-A 324股中200股挂卖冻结、余124股无买盘（卖价9.99）不宜压价；RESOURCE在簿买单余7股仅冻结63.00，盘口买价9.00、无卖价，且低于章程对具名投资人10.00元认购价，参考价亦为9.00之一。故以9.00补15股（135.00），成交后可用仍不低于4460.00，维持预留与集中度安全边际。",
+        "reviewAfterMillis": 600000
+      }
+    }
+  },
+  "cash": {
+    "before": {
+      "totalCash": "4658.00",
+      "reservedByBuyOrders": "63.00",
+      "tradingAvailable": "4595.00",
+      "withdrawable": "4595.00",
+      "householdTarget": "4400.00",
+      "cashAboveHouseholdTarget": "195.00"
+    },
+    "immediatelyBeforeSameAt7966": true,
+    "newOrderHold": "135.00",
+    "after": {
+      "totalCash": "4658.00",
+      "reservedByBuyOrders": "198.00",
+      "tradingAvailable": "4460.00",
+      "withdrawable": "4460.00",
+      "householdTarget": "4400.00",
+      "cashAboveHouseholdTarget": "60.00"
+    },
+    "unsettledSaleCashAtObservation": "0.00",
+    "interpretation": "4400元是个人维修目标，订单按限价×未成交股数冻结现金。账面现金未变化，可用与可转出余额均比目标多60元。"
+  },
+  "ownedBefore": {
+    "holdings": [
+      {
+        "accountId": "INV",
+        "symbol": "AGED",
+        "quantity": 77,
+        "frozen": 0,
+        "available": 60
+      },
+      {
+        "accountId": "INV",
+        "symbol": "BNK1",
+        "quantity": 12,
+        "frozen": 0,
+        "available": 12
+      },
+      {
+        "accountId": "INV",
+        "symbol": "CUFE-A",
+        "quantity": 324,
+        "frozen": 200,
+        "available": 124
+      },
+      {
+        "accountId": "INV",
+        "symbol": "DIGITAL",
+        "quantity": 60,
+        "frozen": 0,
+        "available": 60
+      },
+      {
+        "accountId": "INV",
+        "symbol": "HY1",
+        "quantity": 60,
+        "frozen": 0,
+        "available": 60
+      },
+      {
+        "accountId": "INV",
+        "symbol": "MS1",
+        "quantity": 12,
+        "frozen": 0,
+        "available": 12
+      },
+      {
+        "accountId": "INV",
+        "symbol": "MT1",
+        "quantity": 19,
+        "frozen": 0,
+        "available": 19
+      },
+      {
+        "accountId": "INV",
+        "symbol": "MV1",
+        "quantity": 10,
+        "frozen": 0,
+        "available": 10
+      },
+      {
+        "accountId": "INV",
+        "symbol": "PH1",
+        "quantity": 12,
+        "frozen": 0,
+        "available": 12
+      },
+      {
+        "accountId": "INV",
+        "symbol": "RESOURCE",
+        "quantity": 77,
+        "frozen": 0,
+        "available": 60
+      }
+    ],
+    "openOrders": [
+      {
+        "orderRef": "INV/2",
+        "accountId": "INV",
+        "symbol": "CUFE-A",
+        "side": "SELL",
+        "limitPrice": "10.50",
+        "quantity": 100,
+        "filled": 0,
+        "remaining": 100,
+        "nativeOrderId": 4
+      },
+      {
+        "orderRef": "INV/4",
+        "accountId": "INV",
+        "symbol": "RESOURCE",
+        "side": "BUY",
+        "limitPrice": "9.00",
+        "quantity": 24,
+        "filled": 17,
+        "remaining": 7,
+        "nativeOrderId": 16
+      },
+      {
+        "orderRef": "INV/5",
+        "accountId": "INV",
+        "symbol": "CUFE-A",
+        "side": "SELL",
+        "limitPrice": "9.99",
+        "quantity": 50,
+        "filled": 0,
+        "remaining": 50,
+        "nativeOrderId": 26
+      },
+      {
+        "orderRef": "INV/6",
+        "accountId": "INV",
+        "symbol": "CUFE-A",
+        "side": "SELL",
+        "limitPrice": "9.99",
+        "quantity": 50,
+        "filled": 0,
+        "remaining": 50,
+        "nativeOrderId": 27
+      }
+    ],
+    "resourceBookCost": {
+      "accountId": "INV",
+      "symbol": "RESOURCE",
+      "averageCost": "9.7792",
+      "bookCost": "753.00"
+    }
+  },
+  "market": {
+    "actorVisibleAt7962": {
+      "symbol": "RESOURCE",
+      "lastPrice": "9.00",
+      "lastTradeQuantity": 17,
+      "lastTradeAtMillis": 40829000,
+      "bestBid": "9.00",
+      "bestAsk": null,
+      "bestBidQuantity": "21",
+      "bestAskQuantity": "0",
+      "priceBand": {
+        "basis": "10.00",
+        "source": "OPENING_REFERENCE",
+        "basisAtMillis": 0,
+        "lower": "9.00",
+        "upper": "11.00"
+      },
+      "referencePrice": "9.00",
+      "referenceSource": "TRADE",
+      "referenceAtMillis": 40829000,
+      "referenceAgeMillis": 6396205
+    },
+    "hourWindow": {
+      "fromMillis": 43625205,
+      "untilMillis": 47225205,
+      "stock": {
+        "symbol": "RESOURCE",
+        "minutes": [],
+        "tradeCount": 0,
+        "tradedMinutes": 0,
+        "volume": 0
+      }
+    },
+    "bookBefore": {
+      "bid": "9.00",
+      "bidShares": 21,
+      "ask": null,
+      "askShares": 0,
+      "verifiedContributingOrders": [
+        {
+          "orderId": 16,
+          "account": "INV",
+          "sharesRemaining": 7
+        },
+        {
+          "orderId": 25,
+          "account": "HOUSE-OMAR",
+          "sharesRemaining": 14
+        }
+      ]
+    },
+    "bookAfter": {
+      "bid": "9.00",
+      "bidShares": 36,
+      "ask": null,
+      "askShares": 0,
+      "verifiedContributingOrders": [
+        {
+          "orderId": 16,
+          "account": "INV",
+          "sharesRemaining": 7
+        },
+        {
+          "orderId": 25,
+          "account": "HOUSE-OMAR",
+          "sharesRemaining": 14
+        },
+        {
+          "orderId": 28,
+          "account": "INV",
+          "sharesRemaining": 15
+        }
+      ]
+    },
+    "resourceTradesThroughCutoff": [
+      {
+        "buyAccountId": "HOUSE-OMAR",
+        "buyOrderId": 6,
+        "price": "9.00",
+        "quantity": 8,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 11,
+        "symbol": "RESOURCE",
+        "timeMillis": 35055000,
+        "tradeId": 4
+      },
+      {
+        "buyAccountId": "INV",
+        "buyOrderId": 16,
+        "price": "9.00",
+        "quantity": 17,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 17,
+        "symbol": "RESOURCE",
+        "timeMillis": 40829000,
+        "tradeId": 6
+      }
+    ],
+    "orderStatus": "ACTIVE",
+    "filled": 0,
+    "receipt": {
+      "taskId": "decT:28:person-decision:investor:132:28",
+      "commandId": "dec:28:person-decision:investor:132:28",
+      "kind": "EXCHANGE_ORDER_V1",
+      "accepted": true,
+      "reason": "ACCEPTED",
+      "orderId": 28,
+      "tradeIds": [],
+      "cancelledOrderIds": [],
+      "timeMillis": 47228205,
+      "position": 7967
+    },
+    "totalAllSymbolTradesBeforeAndAfter": 9,
+    "afterFirstPM": true,
+    "chart": "原生买一9.00元已有真实余单；新增同价委托只增加盘口深度15股。卖一仍空。21c48b2的行情投影只在最优价格变动时产生报价变化，故本帧不产生新报价价格点、成交点、分钟K线或成交量柱。交易与盘口分图。",
+    "frozenCode": [
+      "src/main/java/edu/cufe/auction/web/MarketHistory.java#L143",
+      "src/main/resources/web/market-chart.js#L75",
+      "src/main/resources/web/app.js#L1650"
+    ]
+  },
+  "information": {
+    "frozenMarketField": "profile.market[RESOURCE] 上一笔与公开参考同取上午真实成交；现有买一和当日价格带的下限也都是9.00。10.00开局价格带基准与章程的10.00限额认购条款是两件事。",
+    "prompt": "实发系统提示要求本人核对生活预留、库存、公开报价和可用余款，自选标的与价格；未写RESOURCE或9.00/10.00。",
+    "charter": {
+      "docId": "company-governance:resources:1",
+      "version": 1,
+      "publishedFrame": 45,
+      "nativeReading": {
+        "position": 201,
+        "docId": "company-governance:resources:1",
+        "v": 1,
+        "readId": "READ-14",
+        "nativeResult": "COMPLETED"
+      },
+      "presentInThisBoundedReadBodies": false,
+      "term": "四席同意才生效；本人可用INV按10.00元认购，累计最多100股。"
+    },
+    "readArticle": {
+      "docId": "media-public:17:cross-border-desk:m:15:digital-manager:story-cross-border-desk-digital-manager-2",
+      "version": 1,
+      "completedAt": 42951200,
+      "nativeReading": {
+        "position": 6936,
+        "docId": "media-public:17:cross-border-desk:m:15:digital-manager:story-cross-border-desk-digital-manager-2",
+        "v": 1,
+        "readId": "READ-494",
+        "nativeResult": "COMPLETED"
+      },
+      "presentInFrozenInput": "profile.readExperiences[7].body",
+      "subject": "朔川资源限额要约的公开答复缺口：四席同意无记录、30日时钟与登记方式章程未载——澜衡银行处置条款仍只有条件与顺序",
+      "notes": "读到10元认购价及门槛，正文引述该具名者早先的7股余单，注明采访自述。"
+    },
+    "catalogOnly": {
+      "docId": "PDOC-PPOST-15:digital-manager:44:dec:34:person-decision:digital-manager:56:34",
+      "version": 1,
+      "title": "五次逐席约访均未送达：朔川资源限额要约的“四席同意”门槛仍无公开记录（本人采访记录，非发行人公告）",
+      "throughThisDecisionNativeCompletedReadingCount": 0,
+      "bodyInFrozenReadExperiences": false
+    },
+    "causalBoundary": "原答明确把家庭现金余量、在簿买价及已读的条件认购价用于解释下单。材料及引述存在，不能据此证明认购门槛已满足、公司有新增业绩、家庭已支出，或这张单改变了二级市场成交价。"
+  }
+}

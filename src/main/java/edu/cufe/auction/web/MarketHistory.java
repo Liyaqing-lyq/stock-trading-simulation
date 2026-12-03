@@ -1,12 +1,22 @@
 package edu.cufe.auction.web;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
+import edu.cufe.auction.model.Side;
+
+import edu.cufe.auction.world.RoleView;
 import edu.cufe.auction.world.WorldExchange;
+import edu.cufe.auction.world.WorldRuntime;
 
 /**
  * 真实成交 OHLC 聚合（只读、纯函数）。
@@ -19,6 +29,132 @@ import edu.cufe.auction.world.WorldExchange;
  * 不修改调用方传入的列表。</p>
  */
 public final class MarketHistory {
+
+    /** 将已授权证券的同帧成交聚合为公开行情，内部成交编号及交易账户不出现在响应中。 */
+    static Map<String,Object> personalBars(WorldRuntime.Snapshot snapshot, RoleView view, String symbol, String periodText,
+                                           boolean sessions) {
+        var quote = view.market().stream().filter(m -> m.symbol().equals(symbol)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("当前个人行情中没有该证券"));
+        Period period = Period.fromId(periodText);
+        var result = aggregate(snapshot.exchange().map(WorldExchange.State::trades).orElse(List.of()),
+                symbol, period, view.timeMillis(), snapshot.position());
+        var bars = new ArrayList<Map<String,Object>>();
+        for (var bar : result.bars()) {
+            var row = new LinkedHashMap<String,Object>();
+            row.put("startMillis", Long.toString(bar.startMillis()));
+            row.put("endMillis", bar.endMillis() == null ? null : Long.toString(bar.endMillis()));
+            row.put("complete", bar.complete());
+            row.put("open", bar.open().toPlainString());
+            row.put("high", bar.high().toPlainString());
+            row.put("low", bar.low().toPlainString());
+            row.put("close", bar.close().toPlainString());
+            row.put("volume", bar.volume() == null ? null : Long.toString(bar.volume()));
+            row.put("volumeStatus", bar.volumeStatus());
+            row.put("amount", bar.amount().toPlainString());
+            bars.add(row);
+        }
+        Map<String,Object> response = new LinkedHashMap<>(Map.of("selectedSymbol", symbol, "period", period.id(),
+                "timeMillis", Long.toString(view.timeMillis()), "available", snapshot.exchange().isPresent(),
+                "totalBars", Long.toString(result.totalBars()), "bars", bars, "orderBook", publicDepth(snapshot, symbol)));
+        var days = MinuteTradingDay.project(result, sessions, quote.issuerResolution(), snapshot.exchange().orElse(null));
+        if (!days.isEmpty()) response.put("minuteTradingDays", days);
+        return response;
+    }
+
+    static List<Map<String,String>> publicDepth(WorldRuntime.Snapshot snapshot, String symbol) {
+        var bids = new TreeMap<BigDecimal,BigInteger>(Comparator.reverseOrder());
+        var asks = new TreeMap<BigDecimal,BigInteger>();
+        var orders = snapshot.exchange().map(WorldExchange.State::orders).orElse(List.of());
+        for (var order : orders) {
+            if (order.live() && order.limitPrice() != null && order.symbol().equals(symbol)) {
+                var levels = order.side() == Side.BUY ? bids : asks;
+                levels.merge(order.limitPrice(), BigInteger.valueOf(order.remaining()), BigInteger::add);
+            }
+        }
+        var book = new ArrayList<Map<String,String>>();
+        for (var side : List.of(Side.BUY, Side.SELL)) {
+            var levels = side == Side.BUY ? bids : asks;
+            levels.entrySet().stream().limit(5).forEach(e -> book.add(Map.of(
+                    "side",side.name(),"price",e.getKey().toPlainString(),"quantity",e.getValue().toString())));
+        }
+        return book;
+    }
+
+    /**
+     * 确认帧最终有效的最优报价。空侧为 null。
+     * @param position 确认帧号
+     * @param timeMillis 执行世界毫秒
+     * @param bid 最高买价（元），或 null
+     * @param ask 最低卖价（元），或 null
+     */
+    public record QuoteChange(String position, String timeMillis, String bid, String ask) {}
+
+    record QuoteHistory(List<QuoteChange> changes, boolean complete, boolean truncated) {}
+    private record LevelChange(WorldExchange.OrderReport report, WorldExchange.Order order, int difference) {}
+
+    /** 从本证券实际入簿和退出的回执还原报价；部分成交或同价换单只在最优价变动时可见。 */
+    static QuoteHistory quoteHistory(WorldExchange.State exchange, String symbol) {
+        if (exchange == null || symbol == null) return new QuoteHistory(List.of(), true, false);
+        // 成交链按成交号排序。被动方最终全部成交时，最后一笔成交所在的帧为离簿时刻。
+        var lastFill = new HashMap<Long, Long>();
+        for (var trade : exchange.trades()) {
+            if (symbol.equals(trade.symbol())) {
+                lastFill.put(trade.buyOrderId(), trade.tradeId());
+                lastFill.put(trade.sellOrderId(), trade.tradeId());
+            }
+        }
+        var fills = new HashMap<Long, WorldExchange.OrderReport>();
+        var cancels = new HashMap<Long, WorldExchange.OrderReport>();
+        for (var report : exchange.reports().values()) {
+            if (!report.accepted()) continue;
+            for (long tradeId : report.tradeIds()) fills.put(tradeId, report);
+            for (long orderId : report.cancelledOrderIds()) cancels.put(orderId, report);
+        }
+        var levels = new ArrayList<LevelChange>();
+        for (var order : exchange.orders()) {
+            if (!symbol.equals(order.symbol()) || order.limitPrice() == null) continue;
+            var start = exchange.reports().get(order.taskId());
+            if (start == null || !Objects.equals(start.orderId(), order.orderId())) {
+                return new QuoteHistory(List.of(), false, false);
+            }
+            if (!WorldExchange.REASON_ACCEPTED.equals(start.reason())
+                    && !WorldExchange.REASON_PARTIALLY_FILLED.equals(start.reason())) continue;
+            levels.add(new LevelChange(start, order, 1));
+            if (order.live()) continue;
+            var end = order.status() == WorldExchange.OrderStatus.FILLED
+                    ? fills.get(lastFill.get(order.orderId())) : cancels.get(order.orderId());
+            // 旧任期结束、银行处置、除息超带等专用事件可能只记在原卷，并未记入订单回执。
+            if (end == null) return new QuoteHistory(List.of(), false, false);
+            levels.add(new LevelChange(end, order, -1));
+        }
+        levels.sort(Comparator.comparingLong(c -> c.report().position()));
+        var bids = new TreeMap<BigDecimal, Integer>(Comparator.reverseOrder());
+        var asks = new TreeMap<BigDecimal, Integer>();
+        var result = new ArrayDeque<QuoteChange>();
+        boolean truncated = false;
+        String previousBid = null, previousAsk = null;
+        for (int i = 0; i < levels.size();) {
+            var frame = levels.get(i).report();
+            do {
+                var level = levels.get(i++);
+                var book = level.order().side() == Side.BUY ? bids : asks;
+                BigDecimal price = level.order().limitPrice();
+                if (book.merge(price, level.difference(), Integer::sum) == 0) book.remove(price);
+            } while (i < levels.size() && levels.get(i).report().position() == frame.position());
+            String bid = bids.isEmpty() ? null : bids.firstKey().toPlainString();
+            String ask = asks.isEmpty() ? null : asks.firstKey().toPlainString();
+            if (!Objects.equals(previousBid, bid) || !Objects.equals(previousAsk, ask)) {
+                if (result.size() == MAX_BARS) {
+                    result.removeFirst();
+                    truncated = true;
+                }
+                result.addLast(new QuoteChange(Long.toString(frame.position()), Long.toString(frame.timeMillis()), bid, ask));
+                previousBid = bid;
+                previousAsk = ask;
+            }
+        }
+        return new QuoteHistory(List.copyOf(result), true, truncated);
+    }
 
     /** 单次响应最多保留的 bar 数。 */
     public static final int MAX_BARS = 500;

@@ -1,0 +1,62 @@
+﻿人物ID,开局姓名,财产主体ID,现有本人证券账户,开户身份资格,满足劳动者财产主体条件,可联系本人的人物ID,本人可联系的人物ID,此刻Bob可联系本人,此刻具备eng-a实际受邀条件
+aged-company-director-1,aged-company-director-1,,,否,否,"aged-company-director-2,aged-company-director-3,aged-company-director-4,aged-company-director-5","aged-company-director-2,aged-company-director-5",否,否
+aged-company-director-2,aged-company-director-2,,,否,否,aged-company-director-1,aged-company-director-1,否,否
+aged-company-director-3,aged-company-director-3,,,否,否,,aged-company-director-1,否,否
+aged-company-director-4,aged-company-director-4,,,否,否,,aged-company-director-1,否,否
+aged-company-director-5,aged-company-director-5,,,否,否,aged-company-director-1,aged-company-director-1,否,否
+aged-manager,aged-manager,,,否,否,,,否,否
+alice,甲,alice,,是,是,"bob,carol,dave,erin","bob,carol",是,否
+bea,调查编辑,bea,,是,是,"nina,omar","investor,nina,omar",否,否
+bob,乙,bob,,是,是,"alice,dave","alice,carol,dave",否,否
+carol,丙,carol,,是,是,"alice,bob,dave",alice,是,否
+dave,丁,dave,,是,是,bob,"alice,bob,carol",是,否
+digital-company-director-1,digital-company-director-1,,,否,否,"digital-company-director-2,digital-company-director-3,digital-company-director-4,digital-company-director-5",digital-company-director-4,否,否
+digital-company-director-2,digital-company-director-2,,,否,否,,digital-company-director-1,否,否
+digital-company-director-3,digital-company-director-3,,,否,否,,digital-company-director-1,否,否
+digital-company-director-4,digital-company-director-4,,,否,否,digital-company-director-1,digital-company-director-1,否,否
+digital-company-director-5,digital-company-director-5,,,否,否,,digital-company-director-1,否,否
+digital-manager,digital-manager,,,否,否,,investor,否,否
+ed,快讯编辑,ed,,是,是,,,否,否
+eng-a-customer-representative,EXP 栖构项目业主授权代表,,,否,否,,,否,否
+erin,戊,erin,,是,是,,alice,否,否
+frank,研发公司董事 frank,,,否,否,"grace,heidi,ivan,judy",,否,否
+grace,研发公司董事 grace,,,否,否,,frank,否,否
+heidi,研发公司董事 heidi,,,否,否,,frank,否,否
+hydro-director-1,hydro-director-1,,,否,否,"hydro-director-2,hydro-director-3,hydro-director-4,hydro-director-5",hydro-director-5,否,否
+hydro-director-2,hydro-director-2,,,否,否,,hydro-director-1,否,否
+hydro-director-3,hydro-director-3,,,否,否,,hydro-director-1,否,否
+hydro-director-4,hydro-director-4,,,否,否,,hydro-director-1,否,否
+hydro-director-5,hydro-director-5,,,否,否,hydro-director-1,hydro-director-1,否,否
+hydro-manager,hydro-manager,,,否,否,,investor,否,否
+investor,外部投资者,investor,INV,否,是,"bea,digital-manager,hydro-manager,mfgtech-mgr,mfgversa-mgr,resource-manager,rita,sam",resource-manager,否,否
+ivan,研发公司董事 ivan,,,否,否,,frank,否,否
+judy,研发公司董事 judy,,,否,否,,frank,否,否
+kate,研发公司经理候选人 kate,,,否,否,,,否,否
+mfgstruct-d1,三制造公司董事 mfgstruct-d1,,,否,否,"mfgstruct-d2,mfgstruct-d3,mfgstruct-d4,mfgstruct-d5",,否,否
+mfgstruct-d2,三制造公司董事 mfgstruct-d2,,,否,否,,mfgstruct-d1,否,否
+mfgstruct-d3,三制造公司董事 mfgstruct-d3,,,否,否,,mfgstruct-d1,否,否
+mfgstruct-d4,三制造公司董事 mfgstruct-d4,,,否,否,,mfgstruct-d1,否,否
+mfgstruct-d5,三制造公司董事 mfgstruct-d5,,,否,否,,"mfgstruct-d1,nina,omar",否,否
+mfgstruct-mgr,三制造公司经理候选人 mfgstruct-mgr,,,否,否,,,否,否
+mfgtech-d1,三制造公司董事 mfgtech-d1,,,否,否,"mfgtech-d2,mfgtech-d3,mfgtech-d4,mfgtech-d5",mfgtech-d2,否,否
+mfgtech-d2,三制造公司董事 mfgtech-d2,,,否,否,mfgtech-d1,mfgtech-d1,否,否
+mfgtech-d3,三制造公司董事 mfgtech-d3,,,否,否,,mfgtech-d1,否,否
+mfgtech-d4,三制造公司董事 mfgtech-d4,,,否,否,,mfgtech-d1,否,否
+mfgtech-d5,三制造公司董事 mfgtech-d5,,,否,否,,mfgtech-d1,否,否
+mfgtech-mgr,三制造公司经理候选人 mfgtech-mgr,,,否,否,,investor,否,否
+mfgversa-d1,三制造公司董事 mfgversa-d1,,,否,否,"mfgversa-d2,mfgversa-d3,mfgversa-d4,mfgversa-d5",mfgversa-d2,否,否
+mfgversa-d2,三制造公司董事 mfgversa-d2,,,否,否,mfgversa-d1,mfgversa-d1,否,否
+mfgversa-d3,三制造公司董事 mfgversa-d3,,,否,否,,mfgversa-d1,否,否
+mfgversa-d4,三制造公司董事 mfgversa-d4,,,否,否,,mfgversa-d1,否,否
+mfgversa-d5,三制造公司董事 mfgversa-d5,,,否,否,,mfgversa-d1,否,否
+mfgversa-mgr,三制造公司经理候选人 mfgversa-mgr,,,否,否,"nina,omar","investor,nina,omar",否,否
+nina,普通职员甲,nina,HOUSE-NINA,否,是,"bea,mfgstruct-d5,mfgversa-mgr,sam","bea,mfgversa-mgr,sam",否,否
+omar,普通职员乙,omar,HOUSE-OMAR,否,是,"bea,mfgstruct-d5,mfgversa-mgr,sam","bea,mfgversa-mgr,sam",否,否
+resource-director-1,resource-director-1,,,否,否,"resource-director-2,resource-director-3,resource-director-4,resource-director-5",resource-director-5,否,否
+resource-director-2,resource-director-2,,,否,否,,resource-director-1,否,否
+resource-director-3,resource-director-3,,,否,否,,resource-director-1,否,否
+resource-director-4,resource-director-4,,,否,否,,resource-director-1,否,否
+resource-director-5,resource-director-5,,,否,否,resource-director-1,resource-director-1,否,否
+resource-manager,resource-manager,,,否,否,investor,investor,否,否
+rita,快讯记者,rita,,是,是,,investor,否,否
+sam,调查记者,sam,,是,是,"nina,omar","investor,nina,omar",否,否

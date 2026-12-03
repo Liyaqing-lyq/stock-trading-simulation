@@ -1,0 +1,402 @@
+{
+  "calibration": {
+    "prefixSHA256": "b154dff5e5bd264c3ffdbbc46f8f34a7b1a891c2c10e07d5f21f3859be99f4e7",
+    "firstFrameAtOrBeyondTarget": {
+      "position": 6581,
+      "timeMillis": 35100000
+    },
+    "completeMinutes": {
+      "eligibleMinutes": 150,
+      "minutesWithTrades": 0,
+      "eligibleAdjacentPairs": 140,
+      "comparableAdjacentPairs": 0,
+      "up": 0,
+      "down": 0,
+      "flat": 0,
+      "completeMinuteFills": 0,
+      "completeMinuteShares": 0,
+      "completeMinuteTurnover": "0.00",
+      "incompleteMinuteFills": 0,
+      "incompleteMinuteShares": 0,
+      "incompleteMinuteTurnover": "0.00"
+    },
+    "marketOpenMillis": 900000,
+    "settled": {
+      "fills": 0,
+      "shares": 0,
+      "turnover": 0
+    },
+    "reportKinds": {
+      "EXCHANGE_ORDER_V1/SELL/ACCEPTED": 1
+    },
+    "uniqueSubmittingOwners": [
+      "nina"
+    ],
+    "reports": [
+      {
+        "taskId": "decT:23:person-decision:nina:32:23",
+        "commandId": "dec:23:person-decision:nina:32:23",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 1,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34203000,
+        "position": 2877,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "CUFE-A",
+        "cumulativeOrderStatus": "ACTIVE",
+        "modelActionId": "person-decision:nina:32"
+      }
+    ],
+    "books": {
+      "CUFE-A": {
+        "bestBid": null,
+        "bestBidQuantity": 0,
+        "bestAsk": "9.00",
+        "bestAskQuantity": 50,
+        "totalBuyQuantity": 0,
+        "totalSellQuantity": 50
+      }
+    }
+  },
+  "product": {
+    "prefixSHA256": "f9be93024f4c07af3cf87ec4e65d55629ca107014c2756b06fed77c1f321df7c",
+    "firstFrameAtOrBeyondTarget": {
+      "position": 264,
+      "timeMillis": 35137000
+    },
+    "completeMinutes": {
+      "eligibleMinutes": 150,
+      "minutesWithTrades": 4,
+      "eligibleAdjacentPairs": 140,
+      "comparableAdjacentPairs": 0,
+      "up": 0,
+      "down": 0,
+      "flat": 0,
+      "completeMinuteFills": 5,
+      "completeMinuteShares": 46,
+      "completeMinuteTurnover": "414.00",
+      "incompleteMinuteFills": 0,
+      "incompleteMinuteShares": 0,
+      "incompleteMinuteTurnover": "0.00"
+    },
+    "marketOpenMillis": 937000,
+    "settled": {
+      "fills": 5,
+      "shares": 46,
+      "turnover": "414.00"
+    },
+    "reportKinds": {
+      "EXCHANGE_ORDER_V1/SELL/ACCEPTED": 6,
+      "EXCHANGE_ORDER_V1/BUY/ACCEPTED": 6,
+      "EXCHANGE_CANCEL_V1/BUY/ACCEPTED": 1,
+      "EXCHANGE_CANCEL_V1/SELL/ACCEPTED": 1
+    },
+    "uniqueSubmittingOwners": [
+      "investor",
+      "nina",
+      "omar"
+    ],
+    "reports": [
+      {
+        "taskId": "decT:22:person-decision:nina:1:22",
+        "commandId": "dec:22:person-decision:nina:1:22",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 1,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34203000,
+        "position": 65,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "CUFE-A",
+        "cumulativeOrderStatus": "CANCELLED",
+        "modelActionId": "person-decision:nina:1"
+      },
+      {
+        "taskId": "decT:22:person-decision:omar:2:22",
+        "commandId": "dec:22:person-decision:omar:2:22",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 2,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34294000,
+        "position": 76,
+        "ownerId": "omar",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "PH1",
+        "cumulativeOrderStatus": "ACTIVE",
+        "modelActionId": "person-decision:omar:2"
+      },
+      {
+        "taskId": "decT:26:person-decision:investor:2:26",
+        "commandId": "dec:26:person-decision:investor:2:26",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 3,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34301000,
+        "position": 88,
+        "ownerId": "investor",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "MS1",
+        "cumulativeOrderStatus": "CANCELLED",
+        "modelActionId": "person-decision:investor:2"
+      },
+      {
+        "taskId": "decT:26:person-decision:investor:6:26",
+        "commandId": "dec:26:person-decision:investor:6:26",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 4,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34466400,
+        "position": 117,
+        "ownerId": "investor",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "CUFE-A",
+        "cumulativeOrderStatus": "ACTIVE",
+        "modelActionId": "person-decision:investor:6"
+      },
+      {
+        "taskId": "decT:22:person-decision:omar:5:22",
+        "commandId": "dec:22:person-decision:omar:5:22",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 5,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34479800,
+        "position": 133,
+        "ownerId": "omar",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "HY1",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:omar:5"
+      },
+      {
+        "taskId": "decT:22:person-decision:omar:7:22",
+        "commandId": "dec:22:person-decision:omar:7:22",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 6,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34580800,
+        "position": 155,
+        "ownerId": "omar",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "RESOURCE",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:omar:7"
+      },
+      {
+        "taskId": "decT:22:person-decision:omar:9:22",
+        "commandId": "dec:22:person-decision:omar:9:22",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 7,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34675000,
+        "position": 171,
+        "ownerId": "omar",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "AGED",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:omar:9"
+      },
+      {
+        "taskId": "decT:27:person-decision:investor:15:27",
+        "commandId": "dec:27:person-decision:investor:15:27",
+        "kind": "EXCHANGE_CANCEL_V1",
+        "accepted": true,
+        "reason": "CANCELLED",
+        "orderId": 3,
+        "tradeIds": [],
+        "cancelledOrderIds": [
+          3
+        ],
+        "timeMillis": 34867200,
+        "position": 205,
+        "ownerId": "investor",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "MS1",
+        "cumulativeOrderStatus": "CANCELLED",
+        "modelActionId": "person-decision:investor:15"
+      },
+      {
+        "taskId": "decT:27:person-decision:investor:18:27",
+        "commandId": "dec:27:person-decision:investor:18:27",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 8,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 35046000,
+        "position": 235,
+        "ownerId": "investor",
+        "ownerKind": "PERSON",
+        "orderSide": "BUY",
+        "symbol": "AGED",
+        "cumulativeOrderStatus": "ACTIVE",
+        "modelActionId": "person-decision:investor:18"
+      },
+      {
+        "taskId": "decT:22:person-decision:nina:9:22",
+        "commandId": "dec:22:person-decision:nina:9:22",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "FILLED",
+        "orderId": 9,
+        "tradeIds": [
+          1,
+          2
+        ],
+        "cancelledOrderIds": [],
+        "timeMillis": 35049000,
+        "position": 243,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "AGED",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:nina:9"
+      },
+      {
+        "taskId": "decT:23:person-decision:nina:10:23",
+        "commandId": "dec:23:person-decision:nina:10:23",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "FILLED",
+        "orderId": 10,
+        "tradeIds": [
+          3
+        ],
+        "cancelledOrderIds": [],
+        "timeMillis": 35052000,
+        "position": 247,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "HY1",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:nina:10"
+      },
+      {
+        "taskId": "decT:23:person-decision:nina:11:23",
+        "commandId": "dec:23:person-decision:nina:11:23",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "FILLED",
+        "orderId": 11,
+        "tradeIds": [
+          4
+        ],
+        "cancelledOrderIds": [],
+        "timeMillis": 35055000,
+        "position": 251,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "RESOURCE",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:nina:11"
+      },
+      {
+        "taskId": "decT:23:person-decision:nina:12:23",
+        "commandId": "dec:23:person-decision:nina:12:23",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "FILLED",
+        "orderId": 12,
+        "tradeIds": [
+          5
+        ],
+        "cancelledOrderIds": [],
+        "timeMillis": 35058000,
+        "position": 255,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "PH1",
+        "cumulativeOrderStatus": "FILLED",
+        "modelActionId": "person-decision:nina:12"
+      },
+      {
+        "taskId": "decT:23:person-decision:nina:13:23",
+        "commandId": "dec:23:person-decision:nina:13:23",
+        "kind": "EXCHANGE_CANCEL_V1",
+        "accepted": true,
+        "reason": "CANCELLED",
+        "orderId": 1,
+        "tradeIds": [],
+        "cancelledOrderIds": [
+          1
+        ],
+        "timeMillis": 35061000,
+        "position": 259,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "CUFE-A",
+        "cumulativeOrderStatus": "CANCELLED",
+        "modelActionId": "person-decision:nina:13"
+      }
+    ],
+    "books": {
+      "AGED": {
+        "bestBid": "9.00",
+        "bestBidQuantity": 43,
+        "bestAsk": null,
+        "bestAskQuantity": 0,
+        "totalBuyQuantity": 43,
+        "totalSellQuantity": 0
+      },
+      "CUFE-A": {
+        "bestBid": null,
+        "bestBidQuantity": 0,
+        "bestAsk": "10.50",
+        "bestAskQuantity": 100,
+        "totalBuyQuantity": 0,
+        "totalSellQuantity": 100
+      },
+      "PH1": {
+        "bestBid": "9.00",
+        "bestBidQuantity": 3,
+        "bestAsk": null,
+        "bestAskQuantity": 0,
+        "totalBuyQuantity": 3,
+        "totalSellQuantity": 0
+      }
+    }
+  },
+  "targetMillis": 35100000,
+  "interval": "首日 [09:30,09:45)，仅计该窗口原生委托和成交。两卷开局及参与配置不同，这里仅并列描述。",
+  "researchCommit": "9f2747360b902c9e55f306114ac0ba515927f1cb",
+  "productContext": "原卷首日三人证券专项及其既有阶段，以实际原卷为准"
+}

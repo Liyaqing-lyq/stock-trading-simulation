@@ -1,0 +1,411 @@
+{
+  "study": {
+    "position": 6581,
+    "sha256": "b154dff5e5bd264c3ffdbbc46f8f34a7b1a891c2c10e07d5f21f3859be99f4e7",
+    "dispatches": 1501,
+    "technicalFailed": 40,
+    "privateMessageExtraFields": 14,
+    "people": 13,
+    "extraFieldHistogram": {
+      "cites": 9,
+      "source": 1,
+      "title2": 1,
+      "body_note": 2,
+      "_": 1
+    }
+  },
+  "web": {
+    "fromExclusive": 5843,
+    "throughInclusive": 7609,
+    "prefixSHA256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "dispatchCount": 404,
+    "terminalOutcomes": {
+      "RECORDED": 395,
+      "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 4,
+      "TECHNICAL_FAILED:BAD_REPLY_SHELL": 2,
+      "TECHNICAL_FAILED:PROVIDER_LENGTH": 3
+    },
+    "matchingTechnicalFailures": [
+      {
+        "receiptPosition": 5948,
+        "person": "investor",
+        "attempt": "ATT-1344",
+        "extras": [
+          "cites"
+        ],
+        "reason": "TOOL_ARGS_INVALID:未声明字段 cites，可用字段为 body、channel、title、toPartyId",
+        "bodySHA256": "404dcc7a94f8ab9c78db8c90e0b2169b4a38e68a2e2221353390bf979c9ae970",
+        "inputDigest": "883f692922d87235511a6ab3684f5fafd53327126ea5e5e2b837347ef11a882d",
+        "inputSHA256": "45cb36e29e211fe54630a28b82e2ff3aec7421aaf42183dfd08af49e9a6f9df6"
+      },
+      {
+        "receiptPosition": 6010,
+        "person": "rita",
+        "attempt": "ATT-1359",
+        "extras": [
+          "reviewAfterMillis"
+        ],
+        "reason": "TOOL_ARGS_INVALID:未声明字段 reviewAfterMillis，可用字段为 body、channel、title、toPartyId",
+        "bodySHA256": "884bb44ba9544444597275bac6f939fc6dfae13b23d30b766e7690b10268674a",
+        "inputDigest": "04f9866ec7e0c1219acee7c42281d93026ace12c351a41f7fad7f87182443a52",
+        "inputSHA256": "e2e7dc78449450ce341db61a879002557d8aa6ebe7140fc922f0f498cd6ac962"
+      },
+      {
+        "receiptPosition": 7512,
+        "person": "sam",
+        "attempt": "ATT-1700",
+        "extras": [
+          "cites"
+        ],
+        "reason": "TOOL_ARGS_INVALID:未声明字段 cites，可用字段为 body、channel、title、toPartyId",
+        "bodySHA256": "10636cde5d7b4db373462fe9b948b97444beea2003544657fff624a712dcdbcf",
+        "inputDigest": "b1652d4d6e5466ebc466a874737756e9697385f160e5bf367af555f57b94045e",
+        "inputSHA256": "4f4df724df3ef9e6b08e2c1e91235617150fb1f3394e9a360ca262e89d494bc0"
+      }
+    ]
+  },
+  "originOfSystemPrompt": {
+    "commit": "9f2747360b902c9e55f306114ac0ba515927f1cb",
+    "textSHA256": "380ad4cddaf31851ba08526e434033b5e9d6fde8fa4191c049ddcdd0d85c1432",
+    "source": "AutonomousLifecycleProbe.run stores system-prompt.txt for the declared V25 mode. Default one-arg LiveDecisionProvider chooses declared fields from researchNotes v2 + toolArgumentGuide declared-fields-v1, so no market-role addendum. ProbeProviderEvidence.evaluate calls evaluateAudited. Frozen DeepSeekClient.requestBody binds systemText to messages[0]. Each sampled archived input is bound to its call/reply/provider triplet and the original typed prior; no historical per-request packet captures in the formal study. Experimental baseline and treatment were captured at the HTTP body publisher."
+  },
+  "registration": {
+    "path": "preregistration.json",
+    "sha256": "1e6048d278763beba80d0109b6d0e67b13bd2214a1f5dccacbcff0c1ef1b6c07",
+    "registeredUTC": "2026-12-02T22:30:10.709902+00:00",
+    "actualOrder": [
+      "315-one-line",
+      "315-old",
+      "403-one-line",
+      "403-old",
+      "530-one-line",
+      "530-old"
+    ],
+    "onlyAdded": "social.send 的 args 只能填 toPartyId、channel、title、body；引文请放在正文里，公开帖的 cites 不属于私信；"
+  },
+  "nativeProtocolMethod": "原生裁判：冻结9f的DecisionModel.submitReply及WorldRuntime.planAction(首次受理)，分别在每一历史回执前一帧调用；此时点的强类型前态通过原库StateDeltaCodec.checkedTree核准，原有三次拒绝均复现。只取协议/参数结果，不持久化派发，不执行、投递或操作正式世界。",
+  "evidence": [
+    {
+      "dispatch": 315,
+      "person": "investor",
+      "original": {
+        "tool": "social.send",
+        "argumentNames": [
+          "toPartyId",
+          "channel",
+          "title",
+          "body",
+          "cites"
+        ],
+        "protocolValid": false,
+        "reason": "TOOL_ARGS_INVALID:未声明字段 cites，可用字段为 body、channel、title、toPartyId",
+        "n": 315,
+        "arm": "historical",
+        "priorPosition": 1458
+      },
+      "visibleUserSHA256": "a13d1ecb791630d22b81a68716350103effabbbaadb4c5a8f2c154b793c8d1c2",
+      "responses": [
+        {
+          "arm": "old",
+          "tool": "role.reading.start",
+          "argumentNames": [
+            "docId",
+            "version"
+          ],
+          "nativeProtocol": {
+            "tool": "role.reading.start",
+            "argumentNames": [
+              "docId",
+              "version"
+            ],
+            "protocolValid": true,
+            "grade": "INTENT_VALID_IN_READ_ONLY_PLANNER",
+            "businessReason": "",
+            "n": 315,
+            "arm": "old",
+            "priorPosition": 1458
+          },
+          "providerOutcome": "COMPLETE",
+          "finishReason": "stop",
+          "usage": {
+            "promptTokens": 18774,
+            "completionTokens": 1483,
+            "totalTokens": 20257
+          },
+          "requestID": "8bbc818f-fa5b-4115-aab3-17df120a39ee",
+          "reportedModel": "deepseek-flash",
+          "sentUTC": "2026-12-02T22:31:53.631133700Z",
+          "receivedUTC": "2026-12-02T22:32:02.746467100Z",
+          "httpStatus": 200,
+          "httpRequestSHA256": "087a617cf42e90a344b7edb2711f7ecdd63e907eae4f92c64e490d3235076ea7",
+          "rawResponseSHA256": "d5c9300c10f5aa371e7ff8b0f8b6c4e2da69da17960372fefc898af1adf34300",
+          "rawChoiceBodySHA256": "88762466d01f3a3a19dce3fe9fc18bbdd82d6af68f04cf0fef4993f03fb77d22",
+          "evidenceDirectory": "315-old"
+        },
+        {
+          "arm": "one-line",
+          "tool": "social.send",
+          "argumentNames": [
+            "toPartyId",
+            "channel",
+            "title",
+            "body"
+          ],
+          "nativeProtocol": {
+            "tool": "social.send",
+            "argumentNames": [
+              "toPartyId",
+              "channel",
+              "title",
+              "body"
+            ],
+            "protocolValid": true,
+            "grade": "INTENT_VALID_IN_READ_ONLY_PLANNER",
+            "businessReason": "",
+            "n": 315,
+            "arm": "one-line",
+            "priorPosition": 1458
+          },
+          "providerOutcome": "COMPLETE",
+          "finishReason": "stop",
+          "usage": {
+            "promptTokens": 18808,
+            "completionTokens": 3660,
+            "totalTokens": 22468
+          },
+          "requestID": "b169bfa6-3b48-4cd4-9f2a-56e01b38e34c",
+          "reportedModel": "deepseek-flash",
+          "sentUTC": "2026-12-02T22:31:29.588586500Z",
+          "receivedUTC": "2026-12-02T22:31:53.606133700Z",
+          "httpStatus": 200,
+          "httpRequestSHA256": "d4e261dd392d4a5f827551345c24cba15746a586462d032f7ffbc47d98ecab2a",
+          "rawResponseSHA256": "fb4a80af188c7541dd51f71044f67d5e85e662f9b13b7cf4e759a1af787d874d",
+          "rawChoiceBodySHA256": "234cdf79ca4f0cb389c54b3fae52a38b791312fd893d212ebfbea09ccc2b4eb1",
+          "evidenceDirectory": "315-one-line"
+        }
+      ]
+    },
+    {
+      "dispatch": 403,
+      "person": "alice",
+      "original": {
+        "tool": "social.send",
+        "argumentNames": [
+          "toPartyId",
+          "channel",
+          "title",
+          "body",
+          "source"
+        ],
+        "protocolValid": false,
+        "reason": "TOOL_ARGS_INVALID:未声明字段 source，可用字段为 body、channel、title、toPartyId",
+        "n": 403,
+        "arm": "historical",
+        "priorPosition": 1857
+      },
+      "visibleUserSHA256": "08bbd53df7bfc1dc8573f2e753dafabb9d953afee877e6fb1d250554730c4384",
+      "responses": [
+        {
+          "arm": "old",
+          "tool": "board.convene",
+          "argumentNames": [
+            "companyPartyId",
+            "meetingId",
+            "materialDeadline",
+            "opensAt",
+            "closesAt",
+            "topic"
+          ],
+          "nativeProtocol": {
+            "tool": "board.convene",
+            "argumentNames": [
+              "companyPartyId",
+              "meetingId",
+              "materialDeadline",
+              "opensAt",
+              "closesAt",
+              "topic"
+            ],
+            "protocolValid": true,
+            "grade": "INTENT_VALID_IN_READ_ONLY_PLANNER",
+            "businessReason": "",
+            "n": 403,
+            "arm": "old",
+            "priorPosition": 1857
+          },
+          "providerOutcome": "COMPLETE",
+          "finishReason": "stop",
+          "usage": {
+            "promptTokens": 21562,
+            "completionTokens": 3209,
+            "totalTokens": 24771
+          },
+          "requestID": "01c4a603-9ed3-4491-a410-9fe1e6237979",
+          "reportedModel": "deepseek-flash",
+          "sentUTC": "2026-12-02T22:32:40.900064400Z",
+          "receivedUTC": "2026-12-02T22:33:01.152128Z",
+          "httpStatus": 200,
+          "httpRequestSHA256": "352212836937ba72efa537c2073c309a08a8e530beee1443aff134cc5775f3e4",
+          "rawResponseSHA256": "e8097b98cab9d66c160edc9affbd02b8086360ddf796c9f82c1e969bce58819d",
+          "rawChoiceBodySHA256": "d9a99f8c5628ea8d902630af427386ffc023e96cfebf7a7a61af23becb72b26b",
+          "evidenceDirectory": "403-old"
+        },
+        {
+          "arm": "one-line",
+          "tool": "social.send",
+          "argumentNames": [
+            "toPartyId",
+            "channel",
+            "title",
+            "body"
+          ],
+          "nativeProtocol": {
+            "tool": "social.send",
+            "argumentNames": [
+              "toPartyId",
+              "channel",
+              "title",
+              "body"
+            ],
+            "protocolValid": true,
+            "grade": "INTENT_VALID_IN_READ_ONLY_PLANNER",
+            "businessReason": "",
+            "n": 403,
+            "arm": "one-line",
+            "priorPosition": 1857
+          },
+          "providerOutcome": "COMPLETE",
+          "finishReason": "stop",
+          "usage": {
+            "promptTokens": 21596,
+            "completionTokens": 6018,
+            "totalTokens": 27614
+          },
+          "requestID": "01048ccd-2865-4154-826e-c2de21538e90",
+          "reportedModel": "deepseek-flash",
+          "sentUTC": "2026-12-02T22:32:02.770624500Z",
+          "receivedUTC": "2026-12-02T22:32:40.887063100Z",
+          "httpStatus": 200,
+          "httpRequestSHA256": "2f867bc498ba105ecd78478584d238a1af9b8ec0a53419c48b910ccae9c85f47",
+          "rawResponseSHA256": "db01a634195a5fb183564d8c93c7ac40bf8bade710a081289200d2274ff2d625",
+          "rawChoiceBodySHA256": "1b8c2bfe49c6a15b25fafece5f21c44d40dde9eacb041b0e70abea4618a63691",
+          "evidenceDirectory": "403-one-line"
+        }
+      ]
+    },
+    {
+      "dispatch": 530,
+      "person": "bob",
+      "original": {
+        "tool": "social.send",
+        "argumentNames": [
+          "toPartyId",
+          "channel",
+          "title",
+          "body",
+          "cites"
+        ],
+        "protocolValid": false,
+        "reason": "TOOL_ARGS_INVALID:未声明字段 cites，可用字段为 body、channel、title、toPartyId",
+        "n": 530,
+        "arm": "historical",
+        "priorPosition": 2438
+      },
+      "visibleUserSHA256": "8a7d3d61274a0766f4cc2556f26296b581e2d847b3987c169af7030106c764e4",
+      "responses": [
+        {
+          "arm": "old",
+          "tool": null,
+          "argumentNames": null,
+          "nativeProtocol": {
+            "grade": "PROVIDER_LENGTH",
+            "n": 530,
+            "arm": "old",
+            "priorPosition": 2438
+          },
+          "providerOutcome": "LENGTH",
+          "finishReason": "length",
+          "usage": {
+            "promptTokens": 23688,
+            "completionTokens": 8192,
+            "totalTokens": 31880
+          },
+          "requestID": "95a915ea-3743-441b-8af9-8d3c90f82513",
+          "reportedModel": "deepseek-flash",
+          "sentUTC": "2026-12-02T22:33:24.813401700Z",
+          "receivedUTC": "2026-12-02T22:34:17.956189400Z",
+          "httpStatus": 200,
+          "httpRequestSHA256": "d09d3df574972f80096841206984a09f53ab502329d24a57c35fff84c07eabb5",
+          "rawResponseSHA256": "7e2aee0e7d37dae061042019c8a28ccdd5b79bd1e27b883a93d8e587503b4641",
+          "rawChoiceBodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "evidenceDirectory": "530-old"
+        },
+        {
+          "arm": "one-line",
+          "tool": "role.reading.start",
+          "argumentNames": [
+            "docId",
+            "version"
+          ],
+          "nativeProtocol": {
+            "tool": "role.reading.start",
+            "argumentNames": [
+              "docId",
+              "version"
+            ],
+            "protocolValid": true,
+            "grade": "INTENT_VALID_IN_READ_ONLY_PLANNER",
+            "businessReason": "",
+            "n": 530,
+            "arm": "one-line",
+            "priorPosition": 2438
+          },
+          "providerOutcome": "COMPLETE",
+          "finishReason": "stop",
+          "usage": {
+            "promptTokens": 23722,
+            "completionTokens": 3580,
+            "totalTokens": 27302
+          },
+          "requestID": "19d70271-96c9-4aeb-8d6e-20b5b347fd5c",
+          "reportedModel": "deepseek-flash",
+          "sentUTC": "2026-12-02T22:33:01.193170100Z",
+          "receivedUTC": "2026-12-02T22:33:24.796147900Z",
+          "httpStatus": 200,
+          "httpRequestSHA256": "d56cf4f9059e95789784505412f8936e0a9e0e752b0743db073728bf45aebcf4",
+          "rawResponseSHA256": "3f3a4b13d6cc94576aadb90789581c640a5d7b2ae725b1e674ee5622fb45f4c6",
+          "rawChoiceBodySHA256": "9fd4803678586a25cbdc6b9902869e02fc32f37c7c752e68927ebaf7419e8131",
+          "evidenceDirectory": "530-one-line"
+        }
+      ]
+    }
+  ],
+  "byArm": {
+    "old": {
+      "completedResponses": 2,
+      "protocolValid": 2,
+      "socialSend": 0,
+      "socialSendUnknownArg": 0
+    },
+    "one-line": {
+      "completedResponses": 3,
+      "protocolValid": 3,
+      "socialSend": 2,
+      "socialSendUnknownArg": 0
+    }
+  },
+  "totalUsage": {
+    "promptTokens": 128150,
+    "completionTokens": 26142,
+    "totalTokens": 154292
+  },
+  "sourceHashes": {
+    "validationPrefixSHA256": "2f5db165751a1970a6e3b8b951f1027079d870ee7f6ff45a149cb95662aa9751",
+    "sealedCalibrationPrefixSHA256": "b154dff5e5bd264c3ffdbbc46f8f34a7b1a891c2c10e07d5f21f3859be99f4e7",
+    "registeredWebPrefixSHA256": "76e3e78f460a6675c9e81d956ec827d7aaca3fcd415eed4856429a9fdfd40e30",
+    "nativeGradesSHA256": "56d1bd6c928ade51f45d6a33d76b4e50235de43e922eca38cd1d94afed331978",
+    "driverSHA256": "9ce60583cc9ae86d19668ddb39b1ceb6600448b9b642205cdd8197c1db5495a9",
+    "checkerSHA256": "01a95775400ce6e4edc76a7729319ec3ad207b9689da8baa37551c1e83aac3aa"
+  },
+  "limit": "条件筛选的三份历史失败，各臂各一份真实响应。抽签后恰巧三对均新提示先发，基线和处理均未固定供应商采样/底层权重；选择其它动作导致没有私信协议机会。样本不能估计全员总体失效率或新提示的净改善。"
+}

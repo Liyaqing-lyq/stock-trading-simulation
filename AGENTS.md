@@ -22,7 +22,7 @@
 （`C:\Users\JXGU\DevTools\Runtimes\apache-maven-3.9.9`）。
 
 - **推荐**：在 cmd / PowerShell / IntelliJ 里用仓库自带的 wrapper
-  `mvnw.cmd clean test`、`mvnw.cmd javafx:run`，无需安装 Maven。
+  `mvnw.cmd clean test`、`mvnw.cmd compile exec:java`，无需安装 Maven。
 - 在 git-bash 里，Maven 自带的 POSIX `mvn` 脚本会因为 MSYS 路径不转换而报
   `ClassNotFoundException: ...classworlds...`。改用 shim：
   `"C:/Users/JXGU/DevTools/Runtimes/apache-maven-3.9.9/bin/mvn-msys" test`。
@@ -44,7 +44,7 @@
 
 一个阶段只有在以下证据齐备时才可宣称完成：
 
-1. `bash scripts/verify.sh --with-gui` 全绿——这一条命令 = 测试套件（35 项）+ 从 CSV 的黑盒复算 + 界面真实启动；
+1. `bash scripts/verify.sh --with-gui` 全绿——这一条命令 = 测试套件（数量以当次输出为准）+ CSV 黑盒复算 + 同一世界网页真实启动；
    失败必须定位根因后修复，不允许删测试或放宽断言掩盖；
 2. 与评分表对应的功能项在 `docs/01-需求与评分拆解.md` 中更新状态；
 3. 真实运行输出（而非推测结果）追加到 `docs/05-运行与验证记录.md`。

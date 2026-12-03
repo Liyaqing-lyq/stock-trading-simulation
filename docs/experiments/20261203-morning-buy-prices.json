@@ -1,0 +1,248 @@
+{
+  "source": "logs\\operating-cycle\\20261202-morning-market\\morning-4849.journal",
+  "sha256": "4bde408e8efe6180e49c6ad24683254e5429a866b04b2d77ab52ca960c71dd85",
+  "checkedThrough": 4849,
+  "nativeReceipts": 11,
+  "nativeBuyers": {
+    "omar": 8,
+    "investor": 3,
+    "nina": 0
+  },
+  "controls": {
+    "originalThreePersonRoles": "启动配置见 20261201-market-workbench/run-setting.json，三人使用具名投资取向（由运行维护者预设），实际DEEPSEEK_HTTP逐单确认。",
+    "limitPrice": "模型自主输出这一必填十进制字段；无缺价自动补值或价格型示例。",
+    "focusPrompts": "11份订单+首张卖单，原始systemText全部按真实输入SHA与独占发送登记联结。公共提示明确允许按公开参考/价格带/本人已读信息自行挂愿承担的价，对空簿具有定性引导；3种具名取向均未写价格或要求选择下限。",
+    "openingValuation": "十家公司中的九家登记开局10.00，银行15.00，原生规则±10%。所得下限9.00与13.50是明示公开基准。"
+  },
+  "nativeViewAtActualBuy": {
+    "EMPTY": 6,
+    "BID": 2,
+    "ASK": 3
+  },
+  "withOwnSymbolLastTradeNine": 4,
+  "withOwnSymbolLastTradeMissing": 7,
+  "ui": [
+    {
+      "commit": "d293db823e9672e6b27e089a559edc476b27e6a5",
+      "sources": {
+        "src/main/resources/web/index.html": [
+          [
+            297,
+            "<label id=\"stock-order-price-field\">限价（元）<input id=\"stock-order-price\" type=\"text\" inputmode=\"decimal\" required autocomplete=\"off\"></label>"
+          ]
+        ],
+        "src/main/resources/web/person-orders.js": [
+          [
+            72,
+            "$(\"stock-order-price\").disabled = market;"
+          ],
+          [
+            81,
+            "if (order.action === \"LIMIT\") order.limitPrice = $(\"stock-order-price\").value.trim();"
+          ]
+        ]
+      }
+    },
+    {
+      "commit": "81d19b2bc0cfbf90d61ca2b1b07e212e3f052075",
+      "sources": {
+        "src/main/resources/web/index.html": [
+          [
+            301,
+            "<label id=\"stock-order-price-field\">限价（元）<input id=\"stock-order-price\" type=\"text\" inputmode=\"decimal\" required autocomplete=\"off\"></label>"
+          ]
+        ],
+        "src/main/resources/web/person-orders.js": [
+          [
+            72,
+            "$(\"stock-order-price\").disabled = market;"
+          ],
+          [
+            81,
+            "if (order.action === \"LIMIT\") order.limitPrice = $(\"stock-order-price\").value.trim();"
+          ]
+        ]
+      }
+    }
+  ],
+  "orders": [
+    {
+      "orderId": 2,
+      "attempt": "ATT-5",
+      "owner": "omar",
+      "cut": 72,
+      "confirmed": 76,
+      "symbol": "PH1",
+      "shares": 8,
+      "price": "9.00",
+      "last": null,
+      "bid": null,
+      "ask": null,
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 3,
+      "attempt": "ATT-8",
+      "owner": "investor",
+      "cut": 84,
+      "confirmed": 88,
+      "symbol": "MS1",
+      "shares": 60,
+      "price": "9.00",
+      "last": null,
+      "bid": null,
+      "ask": null,
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 5,
+      "attempt": "ATT-17",
+      "owner": "omar",
+      "cut": 125,
+      "confirmed": 133,
+      "symbol": "HY1",
+      "shares": 8,
+      "price": "9.00",
+      "last": null,
+      "bid": null,
+      "ask": null,
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 6,
+      "attempt": "ATT-23",
+      "owner": "omar",
+      "cut": 151,
+      "confirmed": 155,
+      "symbol": "RESOURCE",
+      "shares": 8,
+      "price": "9.00",
+      "last": null,
+      "bid": null,
+      "ask": null,
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 7,
+      "attempt": "ATT-27",
+      "owner": "omar",
+      "cut": 167,
+      "confirmed": 171,
+      "symbol": "AGED",
+      "shares": 8,
+      "price": "9.00",
+      "last": null,
+      "bid": null,
+      "ask": null,
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 8,
+      "attempt": "ATT-40",
+      "owner": "investor",
+      "cut": 231,
+      "confirmed": 235,
+      "symbol": "AGED",
+      "shares": 60,
+      "price": "9.00",
+      "last": null,
+      "bid": "9.00",
+      "ask": null,
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 16,
+      "attempt": "ATT-783",
+      "owner": "investor",
+      "cut": 3604,
+      "confirmed": 3610,
+      "symbol": "RESOURCE",
+      "shares": 24,
+      "price": "9.00",
+      "last": "9.00",
+      "bid": null,
+      "ask": null,
+      "actorVisibleRef": "9.00",
+      "refSource": "TRADE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 22,
+      "attempt": "ATT-829",
+      "owner": "omar",
+      "cut": 3760,
+      "confirmed": 3792,
+      "symbol": "DIGITAL",
+      "shares": 10,
+      "price": "9.00",
+      "last": null,
+      "bid": null,
+      "ask": "9.00",
+      "actorVisibleRef": "10.00",
+      "refSource": "OPENING_REFERENCE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 23,
+      "attempt": "ATT-838",
+      "owner": "omar",
+      "cut": 3792,
+      "confirmed": 3821,
+      "symbol": "DIGITAL",
+      "shares": 15,
+      "price": "9.00",
+      "last": "9.00",
+      "bid": null,
+      "ask": "9.00",
+      "actorVisibleRef": "9.00",
+      "refSource": "TRADE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 24,
+      "attempt": "ATT-847",
+      "owner": "omar",
+      "cut": 3821,
+      "confirmed": 3850,
+      "symbol": "HY1",
+      "shares": 17,
+      "price": "9.00",
+      "last": "9.00",
+      "bid": null,
+      "ask": "9.00",
+      "actorVisibleRef": "9.00",
+      "refSource": "TRADE",
+      "dayLimit": "9.00"
+    },
+    {
+      "orderId": 25,
+      "attempt": "ATT-956",
+      "owner": "omar",
+      "cut": 4276,
+      "confirmed": 4280,
+      "symbol": "RESOURCE",
+      "shares": 14,
+      "price": "9.00",
+      "last": "9.00",
+      "bid": "9.00",
+      "ask": null,
+      "actorVisibleRef": "9.00",
+      "refSource": "TRADE",
+      "dayLimit": "9.00"
+    }
+  ],
+  "detailedReport": "logs/operating-cycle/20261203-morning-buy-prices/summary.json",
+  "detailedReportSha256": "e51465f38255020613c3193cf8755fb22996a7781217a4337d7be819f0f37fc9"
+}

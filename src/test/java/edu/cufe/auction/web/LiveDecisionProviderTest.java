@@ -8,6 +8,7 @@ import com.sun.net.httpserver.HttpServer;
 import edu.cufe.auction.world.DecisionModel;
 import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.LiveCompletionInbox;
+import edu.cufe.auction.world.RunManifest;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -85,6 +88,28 @@ class LiveDecisionProviderTest {
     }
 
     @Test
+    void planningPromptUsesOnlyTrustedRootAndHasOnlyRelativeSchema() throws Exception {
+        var select=LiveDecisionProvider.class.getDeclaredMethod("systemText",DecisionRun.Call.class);
+        select.setAccessible(true);
+        assertEquals(LiveDecisionProvider.PLANNING_SYSTEM_TEXT,select.invoke(null,call("{\"engineering\":{\"roleContextVersion\":\"deliberation-v4\"}}",route("key-1","deepseek-flash",640))));
+        assertEquals(LiveDecisionProvider.SYSTEM_TEXT,select.invoke(null,call("{\"profile\":{\"document\":{\"engineering\":{\"roleContextVersion\":\"deliberation-v4\"}}}}",route("key-1","deepseek-flash",640))));
+        assertTrue(LiveDecisionProvider.PLANNING_SYSTEM_TEXT.contains("reviewAfterMillis"));
+        assertFalse(LiveDecisionProvider.PLANNING_SYSTEM_TEXT.contains("nextReviewAt"));
+    }
+
+    @Test
+    void bothDeliberationVersionsUseStrictStatementPromptOnlyAtRootContext() throws Exception {
+        for (String version : List.of("deliberation-v2", "deliberation-v3")) {
+            server.enqueue(200, successBody("{\"tool\":\"role.wait\"}", 11, 5, 16));
+            provider.evaluate(call("{\"engineering\":{\"roleContextVersion\":\"" + version + "\"}}", route("key-1", "deepseek-flash", 640)), 5_000L);
+            assertEquals(LiveDecisionProvider.DELIBERATION_SYSTEM_TEXT, server.lastRequestJson().path("messages").get(0).path("content").asText());
+        }
+        server.enqueue(200, successBody("{\"tool\":\"role.wait\"}", 11, 5, 16));
+        provider.evaluate(call("{\"profile\":{\"document\":{\"engineering\":{\"roleContextVersion\":\"deliberation-v3\"}}}}", route("key-1", "deepseek-flash", 640)), 5_000L);
+        assertEquals(LiveDecisionProvider.SYSTEM_TEXT, server.lastRequestJson().path("messages").get(0).path("content").asText());
+    }
+
+    @Test
     void prototypeGuideUsesVersionedPromptAndNestedDocumentCannotSelectIt() throws Exception {
         assertTrue(LiveDecisionProvider.PROTOTYPE_SYSTEM_TEXT.getBytes(StandardCharsets.UTF_8).length <= 1024);
         for (boolean prototype : new boolean[]{true, false}) {
@@ -95,6 +120,28 @@ class LiveDecisionProviderTest {
             JsonNode request = server.lastRequestJson();
             assertEquals(prototype ? LiveDecisionProvider.PROTOTYPE_SYSTEM_TEXT : LiveDecisionProvider.SYSTEM_TEXT,
                     request.path("messages").get(0).path("content").asText());
+        }
+    }
+
+    @Test
+    void toolArgumentGuideUsesOnlyTheFrozenTopLevelRoleMarker() throws Exception {
+        var old = JSON.createObjectNode();
+        old.withObject("/engineering/researchNotes").put("version", "v2");
+        var next = old.deepCopy();
+        next.withObject("/engineering").put("toolArgumentGuide", "declared-fields-v1");
+        var namedInDocument = old.deepCopy();
+        namedInDocument.withObject("/profile/document/engineering").put("toolArgumentGuide", "declared-fields-v1");
+        for (var input : List.of(old, next, namedInDocument)) {
+            server.enqueue(200, successBody("{\"tool\":\"role.wait\"}", 11, 5, 16));
+            provider.evaluate(call(input.toString(), route("key-1", "deepseek-flash", 640)), 5_000L);
+            var messages = server.lastRequestJson().required("messages");
+            assertEquals(input.toString(), messages.get(1).required("content").asText());
+            String prompt = messages.get(0).required("content").textValue();
+            String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(prompt.getBytes(StandardCharsets.UTF_8)));
+            // 两份摘要来自保留的同输入真实模型对照系统消息。
+            assertEquals(input.equals(next) ? "380ad4cddaf31851ba08526e434033b5e9d6fde8fa4191c049ddcdd0d85c1432"
+                    : "70cf29801a4a639410ce2ff89407ccc4aa68601a301e3f671fe63d589ee5f3ec", digest);
         }
     }
 
@@ -362,19 +409,13 @@ class LiveDecisionProviderTest {
     }
 
     @Test
-    @DisplayName("构造面：只有 KeySlots 生产构造与包内注入构造，不暴露端点/URL 配置字段")
+    @DisplayName("生产构造接收 KeySlots 和可选的市场委托记录目录，不暴露端点/URL 配置字段")
     void productionSurfaceHasNoEndpointConfiguration() {
-        Constructor<?>[] constructors = LiveDecisionProvider.class.getDeclaredConstructors();
-        assertEquals(2, constructors.length, "只允许生产构造与包内测试构造");
-        boolean publicKeys = false;
-        for (Constructor<?> constructor : constructors) {
-            if (Modifier.isPublic(constructor.getModifiers())
-                    && constructor.getParameterTypes().length == 1
-                    && constructor.getParameterTypes()[0] == KeySlots.class) {
-                publicKeys = true;
-            }
-        }
-        assertTrue(publicKeys, "生产构造必须且只能接收 KeySlots");
+        Constructor<?>[] constructors = LiveDecisionProvider.class.getConstructors();
+        assertEquals(2, constructors.length);
+        for (Constructor<?> constructor : constructors)
+            assertTrue(List.of(List.of(KeySlots.class), List.of(KeySlots.class, Path.class))
+                    .contains(List.of(constructor.getParameterTypes())));
         for (Field field : LiveDecisionProvider.class.getDeclaredFields()) {
             if (Modifier.isStatic(field.getModifiers())) {
                 continue;
@@ -382,6 +423,263 @@ class LiveDecisionProviderTest {
             assertFalse(field.getType() == URI.class, "不得持有可配置端点：" + field.getName());
             assertFalse(field.getType() == String.class, "不得持有 URL 文本：" + field.getName());
         }
+    }
+
+    @Test void realHttpUsesIndividualMandatesAndArchivesExactSentPrompt(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), out);
+        var prompts = new java.util.HashSet<String>();
+        for (var account : Map.of("investor", "INV", "nina", "HOUSE-NINA", "omar", "HOUSE-OMAR").entrySet()) {
+            String who = account.getKey();
+            var input = marketInput(who, account.getValue());
+            var call = marketCall(who, input, List.of("personal.order.limit"));
+            String body = "{\"tool\":\"role.wait\"}";
+            server.enqueue(200, successBody(body, 39, 6, 45));
+            var completed = focused.evaluateAudited(call, 5000);
+            assertEquals(body, completed.completion().reply().body());
+            assertEquals(LiveDecisionProvider.USAGE_SOURCE, completed.completion().reply().usageSource());
+            assertEquals("req-fixture", completed.provenance().requestId());
+            var messages = server.lastRequestJson().required("messages");
+            assertEquals(call.inputText(), messages.get(1).required("content").textValue());
+            String sent = messages.get(0).required("content").textValue();
+            assertTrue(prompts.add(sent));
+            assertTrue(sent.startsWith(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT));
+            try (var paths = Files.list(out)) {
+                Path path = paths.filter(p -> p.getFileName().toString().startsWith(who + "-")).findFirst().orElseThrow();
+                var row = JSON.readTree(path.toFile());
+                assertEquals("PREPARED_FOR_HTTP", row.required("stage").asText());
+                assertEquals(who, row.required("person").asText());
+                assertEquals(account.getValue(), row.required("accountId").asText());
+                assertEquals(call.actionId(), row.required("actionId").asText());
+                assertEquals(sent, row.required("systemText").asText());
+                assertEquals(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(sent.getBytes(StandardCharsets.UTF_8))), row.required("systemSha256").asText());
+                assertFalse(Files.readString(path).contains(KEYS.get("key-1")));
+                assertFalse(row.has("inputText"));
+            }
+            assertEquals("MARKET_PROMPT_DUPLICATE", focused.evaluate(call, 5000).failureCode());
+        }
+        assertEquals(3, server.requestCount());
+        try (var files = Files.list(out)) { assertEquals(3, files.count()); }
+    }
+
+    @Test void optionIsDormantOutsideOpenSessionAndMatchingPersonAccountContract(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), out);
+        var base = marketInput("nina", "HOUSE-NINA");
+        var closed = base.deepCopy();
+        closed.withObject("/engineering/exchangeSessions").put("sessionOpen", false);
+        var absentTool = base.deepCopy();
+        absentTool.putArray("tools");
+        var foreignAccount = base.deepCopy();
+        foreignAccount.withArray("/profile/accounts").removeAll().addObject().put("kind", "PERSONAL").put("accountId", "ACC-FUND");
+        var fakeAuthority = base.deepCopy();
+        fakeAuthority.withArray("/engineering/deliberation/objectives").removeAll();
+        fakeAuthority.withObject("/profile/document").set("engineering", base.get("engineering"));
+        List<String> tools = List.of("personal.order.limit");
+        for (var call : List.of(marketCall("nina", closed, tools), marketCall("omar", base, tools),
+                marketCall("nina", foreignAccount, tools), marketCall("nina", fakeAuthority, tools),
+                marketCall("nina", absentTool, tools), marketCall("nina", base, List.of("role.wait")),
+                marketCall("alice", marketInput("alice", "ACC-FUND"), tools))) {
+            server.enqueue(200, successBody("{}", 8, 2, 10));
+            assertTrue(focused.evaluate(call, 5000).businessReply());
+            assertEquals(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT,
+                    server.lastRequestJson().required("messages").get(0).required("content").asText());
+        }
+        server.enqueue(200, successBody("{}", 8, 2, 10));
+        assertTrue(provider.evaluate(marketCall("nina", base, tools), 5000).businessReply());
+        assertEquals(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT,
+                server.lastRequestJson().required("messages").get(0).required("content").asText());
+        try (var files = Files.list(out)) { assertEquals(0, files.count()); }
+    }
+
+    @Test void failedMandateAuditPreventsSendingAnUnrecordedRequest(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        Path occupied = Files.createFile(out.resolve("file"));
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), occupied);
+        var call = marketCall("investor", marketInput("investor","INV"), List.of("personal.order.limit"));
+        assertEquals("MARKET_PROMPT_AUDIT_UNAVAILABLE", focused.evaluate(call, 5000).failureCode());
+        assertEquals(0, server.requestCount());
+    }
+
+    @Test void resumedV24HouseholdKeepsOriginalHttpPromptAndReceipt(@org.junit.jupiter.api.io.TempDir Path out) throws Exception {
+        var focused = new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), server.uri()), out);
+        var qualified = marketCall("nina", marketInput("nina", "HOUSE-NINA"), List.of("personal.order.limit"));
+        var old = new DecisionRun.Call(RunManifest.EDITORIAL_SOURCE_RUN_ID, qualified.actionId(), qualified.attemptId(),
+                qualified.attemptNo(), qualified.recoveryGeneration(), qualified.wakeReason(),
+                qualified.allowedTools(), qualified.inputText(), qualified.plan());
+        server.enqueue(200, successBody("{\"tool\":\"role.wait\"}", 24, 5, 29));
+        var completion = focused.evaluate(old, 5000);
+        var messages = server.lastRequestJson().required("messages");
+        assertEquals(LiveDecisionProvider.DECLARED_FIELDS_SYSTEM_TEXT, messages.get(0).required("content").textValue());
+        assertEquals(old.inputText(), messages.get(1).required("content").textValue());
+        assertEquals(RunManifest.EDITORIAL_SOURCE_RUN_ID, completion.reply().runId());
+        assertTrue(completion.businessReply());
+        assertEquals(1, server.requestCount());
+        try (var files = Files.list(out)) { assertEquals(0, files.count()); }
+    }
+
+    private static com.fasterxml.jackson.databind.node.ObjectNode marketInput(String who, String account) {
+        var root = JSON.createObjectNode();
+        root.put("person", who);
+        root.withObject("/engineering/researchNotes").put("version", "v2");
+        root.withObject("/engineering").put("toolArgumentGuide", "declared-fields-v1");
+        root.withObject("/engineering/exchangeSessions").put("sessionOpen", true);
+        root.withArray("/profile/accounts").addObject().put("kind", "PERSONAL").put("accountId", account);
+        root.putArray("tools").addObject().put("name", "personal.order.limit");
+        var plan = root.withArray("/engineering/deliberation/objectives").addObject().put("id", "person:" + who).putObject("personalPlan");
+        plan.put("sourceId", "household-plans-v1/" + who);
+        plan.putArray("ownedAccounts").addObject().put("accountId", account);
+        return root;
+    }
+
+    private static DecisionRun.Call marketCall(String who, JsonNode input, List<String> tools) {
+        var call = call(input.toString(), route("key-1", "deepseek-flash", 512));
+        return new DecisionRun.Call(RunManifest.BOARD_AUDIENCE_RUN_ID, "person-decision:" + who + ":1", call.attemptId(), call.attemptNo(),
+                call.recoveryGeneration(), call.wakeReason(), tools, call.inputText(), call.plan());
+    }
+
+    @Test void auditedEvaluationSendsOnceAndPreservesLegacyRequestAndCompletion() throws Exception {
+        String content = "{\"tool\":\"role.wait\",\"decision\":{\"basis\":\"verbatim body\"}}";
+        var call = call("{\"engineering\":{\"roleContextVersion\":\"deliberation-v4\"}}", route("key-1", "deepseek-flash", 512));
+        server.enqueue(200, successBody(content, 5, 2, 7));
+        var audited = audited(call);
+        assertEquals(1, server.requestCount());
+        var firstRequest = server.lastRequestJson();
+        var tree = JSON.valueToTree(audited);
+        var provenance = tree.path("provenance");
+        assertEquals("provider-provenance-v1", provenance.path("schema").asText());
+        assertEquals("deepseek-flash", provenance.path("requestedModel").asText());
+        assertEquals("deepseek-flash", provenance.path("providerReportedModel").asText());
+        assertEquals("req-fixture", provenance.path("requestId").asText());
+        assertEquals("COMPLETE", provenance.path("outcome").asText());
+        assertTrue(provenance.path("failureCode").isNull());
+        assertEquals("run-1", provenance.path("runId").asText());
+        assertEquals("action-1", provenance.path("actionId").asText());
+        assertEquals("attempt-1", provenance.path("attemptId").asText());
+        assertEquals(1, provenance.path("attemptNo").asInt());
+        assertEquals(1, provenance.path("recoveryGeneration").asInt());
+        assertEquals(content, tree.path("completion").path("reply").path("body").asText());
+        assertFalse(audited.toString().contains("verbatim body"));
+        assertFalse(audited.toString().contains("req-fixture"));
+        server.enqueue(200, successBody(content, 5, 2, 7));
+        var legacy = provider.evaluate(call, 5_000);
+        assertEquals(2, server.requestCount());
+        assertEquals(JSON.writeValueAsString(legacy), JSON.writeValueAsString(tree.path("completion")));
+        assertEquals(firstRequest, server.lastRequestJson());
+        assertEquals(LiveDecisionProvider.PLANNING_SYSTEM_TEXT, firstRequest.path("messages").get(0).path("content").asText());
+        assertFalse(firstRequest.toString().contains("provider-provenance"));
+    }
+
+    @Test void auditedHttpFailureHasUnknownProviderIdentityAndNoExtraSend() throws Exception {
+        server.enqueue(503, "{\"id\":\"untrusted-error-id\",\"model\":\"untrusted-error-model\"}");
+        var tree = JSON.valueToTree(audited(call("observation", route("key-1", "deepseek-flash", 512))));
+        assertEquals(1, server.requestCount());
+        assertEquals("HTTP_SERVICE_UNAVAILABLE", tree.path("completion").path("failureCode").asText());
+        assertEquals("HTTP_SERVICE_UNAVAILABLE", tree.path("provenance").path("failureCode").asText());
+        assertEquals("UNKNOWN", tree.path("provenance").path("outcome").asText());
+        assertTrue(tree.path("provenance").path("providerReportedModel").isNull());
+        assertTrue(tree.path("provenance").path("requestId").isNull());
+        assertEquals("deepseek-flash", tree.path("provenance").path("requestedModel").asText());
+    }
+
+    @Test void auditedMetadataReusesClientFilteringForCredentialsAndInvalidIdentifiers() throws Exception {
+        for (String unsafe : List.of(KEYS.get("key-1"), "bad id", "x".repeat(65))) {
+            var body = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.readTree(successBody("{\"tool\":\"role.wait\"}", 5, 2, 7));
+            body.put("id", unsafe); body.put("model", unsafe);
+            server.enqueue(200, body.toString());
+            var audited = audited(call("observation", route("key-1", "deepseek-flash", 512)));
+            var tree = JSON.valueToTree(audited);
+            assertTrue(tree.path("completion").path("failureCode").isNull());
+            assertTrue(tree.path("provenance").path("providerReportedModel").isNull());
+            assertTrue(tree.path("provenance").path("requestId").isNull());
+            assertFalse(tree.toString().contains(unsafe));
+            assertFalse(audited.toString().contains(unsafe));
+        }
+        assertEquals(3, server.requestCount());
+    }
+
+    @Test void auditedIncompleteResponseRetainsParsedOutcomeAndSanitizedIdentity() throws Exception {
+        var body = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.readTree(body("assistant", "length", false, null, 7, 3));
+        body.put("id", "req-length"); body.put("model", "provider-declared-model");
+        server.enqueue(200, body.toString());
+        var tree = JSON.valueToTree(audited(call("observation", route("key-1", "deepseek-flash", 512))));
+        assertEquals(1, server.requestCount());
+        assertEquals("LENGTH", tree.path("provenance").path("outcome").asText());
+        assertEquals("PROVIDER_LENGTH", tree.path("completion").path("failureCode").asText());
+        assertEquals("PROVIDER_LENGTH", tree.path("provenance").path("failureCode").asText());
+        assertEquals("provider-declared-model", tree.path("provenance").path("providerReportedModel").asText());
+        assertEquals("req-length", tree.path("provenance").path("requestId").asText());
+    }
+
+    private Object audited(DecisionRun.Call call) throws Exception {
+        var method = org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> LiveDecisionProvider.class.getDeclaredMethod("evaluateAudited", DecisionRun.Call.class, long.class));
+        method.setAccessible(true);
+        return method.invoke(provider, call, 5_000L);
+    }
+
+
+    @Test void probeSidecarRecordsSameCallAndReplyWithSeparateModelCounts(@org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
+        var evidence = evidence(out);
+        var call = call("{\"engineering\":{\"roleContextVersion\":\"deliberation-v4\"}}", route("key-1", "deepseek-flash", 512));
+        server.enqueue(200, successBody("{\"tool\":\"role.wait\"}", 5, 2, 7));
+        var completion = record(evidence, call);
+        assertEquals(1, server.requestCount());
+        assertEquals(JSON.readTree(JSON.writeValueAsBytes(call)), JSON.readTree(out.resolve("call-1.json").toFile()));
+        assertEquals(JSON.readTree(JSON.writeValueAsBytes(completion)), JSON.readTree(out.resolve("reply-1.json").toFile()));
+        assertEquals(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(call), java.nio.file.Files.readString(out.resolve("call-1.json")));
+        assertEquals(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(completion), java.nio.file.Files.readString(out.resolve("reply-1.json")));
+        var sidecar = JSON.readTree(out.resolve("provider-1.json").toFile());
+        assertEquals("provider-provenance-v1", sidecar.path("schema").asText());
+        assertEquals("req-fixture", sidecar.path("requestId").asText());
+        var summary = evidenceSummary(evidence);
+        assertTrue(summary.path("evidenceComplete").asBoolean());
+        assertEquals(1, summary.path("completedCalls").asInt());
+        assertEquals(1, summary.path("recordedCalls").asInt());
+        assertEquals(0, summary.path("missingIdentityCalls").asInt());
+        assertEquals(1, summary.path("reportedModelCounts").path("deepseek-flash").asInt());
+        assertEquals("UNKNOWN", summary.path("underlyingModelVersion").asText());
+        assertFalse(server.lastRequestJson().toString().contains("req-fixture"));
+    }
+
+    @Test void probeSidecarWriteFailureCannotReplacePaidCompletion(@org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
+        var evidence = evidence(out);
+        java.nio.file.Files.createDirectory(out.resolve("provider-1.json"));
+        String body = "{\"tool\":\"role.wait\",\"decision\":{\"basis\":\"original paid reply\"}}";
+        server.enqueue(200, successBody(body, 5, 2, 7));
+        var completion = record(evidence, call("observation", route("key-1", "deepseek-flash", 512)));
+        assertTrue(completion.businessReply());
+        assertEquals(body, completion.reply().body());
+        assertEquals(1, server.requestCount());
+        assertEquals(JSON.readTree(JSON.writeValueAsBytes(completion)), JSON.readTree(out.resolve("reply-1.json").toFile()));
+        var summary = evidenceSummary(evidence);
+        assertFalse(summary.path("evidenceComplete").asBoolean());
+        assertEquals("PROBE_EVIDENCE_WRITE_FAILED", summary.path("failureCode").asText());
+        assertEquals(1, summary.path("completedCalls").asInt());
+        assertEquals(0, summary.path("recordedCalls").asInt());
+        assertEquals(true, evidence.getClass().getDeclaredMethod("failed").invoke(evidence));
+    }
+
+    @Test void probeExplicitUnknownIdentityIsCompleteButNeverVersionPinned(@org.junit.jupiter.api.io.TempDir java.nio.file.Path out) throws Exception {
+        var evidence = evidence(out);
+        server.enqueue(503, "{}");
+        var completion = record(evidence, call("observation", route("key-1", "deepseek-flash", 512)));
+        assertEquals("HTTP_SERVICE_UNAVAILABLE", completion.failureCode());
+        var summary = evidenceSummary(evidence);
+        assertTrue(summary.path("evidenceComplete").asBoolean());
+        assertEquals(1, summary.path("missingIdentityCalls").asInt());
+        assertEquals(0, summary.path("reportedModelCounts").size());
+        assertEquals("UNKNOWN", summary.path("underlyingModelVersion").asText());
+        assertTrue(JSON.readTree(out.resolve("provider-1.json").toFile()).path("providerReportedModel").isNull());
+    }
+
+    private Object evidence(java.nio.file.Path out) throws Exception {
+        var type = org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> Class.forName("edu.cufe.auction.web.ProbeProviderEvidence"));
+        return type.getDeclaredConstructor(java.nio.file.Path.class).newInstance(out);
+    }
+    private LiveCompletionInbox.Completion record(Object evidence, DecisionRun.Call call) throws Exception {
+        return (LiveCompletionInbox.Completion) evidence.getClass().getDeclaredMethod("evaluate", int.class, DecisionRun.Call.class, long.class, LiveDecisionProvider.class)
+                .invoke(evidence, 1, call, 5_000L, provider);
+    }
+    private JsonNode evidenceSummary(Object evidence) throws Exception {
+        return (JsonNode) evidence.getClass().getDeclaredMethod("summary", int.class, int.class).invoke(evidence, 1, 0);
     }
 
     // ------------------------------------------------------------ fixture

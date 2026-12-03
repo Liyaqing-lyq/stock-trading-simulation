@@ -1,0 +1,569 @@
+{
+  "source": "978224ee68185bbc5cb1adb93569b40dde31ad53",
+  "run": "web-ten-company-autonomy-v25",
+  "left": 5843,
+  "leftMillis": 42104810,
+  "leftSha256": "a2fd796725f452f0a92ace061bc3a2e4e3b72b2da893524de03063a26f71fad1",
+  "firstAt13h": 7249,
+  "beforeMillis": 45010610,
+  "atMillis": 46800000,
+  "cutCommand": "hydro-settle:45000000:46800000",
+  "cutSHA256": "e01de33e8825365fc5824643c073d0cb031c89fc94a60e8abe2a53dd810c5913",
+  "cutBytes": 83704185,
+  "stateDigest": "41145e93ff78724a0e814f3bacecaf40509b290daf537fad907c6449eab1f977",
+  "opened": 312,
+  "dispatched": 312,
+  "allOutcomes": {
+    "WAIT": 87,
+    "INTENT": 219,
+    "TECHNICAL_FAILED": 6
+  },
+  "nativeRegistrationEvents": 0,
+  "nativeAccountEvents": 0,
+  "cohorts": {
+    "unregistered": {
+      "population": 49,
+      "all": {
+        "dispatches": 141,
+        "people": 8,
+        "receipts": 141,
+        "pending": 0,
+        "pendingAttempts": [],
+        "terminalOutcomes": {
+          "WAIT": 37,
+          "INTENT": 101,
+          "TECHNICAL_FAILED": 3
+        },
+        "allPhysicalOutcomes": {
+          "RECORDED": 138,
+          "TECHNICAL_FAILED:BAD_REPLY_SHELL": 1,
+          "TECHNICAL_FAILED:PROVIDER_LENGTH": 1,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 1
+        },
+        "recordedIntentTools": {
+          "role.reading.start": 45,
+          "role.library.search": 34,
+          "media.story.propose": 4,
+          "platform.post": 5,
+          "media.story.submit": 5,
+          "interview.invite": 2,
+          "interview.siteVisit": 1,
+          "interview.speak": 1,
+          "media.story.review": 2,
+          "media.story.publish": 2
+        },
+        "recordedIntentObjectives": {
+          "appointment": 86,
+          "person": 15
+        },
+        "failedIntendedTools": {
+          "UNPARSABLE_REPLY": 1,
+          "null": 1,
+          "media.story.submit": 1
+        },
+        "attemptedProperty": 0,
+        "attemptedAccount": 0
+      },
+      "withMenu": {
+        "dispatches": 139,
+        "people": 8,
+        "receipts": 139,
+        "pending": 0,
+        "pendingAttempts": [],
+        "terminalOutcomes": {
+          "WAIT": 37,
+          "INTENT": 99,
+          "TECHNICAL_FAILED": 3
+        },
+        "allPhysicalOutcomes": {
+          "RECORDED": 136,
+          "TECHNICAL_FAILED:BAD_REPLY_SHELL": 1,
+          "TECHNICAL_FAILED:PROVIDER_LENGTH": 1,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 1
+        },
+        "recordedIntentTools": {
+          "role.reading.start": 44,
+          "role.library.search": 34,
+          "media.story.propose": 4,
+          "platform.post": 5,
+          "media.story.submit": 5,
+          "interview.invite": 2,
+          "interview.siteVisit": 1,
+          "media.story.review": 2,
+          "media.story.publish": 2
+        },
+        "recordedIntentObjectives": {
+          "appointment": 84,
+          "person": 15
+        },
+        "failedIntendedTools": {
+          "UNPARSABLE_REPLY": 1,
+          "null": 1,
+          "media.story.submit": 1
+        },
+        "attemptedProperty": 0,
+        "attemptedAccount": 0
+      },
+      "peopleNeverDispatched": [
+        "aged-company-director-1",
+        "aged-company-director-2",
+        "aged-company-director-3",
+        "aged-company-director-4",
+        "aged-company-director-5",
+        "digital-company-director-1",
+        "digital-company-director-2",
+        "digital-company-director-3",
+        "digital-company-director-4",
+        "digital-company-director-5",
+        "eng-a-customer-representative",
+        "frank",
+        "grace",
+        "heidi",
+        "hydro-director-1",
+        "hydro-director-2",
+        "hydro-director-3",
+        "hydro-director-4",
+        "hydro-director-5",
+        "ivan",
+        "judy",
+        "mfgstruct-d1",
+        "mfgstruct-d2",
+        "mfgstruct-d3",
+        "mfgstruct-d4",
+        "mfgstruct-d5",
+        "mfgtech-d1",
+        "mfgtech-d2",
+        "mfgtech-d3",
+        "mfgtech-d4",
+        "mfgtech-d5",
+        "mfgversa-d1",
+        "mfgversa-d2",
+        "mfgversa-d3",
+        "mfgversa-d4",
+        "mfgversa-d5",
+        "resource-director-1",
+        "resource-director-2",
+        "resource-director-3",
+        "resource-director-4",
+        "resource-director-5"
+      ],
+      "withoutMenuUnderHistoricalConditions": {
+        "activeInterview": 2
+      },
+      "peopleDetails": {
+        "aged-company-director-1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "aged-company-director-2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "aged-company-director-3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "aged-company-director-4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "aged-company-director-5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "aged-manager": {
+          "dispatched": 12,
+          "withMenu": 12
+        },
+        "digital-company-director-1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "digital-company-director-2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "digital-company-director-3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "digital-company-director-4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "digital-company-director-5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "digital-manager": {
+          "dispatched": 18,
+          "withMenu": 18
+        },
+        "eng-a-customer-representative": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "frank": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "grace": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "heidi": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "hydro-director-1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "hydro-director-2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "hydro-director-3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "hydro-director-4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "hydro-director-5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "hydro-manager": {
+          "dispatched": 25,
+          "withMenu": 23
+        },
+        "ivan": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "judy": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "kate": {
+          "dispatched": 16,
+          "withMenu": 16
+        },
+        "mfgstruct-d1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgstruct-d2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgstruct-d3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgstruct-d4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgstruct-d5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgstruct-mgr": {
+          "dispatched": 12,
+          "withMenu": 12
+        },
+        "mfgtech-d1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgtech-d2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgtech-d3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgtech-d4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgtech-d5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgtech-mgr": {
+          "dispatched": 23,
+          "withMenu": 23
+        },
+        "mfgversa-d1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgversa-d2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgversa-d3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgversa-d4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgversa-d5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "mfgversa-mgr": {
+          "dispatched": 23,
+          "withMenu": 23
+        },
+        "resource-director-1": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "resource-director-2": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "resource-director-3": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "resource-director-4": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "resource-director-5": {
+          "dispatched": 0,
+          "withMenu": 0
+        },
+        "resource-manager": {
+          "dispatched": 12,
+          "withMenu": 12
+        }
+      }
+    },
+    "noAccount": {
+      "population": 9,
+      "all": {
+        "dispatches": 129,
+        "people": 9,
+        "receipts": 129,
+        "pending": 0,
+        "pendingAttempts": [],
+        "terminalOutcomes": {
+          "WAIT": 39,
+          "INTENT": 88,
+          "TECHNICAL_FAILED": 2
+        },
+        "allPhysicalOutcomes": {
+          "RECORDED": 127,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 1,
+          "TECHNICAL_FAILED:PROVIDER_LENGTH": 1
+        },
+        "recordedIntentTools": {
+          "social.send": 2,
+          "role.reading.start": 62,
+          "role.library.search": 7,
+          "platform.correct": 3,
+          "role.history.lookup": 1,
+          "board.vote": 5,
+          "role.research.submit": 1,
+          "platform.post": 2,
+          "media.story.review": 1,
+          "media.story.publish": 1,
+          "interview.invite": 1,
+          "engineering.sign": 1,
+          "engineering.startWork": 1
+        },
+        "recordedIntentObjectives": {
+          "person": 21,
+          "director": 38,
+          "appointment": 26,
+          "manager": 3
+        },
+        "failedIntendedTools": {
+          "social.send": 1,
+          "null": 1
+        },
+        "attemptedProperty": 0,
+        "attemptedAccount": 0
+      },
+      "withMenu": {
+        "dispatches": 129,
+        "people": 9,
+        "receipts": 129,
+        "pending": 0,
+        "pendingAttempts": [],
+        "terminalOutcomes": {
+          "WAIT": 39,
+          "INTENT": 88,
+          "TECHNICAL_FAILED": 2
+        },
+        "allPhysicalOutcomes": {
+          "RECORDED": 127,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 1,
+          "TECHNICAL_FAILED:PROVIDER_LENGTH": 1
+        },
+        "recordedIntentTools": {
+          "social.send": 2,
+          "role.reading.start": 62,
+          "role.library.search": 7,
+          "platform.correct": 3,
+          "role.history.lookup": 1,
+          "board.vote": 5,
+          "role.research.submit": 1,
+          "platform.post": 2,
+          "media.story.review": 1,
+          "media.story.publish": 1,
+          "interview.invite": 1,
+          "engineering.sign": 1,
+          "engineering.startWork": 1
+        },
+        "recordedIntentObjectives": {
+          "person": 21,
+          "director": 38,
+          "appointment": 26,
+          "manager": 3
+        },
+        "failedIntendedTools": {
+          "social.send": 1,
+          "null": 1
+        },
+        "attemptedProperty": 0,
+        "attemptedAccount": 0
+      },
+      "peopleNeverDispatched": [],
+      "withoutMenuUnderHistoricalConditions": {},
+      "peopleDetails": {
+        "alice": {
+          "dispatched": 15,
+          "withMenu": 15
+        },
+        "bea": {
+          "dispatched": 15,
+          "withMenu": 15
+        },
+        "bob": {
+          "dispatched": 14,
+          "withMenu": 14
+        },
+        "carol": {
+          "dispatched": 12,
+          "withMenu": 12
+        },
+        "dave": {
+          "dispatched": 10,
+          "withMenu": 10
+        },
+        "ed": {
+          "dispatched": 15,
+          "withMenu": 15
+        },
+        "erin": {
+          "dispatched": 15,
+          "withMenu": 15
+        },
+        "rita": {
+          "dispatched": 16,
+          "withMenu": 16
+        },
+        "sam": {
+          "dispatched": 17,
+          "withMenu": 17
+        }
+      }
+    },
+    "existingAccount": {
+      "population": 3,
+      "all": {
+        "dispatches": 42,
+        "people": 3,
+        "receipts": 42,
+        "pending": 0,
+        "pendingAttempts": [],
+        "terminalOutcomes": {
+          "INTENT": 30,
+          "TECHNICAL_FAILED": 1,
+          "WAIT": 11
+        },
+        "allPhysicalOutcomes": {
+          "RECORDED": 41,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 1
+        },
+        "recordedIntentTools": {
+          "role.reading.start": 22,
+          "social.send": 3,
+          "role.library.search": 2,
+          "interview.respond": 1,
+          "interview.siteVisit": 1,
+          "interview.speak": 1
+        },
+        "recordedIntentObjectives": {
+          "person": 6,
+          "appointment": 24
+        },
+        "failedIntendedTools": {
+          "social.send": 1
+        },
+        "attemptedProperty": 0,
+        "attemptedAccount": 0
+      },
+      "withMenu": {
+        "dispatches": 0,
+        "people": 0,
+        "receipts": 0,
+        "pending": 0,
+        "pendingAttempts": [],
+        "terminalOutcomes": {},
+        "allPhysicalOutcomes": {},
+        "recordedIntentTools": {},
+        "recordedIntentObjectives": {},
+        "failedIntendedTools": {},
+        "attemptedProperty": 0,
+        "attemptedAccount": 0
+      },
+      "peopleNeverDispatched": [],
+      "withoutMenuUnderHistoricalConditions": {},
+      "peopleDetails": {
+        "investor": {
+          "dispatched": 20,
+          "withMenu": 0
+        },
+        "nina": {
+          "dispatched": 10,
+          "withMenu": 0
+        },
+        "omar": {
+          "dispatched": 12,
+          "withMenu": 0
+        }
+      }
+    }
+  },
+  "validation": {
+    "guide": 312,
+    "identity": 312,
+    "cutoff": 312,
+    "nativeInputDigest": 312,
+    "inputBytes": 312,
+    "propertyForm": 312,
+    "accountForm": 312,
+    "propertyFormIdentity": 312,
+    "accountFormIdentity": 312,
+    "declaredToolMatchesNative": 312,
+    "offersAuthorizedTools": 312,
+    "personalProfileOwnership": 312,
+    "householdOwnership": 312,
+    "personalProfileBalances": 312,
+    "householdBalances": 312,
+    "menuSuitsRoleAndDuty": 312
+  },
+  "meaning": "各人分组按开局。逐次据派发前的真实本人财产/开户、待办、活跃采访及工时核对冻结输入和实际工具。只计原生派发后的尝试次数；WAIT/INTENT/TECHNICAL_FAILED按原生终态，待回单列。INTENT指已被受理的行动意向，工具分类可以再细分，具体业务完成另查。"
+}

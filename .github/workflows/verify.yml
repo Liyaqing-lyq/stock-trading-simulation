@@ -7,9 +7,7 @@ name: verify
 #   换到 Linux 就得把验证逻辑重写一份，CI 与「本地唯一验证入口」就此脱节——
 #   那正是这个项目最不该出现的分叉。GitHub 的 windows runner 自带 Git Bash，可直接跑。
 #
-# 为什么不跑 --with-gui：
-#   runner 没有图形环境，JavaFX 起不来，属于假失败。
-#   界面启动仍靠本地 `bash scripts/verify.sh --with-gui` 手动验一次。
+# --with-gui 使用本机回环 HTTP 验收课程网页，可在无桌面的 runner 上执行。
 
 on:
   pull_request:
@@ -27,7 +25,7 @@ jobs:
   verify:
     name: 测试套件 + 黑盒复算
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
 
     steps:
       - name: 取代码
@@ -59,7 +57,7 @@ jobs:
           # set +e：下面的诊断逻辑要在 verify.sh 失败后继续执行。
           # 最终仍用 verify.sh 的真实退出码收尾，不改变这个步骤的判定语义。
           set +e
-          bash scripts/verify.sh
+          bash scripts/verify.sh --with-gui
           ec=$?
           if [ "$ec" -ne 0 ]; then
             # 失败时把关键日志转成注解。注解是服务器渲染的，会直接出现在公开的
@@ -74,7 +72,7 @@ jobs:
                 iconv -f GBK -t UTF-8 "$1" 2>/dev/null || cat "$1"
               fi
             }
-            for f in logs/verify/suite.log logs/verify/demo.log logs/verify/csv.log logs/verify/web-chart.log; do
+            for f in logs/verify/suite.log logs/verify/demo.log logs/verify/csv.log logs/verify/web-chart.log logs/verify/gui.log logs/verify/ten-company-audit.log; do
               [ -f "$f" ] || continue
               line=$( show "$f" \
                 | tr -d '\r' | tail -25 \
@@ -89,6 +87,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: verify-logs
-          path: logs/verify/
+          path: logs/verify/*.log
           if-no-files-found: ignore
           retention-days: 14

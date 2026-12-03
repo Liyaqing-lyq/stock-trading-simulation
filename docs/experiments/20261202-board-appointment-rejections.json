@@ -1,0 +1,251 @@
+{
+  "cutoffPosition": 2704,
+  "prefixSha256": "bb256af6370f42c9996baa318f31ef1bafb86b3cc7c99ff6c5588981489be326",
+  "meeting": "eng-a-mgr-appointment-1",
+  "seatMapping": [
+    {
+      "partyId": "alice",
+      "seatId": "ea1"
+    },
+    {
+      "partyId": "bob",
+      "seatId": "ea2"
+    },
+    {
+      "partyId": "carol",
+      "seatId": "ea3"
+    },
+    {
+      "partyId": "dave",
+      "seatId": "ea4"
+    },
+    {
+      "partyId": "erin",
+      "seatId": "ea5"
+    }
+  ],
+  "frozenBoardAttendParameterNames": [
+    "companyPartyId",
+    "meetingId"
+  ],
+  "frozenRecusalTool": [],
+  "sourceSha256": "ceec6e1111eb068908531fb7a2f038455645c94b7466958aefd4492d3188345a",
+  "attempts": [
+    {
+      "attemptId": "ATT-508",
+      "proposer": "carol",
+      "observedAtFrame": 2444,
+      "observedAtMillis": 37623200,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2449,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-510",
+      "proposer": "carol",
+      "observedAtFrame": 2454,
+      "observedAtMillis": 37627200,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2459,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-511",
+      "proposer": "carol",
+      "observedAtFrame": 2459,
+      "observedAtMillis": 37629200,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2464,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-512",
+      "proposer": "carol",
+      "observedAtFrame": 2464,
+      "observedAtMillis": 37631200,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2473,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-517",
+      "proposer": "carol",
+      "observedAtFrame": 2487,
+      "observedAtMillis": 37635200,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2496,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-530",
+      "proposer": "alice",
+      "observedAtFrame": 2550,
+      "observedAtMillis": 37667200,
+      "nominee": "carol",
+      "nomineeSeat": "ea3",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2559,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-538",
+      "proposer": "carol",
+      "observedAtFrame": 2590,
+      "observedAtMillis": 37700200,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2600,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-545",
+      "proposer": "carol",
+      "observedAtFrame": 2626,
+      "observedAtMillis": 37772800,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2631,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-547",
+      "proposer": "alice",
+      "observedAtFrame": 2637,
+      "observedAtMillis": 37776800,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2651,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-548",
+      "proposer": "carol",
+      "observedAtFrame": 2640,
+      "observedAtMillis": 37776800,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2652,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-552",
+      "proposer": "carol",
+      "observedAtFrame": 2660,
+      "observedAtMillis": 37780800,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2666,
+      "reason": "INVALID_ATTENDANCE"
+    },
+    {
+      "attemptId": "ATT-553",
+      "proposer": "carol",
+      "observedAtFrame": 2666,
+      "observedAtMillis": 37782800,
+      "nominee": "bob",
+      "nomineeSeat": "ea2",
+      "attendingSeats": [
+        "ea1",
+        "ea2",
+        "ea3",
+        "ea4"
+      ],
+      "recusedSeats": [],
+      "plannerStatus": "NECESSARY_CONDITIONS_MET",
+      "resultFrame": 2671,
+      "reason": "INVALID_ATTENDANCE"
+    }
+  ]
+}

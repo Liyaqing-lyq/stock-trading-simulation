@@ -1,0 +1,1195 @@
+{
+  "runId": "web-ten-company-autonomy-v25",
+  "position": 277,
+  "timeMillis": 35159000,
+  "prefixSha256": "388c61923484008e03566014edf99a0c0b3bdd137d84dfb63211fb0e3c8af194",
+  "allWorldTrades": 5,
+  "worldOrders": 12,
+  "worldTradesBothSidesLinkedToProvider": 5,
+  "priceTimePriority": [
+    {
+      "position": 243,
+      "tradeId": 1,
+      "symbol": "AGED",
+      "timeMillis": 35049000,
+      "price": "9.00",
+      "quantity": 8,
+      "makerId": 7,
+      "makerSequence": 7,
+      "makerRemainingBefore": 8,
+      "takerId": 9,
+      "takerSequence": 9,
+      "takerRemainingBefore": 25,
+      "samePricePriorityOrder": [
+        7,
+        8
+      ]
+    },
+    {
+      "position": 243,
+      "tradeId": 2,
+      "symbol": "AGED",
+      "timeMillis": 35049000,
+      "price": "9.00",
+      "quantity": 17,
+      "makerId": 8,
+      "makerSequence": 8,
+      "makerRemainingBefore": 60,
+      "takerId": 9,
+      "takerSequence": 9,
+      "takerRemainingBefore": 17,
+      "samePricePriorityOrder": [
+        8
+      ]
+    },
+    {
+      "position": 247,
+      "tradeId": 3,
+      "symbol": "HY1",
+      "timeMillis": 35052000,
+      "price": "9.00",
+      "quantity": 8,
+      "makerId": 5,
+      "makerSequence": 5,
+      "makerRemainingBefore": 8,
+      "takerId": 10,
+      "takerSequence": 10,
+      "takerRemainingBefore": 8,
+      "samePricePriorityOrder": [
+        5
+      ]
+    },
+    {
+      "position": 251,
+      "tradeId": 4,
+      "symbol": "RESOURCE",
+      "timeMillis": 35055000,
+      "price": "9.00",
+      "quantity": 8,
+      "makerId": 6,
+      "makerSequence": 6,
+      "makerRemainingBefore": 8,
+      "takerId": 11,
+      "takerSequence": 11,
+      "takerRemainingBefore": 8,
+      "samePricePriorityOrder": [
+        6
+      ]
+    },
+    {
+      "position": 255,
+      "tradeId": 5,
+      "symbol": "PH1",
+      "timeMillis": 35058000,
+      "price": "9.00",
+      "quantity": 5,
+      "makerId": 2,
+      "makerSequence": 2,
+      "makerRemainingBefore": 8,
+      "takerId": 12,
+      "takerSequence": 12,
+      "takerRemainingBefore": 5,
+      "samePricePriorityOrder": [
+        2
+      ]
+    }
+  ],
+  "settledFrames": [
+    {
+      "position": 243,
+      "trades": [
+        {
+          "tradeId": 1,
+          "symbol": "AGED",
+          "price": "9.00",
+          "quantity": 8,
+          "buyOrderId": 7,
+          "sellOrderId": 9,
+          "buyAccountId": "HOUSE-OMAR",
+          "sellAccountId": "HOUSE-NINA",
+          "timeMillis": 35049000,
+          "amount": "72.00",
+          "buyFunding": "CASH|HOUSE-OMAR",
+          "sellFunding": "CASH|HOUSE-NINA"
+        },
+        {
+          "tradeId": 2,
+          "symbol": "AGED",
+          "price": "9.00",
+          "quantity": 17,
+          "buyOrderId": 8,
+          "sellOrderId": 9,
+          "buyAccountId": "INV",
+          "sellAccountId": "HOUSE-NINA",
+          "timeMillis": 35049000,
+          "amount": "153.00",
+          "buyFunding": "CASH|INV",
+          "sellFunding": "CASH|HOUSE-NINA"
+        }
+      ],
+      "money": [
+        {
+          "bucket": "CASH|HOUSE-OMAR",
+          "before": "2000.00",
+          "after": "1928.00",
+          "change": "-72.00"
+        },
+        {
+          "bucket": "CASH|HOUSE-NINA",
+          "before": "3000.00",
+          "after": "3225.00",
+          "change": "225.00"
+        },
+        {
+          "bucket": "CASH|INV",
+          "before": "5000.00",
+          "after": "4847.00",
+          "change": "-153.00"
+        }
+      ],
+      "shares": [
+        {
+          "account": "HOUSE-OMAR",
+          "symbol": "AGED",
+          "before": 15,
+          "after": 23,
+          "change": 8
+        },
+        {
+          "account": "HOUSE-NINA",
+          "symbol": "AGED",
+          "before": 25,
+          "after": 0,
+          "change": -25
+        },
+        {
+          "account": "INV",
+          "symbol": "AGED",
+          "before": 60,
+          "after": 77,
+          "change": 17
+        }
+      ]
+    },
+    {
+      "position": 247,
+      "trades": [
+        {
+          "tradeId": 3,
+          "symbol": "HY1",
+          "price": "9.00",
+          "quantity": 8,
+          "buyOrderId": 5,
+          "sellOrderId": 10,
+          "buyAccountId": "HOUSE-OMAR",
+          "sellAccountId": "HOUSE-NINA",
+          "timeMillis": 35052000,
+          "amount": "72.00",
+          "buyFunding": "CASH|HOUSE-OMAR",
+          "sellFunding": "CASH|HOUSE-NINA"
+        }
+      ],
+      "money": [
+        {
+          "bucket": "CASH|HOUSE-OMAR",
+          "before": "1928.00",
+          "after": "1856.00",
+          "change": "-72.00"
+        },
+        {
+          "bucket": "CASH|HOUSE-NINA",
+          "before": "3225.00",
+          "after": "3297.00",
+          "change": "72.00"
+        }
+      ],
+      "shares": [
+        {
+          "account": "HOUSE-OMAR",
+          "symbol": "HY1",
+          "before": 15,
+          "after": 23,
+          "change": 8
+        },
+        {
+          "account": "HOUSE-NINA",
+          "symbol": "HY1",
+          "before": 25,
+          "after": 17,
+          "change": -8
+        }
+      ]
+    },
+    {
+      "position": 251,
+      "trades": [
+        {
+          "tradeId": 4,
+          "symbol": "RESOURCE",
+          "price": "9.00",
+          "quantity": 8,
+          "buyOrderId": 6,
+          "sellOrderId": 11,
+          "buyAccountId": "HOUSE-OMAR",
+          "sellAccountId": "HOUSE-NINA",
+          "timeMillis": 35055000,
+          "amount": "72.00",
+          "buyFunding": "CASH|HOUSE-OMAR",
+          "sellFunding": "CASH|HOUSE-NINA"
+        }
+      ],
+      "money": [
+        {
+          "bucket": "CASH|HOUSE-OMAR",
+          "before": "1856.00",
+          "after": "1784.00",
+          "change": "-72.00"
+        },
+        {
+          "bucket": "CASH|HOUSE-NINA",
+          "before": "3297.00",
+          "after": "3369.00",
+          "change": "72.00"
+        }
+      ],
+      "shares": [
+        {
+          "account": "HOUSE-OMAR",
+          "symbol": "RESOURCE",
+          "before": 15,
+          "after": 23,
+          "change": 8
+        },
+        {
+          "account": "HOUSE-NINA",
+          "symbol": "RESOURCE",
+          "before": 25,
+          "after": 17,
+          "change": -8
+        }
+      ]
+    },
+    {
+      "position": 255,
+      "trades": [
+        {
+          "tradeId": 5,
+          "symbol": "PH1",
+          "price": "9.00",
+          "quantity": 5,
+          "buyOrderId": 2,
+          "sellOrderId": 12,
+          "buyAccountId": "HOUSE-OMAR",
+          "sellAccountId": "HOUSE-NINA",
+          "timeMillis": 35058000,
+          "amount": "45.00",
+          "buyFunding": "CASH|HOUSE-OMAR",
+          "sellFunding": "CASH|HOUSE-NINA"
+        }
+      ],
+      "money": [
+        {
+          "bucket": "CASH|HOUSE-OMAR",
+          "before": "1784.00",
+          "after": "1739.00",
+          "change": "-45.00"
+        },
+        {
+          "bucket": "CASH|HOUSE-NINA",
+          "before": "3369.00",
+          "after": "3414.00",
+          "change": "45.00"
+        }
+      ],
+      "shares": [
+        {
+          "account": "HOUSE-OMAR",
+          "symbol": "PH1",
+          "before": 3,
+          "after": 8,
+          "change": 5
+        },
+        {
+          "account": "HOUSE-NINA",
+          "symbol": "PH1",
+          "before": 5,
+          "after": 0,
+          "change": -5
+        }
+      ]
+    }
+  ],
+  "worldTradeLinks": [
+    {
+      "trade": {
+        "buyAccountId": "HOUSE-OMAR",
+        "buyOrderId": 7,
+        "price": "9.00",
+        "quantity": 8,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 9,
+        "symbol": "AGED",
+        "timeMillis": 35049000,
+        "tradeId": 1
+      },
+      "buyProvenance": {
+        "actor": "omar",
+        "actionId": "person-decision:omar:9",
+        "attemptId": "ATT-27",
+        "inputDigest": "9ca7faf6813610dcf42c8ef9a9c786416989ebe7f30b068e5e15c16f04fe2d95",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "1943745fbe747b77c5608ef1addb6fb8241ec3d0a57ca24709bf55e528803867",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-OMAR",
+          "symbol": "AGED",
+          "side": "BUY",
+          "limitPrice": "9.00",
+          "quantity": 8
+        }
+      },
+      "sellProvenance": {
+        "actor": "nina",
+        "actionId": "person-decision:nina:9",
+        "attemptId": "ATT-42",
+        "inputDigest": "53970ac59bf74f459bb5571dd4d9e40d9f9c8c6efb25760e1192b73a9699768b",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "bf94673d1f40cd2011a314402605672f294d21b5fd96ded8d1877e55a1f74c89",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-NINA",
+          "symbol": "AGED",
+          "side": "SELL",
+          "limitPrice": "9.00",
+          "quantity": 25
+        }
+      }
+    },
+    {
+      "trade": {
+        "buyAccountId": "INV",
+        "buyOrderId": 8,
+        "price": "9.00",
+        "quantity": 17,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 9,
+        "symbol": "AGED",
+        "timeMillis": 35049000,
+        "tradeId": 2
+      },
+      "buyProvenance": {
+        "actor": "investor",
+        "actionId": "person-decision:investor:18",
+        "attemptId": "ATT-40",
+        "inputDigest": "72c77c0208f693ccace2e8f05023fab85ad370afb7330fd0b84b355668f9e0dc",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "5397a69c679779750b84285eb852269bebae5c93aeb60b22dc8a3358eac990b2",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "INV",
+          "symbol": "AGED",
+          "side": "BUY",
+          "limitPrice": "9.00",
+          "quantity": 60
+        }
+      },
+      "sellProvenance": {
+        "actor": "nina",
+        "actionId": "person-decision:nina:9",
+        "attemptId": "ATT-42",
+        "inputDigest": "53970ac59bf74f459bb5571dd4d9e40d9f9c8c6efb25760e1192b73a9699768b",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "bf94673d1f40cd2011a314402605672f294d21b5fd96ded8d1877e55a1f74c89",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-NINA",
+          "symbol": "AGED",
+          "side": "SELL",
+          "limitPrice": "9.00",
+          "quantity": 25
+        }
+      }
+    },
+    {
+      "trade": {
+        "buyAccountId": "HOUSE-OMAR",
+        "buyOrderId": 5,
+        "price": "9.00",
+        "quantity": 8,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 10,
+        "symbol": "HY1",
+        "timeMillis": 35052000,
+        "tradeId": 3
+      },
+      "buyProvenance": {
+        "actor": "omar",
+        "actionId": "person-decision:omar:5",
+        "attemptId": "ATT-17",
+        "inputDigest": "428e193d6e6e0f8af238d4ef788705575a14c1f0f019d6415173de925bfacd1a",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "db4002743ce52b33a336bd7ec8a1dfb2d1a309fa22bfa93e874b3535824bdacf",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-OMAR",
+          "symbol": "HY1",
+          "side": "BUY",
+          "limitPrice": "9.00",
+          "quantity": 8
+        }
+      },
+      "sellProvenance": {
+        "actor": "nina",
+        "actionId": "person-decision:nina:10",
+        "attemptId": "ATT-43",
+        "inputDigest": "18e68bad80698f13e57981a5a8fce5c8bc1b078f3f3d9650a5d69b47420875d0",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "f667f9d64368cc1810c6809ba23b75048e46a396779193dfc8f9f481d661e6b0",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-NINA",
+          "symbol": "HY1",
+          "side": "SELL",
+          "limitPrice": "9.00",
+          "quantity": 8
+        }
+      }
+    },
+    {
+      "trade": {
+        "buyAccountId": "HOUSE-OMAR",
+        "buyOrderId": 6,
+        "price": "9.00",
+        "quantity": 8,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 11,
+        "symbol": "RESOURCE",
+        "timeMillis": 35055000,
+        "tradeId": 4
+      },
+      "buyProvenance": {
+        "actor": "omar",
+        "actionId": "person-decision:omar:7",
+        "attemptId": "ATT-23",
+        "inputDigest": "e402796f239ad2a002561c9fa52b027ee10ef45385c0b17da1cdd11bcf15f0a8",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "7971d96ea922977c0971d7b7fbcc14796a1d98c1978c3fd30a86b17e1f4aed3f",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-OMAR",
+          "symbol": "RESOURCE",
+          "side": "BUY",
+          "limitPrice": "9.00",
+          "quantity": 8
+        }
+      },
+      "sellProvenance": {
+        "actor": "nina",
+        "actionId": "person-decision:nina:11",
+        "attemptId": "ATT-44",
+        "inputDigest": "d618cc9813769f19f486564fc73c6fcb9f7187c69a77a069b1417be7c2d6219e",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "452fe72e458bed5fa275d249f32ea754c31283d3521d4749b87e7e95bb014660",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-NINA",
+          "symbol": "RESOURCE",
+          "side": "SELL",
+          "limitPrice": "9.00",
+          "quantity": 8
+        }
+      }
+    },
+    {
+      "trade": {
+        "buyAccountId": "HOUSE-OMAR",
+        "buyOrderId": 2,
+        "price": "9.00",
+        "quantity": 5,
+        "sellAccountId": "HOUSE-NINA",
+        "sellOrderId": 12,
+        "symbol": "PH1",
+        "timeMillis": 35058000,
+        "tradeId": 5
+      },
+      "buyProvenance": {
+        "actor": "omar",
+        "actionId": "person-decision:omar:2",
+        "attemptId": "ATT-5",
+        "inputDigest": "898f1574a3052e9f4ac3c2e4c10c85df15be93bbb337d257c9efe63da09660d8",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "95d4fe0db5a96c957882ea0cc9fc60b863fd1dcdd8c74d5ff3c2c704505329db",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-OMAR",
+          "symbol": "PH1",
+          "side": "BUY",
+          "limitPrice": "9.00",
+          "quantity": 8
+        }
+      },
+      "sellProvenance": {
+        "actor": "nina",
+        "actionId": "person-decision:nina:12",
+        "attemptId": "ATT-45",
+        "inputDigest": "789914492e86d623b84769062a17425ac509590fa052bcc9ef775a0d445712dd",
+        "usageSource": "DEEPSEEK_HTTP",
+        "replyDigest": "a4fe3d9e21795b1d8816177f89514dd889c7ec0d4294174c2178739074d8841d",
+        "tool": "personal.order.limit",
+        "arguments": {
+          "accountId": "HOUSE-NINA",
+          "symbol": "PH1",
+          "side": "SELL",
+          "limitPrice": "9.00",
+          "quantity": 5
+        }
+      }
+    }
+  ],
+  "shareCount": 46,
+  "turnover": "414.00",
+  "ohlcvAt267": {
+    "AGED": {
+      "bars": [
+        {
+          "startMillis": "35040000",
+          "endMillis": "35100000",
+          "complete": true,
+          "firstTradeId": "1",
+          "lastTradeId": "2",
+          "count": "2",
+          "open": "9.00",
+          "high": "9.00",
+          "low": "9.00",
+          "close": "9.00",
+          "volume": "25",
+          "volumeStatus": "OK",
+          "amount": "225.00"
+        }
+      ],
+      "orderBook": [
+        {
+          "price": "9.00",
+          "side": "BUY",
+          "quantity": "43"
+        }
+      ]
+    },
+    "HY1": {
+      "bars": [
+        {
+          "startMillis": "35040000",
+          "endMillis": "35100000",
+          "complete": true,
+          "firstTradeId": "3",
+          "lastTradeId": "3",
+          "count": "1",
+          "open": "9.00",
+          "high": "9.00",
+          "low": "9.00",
+          "close": "9.00",
+          "volume": "8",
+          "volumeStatus": "OK",
+          "amount": "72.00"
+        }
+      ],
+      "orderBook": []
+    },
+    "RESOURCE": {
+      "bars": [
+        {
+          "startMillis": "35040000",
+          "endMillis": "35100000",
+          "complete": true,
+          "firstTradeId": "4",
+          "lastTradeId": "4",
+          "count": "1",
+          "open": "9.00",
+          "high": "9.00",
+          "low": "9.00",
+          "close": "9.00",
+          "volume": "8",
+          "volumeStatus": "OK",
+          "amount": "72.00"
+        }
+      ],
+      "orderBook": []
+    },
+    "PH1": {
+      "bars": [
+        {
+          "startMillis": "35040000",
+          "endMillis": "35100000",
+          "complete": true,
+          "firstTradeId": "5",
+          "lastTradeId": "5",
+          "count": "1",
+          "open": "9.00",
+          "high": "9.00",
+          "low": "9.00",
+          "close": "9.00",
+          "volume": "5",
+          "volumeStatus": "OK",
+          "amount": "45.00"
+        }
+      ],
+      "orderBook": [
+        {
+          "price": "9.00",
+          "side": "BUY",
+          "quantity": "3"
+        }
+      ]
+    }
+  },
+  "sourceHead": "239af2c4ae957ac92ec212d953407051a4c2ce6d",
+  "focusStart": {
+    "available": true,
+    "running": true,
+    "reason": "RUNNING",
+    "position": "59",
+    "timeMillis": "34200000",
+    "targetMillis": "54000000",
+    "cycles": 0,
+    "calls": 0,
+    "failures": 0,
+    "companies": 0,
+    "persons": 3
+  },
+  "focusEnd": {
+    "sha": "190c94f7e74f6f3b0a1c872aaa01ab7e9f3729f4903bab7f73e3254ce6423b25",
+    "status": {
+      "available": true,
+      "running": false,
+      "reason": "STOPPED",
+      "position": "330",
+      "timeMillis": "37124600",
+      "targetMillis": "54000000",
+      "cycles": 72,
+      "calls": 61,
+      "failures": 1,
+      "companies": 0,
+      "persons": 3
+    },
+    "phase": "IDLE"
+  },
+  "sameWorldReopen": {
+    "confirmed": {
+      "available": true,
+      "running": false,
+      "reason": "NOT_STARTED",
+      "position": "330",
+      "timeMillis": "37124600",
+      "targetMillis": null,
+      "cycles": 0,
+      "calls": 0,
+      "failures": 0,
+      "companies": 0,
+      "persons": 0
+    },
+    "sha": "190c94f7e74f6f3b0a1c872aaa01ab7e9f3729f4903bab7f73e3254ce6423b25",
+    "source": "239af2c4ae957ac92ec212d953407051a4c2ce6d"
+  },
+  "wholeWorldStart": {
+    "available": true,
+    "running": true,
+    "reason": "RUNNING",
+    "position": "335",
+    "timeMillis": "37124600",
+    "targetMillis": "54000000",
+    "cycles": 0,
+    "calls": 0,
+    "failures": 0,
+    "companies": 10,
+    "persons": 61
+  },
+  "liveCoursePage": {
+    "shownPosition": 610,
+    "beforeDownloading": "613",
+    "afterDownloading": "616",
+    "downloads": [
+      {
+        "table": "rank",
+        "filename": "排名-web-ten-company-autonomy-v25-610.csv",
+        "rows": 19,
+        "bytes": 1036,
+        "sha256": "1b58b11e807641625bfc67814c1438954a74e59b293adf200704835f034c3401",
+        "network": null,
+        "http": null,
+        "elapsedMs": 176
+      },
+      {
+        "table": "orders",
+        "filename": "orders-web-ten-company-autonomy-v25-610.csv",
+        "rows": 12,
+        "bytes": 1467,
+        "sha256": "fb171d6cc39b5c281b3f1ef083c7dd0dff48b4e3c696605ccadd9eede5f5d30d",
+        "network": "/api/admin/course/orders?position=610",
+        "http": 200,
+        "elapsedMs": 76
+      },
+      {
+        "table": "trades",
+        "filename": "trades-web-ten-company-autonomy-v25-610.csv",
+        "rows": 5,
+        "bytes": 513,
+        "sha256": "2c0f15dfdbfd8dddefbeb7e98ee0b1809109ac5ffee08d182a12004e73b94473",
+        "network": "/api/admin/course/trades?position=610",
+        "http": 200,
+        "elapsedMs": 165
+      },
+      {
+        "table": "receipts",
+        "filename": "receipts-web-ten-company-autonomy-v25-610.csv",
+        "rows": 14,
+        "bytes": 2138,
+        "sha256": "9ea5eea29fa3d06c17c3dcf03ddd6bb79035a954cf11aa2fb211fd73cb15d460",
+        "network": "/api/admin/course/receipts?position=610",
+        "http": 200,
+        "elapsedMs": 93
+      }
+    ],
+    "csv": {
+      "rank": {
+        "rows": 19,
+        "dataCells": 95,
+        "headers": [
+          "奖项",
+          "名次",
+          "主体",
+          "名称",
+          "指标值"
+        ],
+        "allCellsMatch": true
+      },
+      "orders": {
+        "rows": 12,
+        "dataCells": 132,
+        "headers": [
+          "订单号",
+          "委托任务",
+          "账户",
+          "标的",
+          "方向",
+          "类型",
+          "限价",
+          "数量",
+          "已成交",
+          "状态",
+          "受理毫秒"
+        ],
+        "allCellsMatch": true
+      },
+      "trades": {
+        "rows": 5,
+        "dataCells": 50,
+        "headers": [
+          "成交号",
+          "标的",
+          "成交价",
+          "股数",
+          "成交额",
+          "买方订单",
+          "卖方订单",
+          "买方账户",
+          "卖方账户",
+          "成交毫秒"
+        ],
+        "allCellsMatch": true
+      },
+      "receipts": {
+        "rows": 14,
+        "dataCells": 140,
+        "headers": [
+          "任务",
+          "命令",
+          "类别",
+          "受理",
+          "原因",
+          "订单号",
+          "成交号",
+          "已撤订单",
+          "世界毫秒",
+          "确认帧"
+        ],
+        "allCellsMatch": true
+      }
+    },
+    "validatedCells": 417,
+    "personSession": {
+      "clearedCut": true,
+      "clearedRows": true,
+      "panelHidden": true,
+      "denied": {
+        "/api/admin/course": 403,
+        "/api/admin/course/orders": 403,
+        "/api/admin/course/trades": 403,
+        "/api/admin/course/receipts": 403
+      }
+    }
+  },
+  "focusDecisionAudit": {
+    "byPerson": {
+      "omar": 17,
+      "investor": 26,
+      "nina": 18
+    },
+    "outcomes": {
+      "INTENT": 46,
+      "WAIT": 14,
+      "TECHNICAL_FAILED": 1
+    },
+    "failures": [
+      {
+        "person": "omar",
+        "action": "person-decision:omar:17",
+        "attempt": "ATT-52",
+        "reason": "PROVIDER_LENGTH"
+      }
+    ],
+    "declaredTokens": {
+      "inputTokens": 827847,
+      "outputTokens": 125091
+    },
+    "usageSources": {
+      "DEEPSEEK_HTTP": 61
+    }
+  },
+  "servedBuildIdentity": {
+    "source": "239af2c4ae957ac92ec212d953407051a4c2ce6d",
+    "verifiedFiles": 1510,
+    "javaClasses": 1490,
+    "missing": [],
+    "extras": [],
+    "different": [],
+    "classSetSha256": "95a27307e1440efaadc9a83bb10cc629466b946c4c835163cafdc12a16797734",
+    "webResponsesMatchedToArchive": 7,
+    "excludedLegacyDesktopStylesheets": 1,
+    "runtimeFilesIdenticalToCleanBuild": true
+  },
+  "wholeWorldAt775": {
+    "prefixSha256": "d3898a791b0d08943c0152c119723927f05536e414d2b8b91d7d34c07ae314cd",
+    "timeMillis": 37264800,
+    "worldTradeCount": 5,
+    "startPosition": 331,
+    "eligibleCount": 61,
+    "dispatchedPeople": 60,
+    "confirmedReplyPeople": 60,
+    "completedDecisionPeople": 60,
+    "confirmedRolesWithOverlap": {
+      "DIRECTOR": 45,
+      "RESEARCHER": 1,
+      "COMPANY_MANAGER": 2,
+      "EDITOR": 8,
+      "JOURNALIST": 8,
+      "PERSONAL_SECURITIES_ACCOUNT": 3,
+      "PORTFOLIO_MANAGER": 1,
+      "RISK_OFFICER": 1,
+      "EXECUTION_TRADER": 1
+    },
+    "noProviderReceiptYet": [
+      "eng-a-customer-representative"
+    ]
+  },
+  "unmatchedQuotesAt1088": {
+    "symbol": "CUFE-A",
+    "prefixSha256": "18bade25295b7bb1e65518215cad1c0357b83bdf161f444b1dbe0293f64f508b",
+    "position": 1088,
+    "timeMillis": 37352000,
+    "orderBook": [
+      {
+        "price": "10.00",
+        "side": "SELL",
+        "quantity": "20"
+      },
+      {
+        "price": "10.50",
+        "side": "SELL",
+        "quantity": "100"
+      }
+    ],
+    "totalBars": "0"
+  },
+  "firstFrozenVerification": {
+    "source": "239af2c4ae957ac92ec212d953407051a4c2ce6d",
+    "suites": 476,
+    "tests": 2962,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "verifyExit": 0,
+    "javadocExit": 0,
+    "consoleCsv": {
+      "orders": 148,
+      "trades": 38,
+      "rankingRows": 7
+    },
+    "archiveSha256": "e142c821914ada3c2883e83ed0085a8cec157eecb63a45b3e61eb3b4b10a4421"
+  },
+  "combinedBeforeQuoteViewUpgrade": {
+    "fromPositionExclusive": 330,
+    "toPosition": 1688,
+    "timeMillis": 37440000,
+    "prefixSha256": "6701f4732cb72fe92f30bd844e1c701ee16e63d23e0f001005eb9e9f6566127d",
+    "nativeStopStatus": {
+      "available": true,
+      "running": false,
+      "reason": "STOPPED",
+      "position": "1688",
+      "timeMillis": "37440000",
+      "targetMillis": "54000000",
+      "cycles": 228,
+      "calls": 297,
+      "failures": 5,
+      "companies": 10,
+      "persons": 61
+    },
+    "physicalActionPhase": "IDLE",
+    "intervalTradesFromSettlement": {
+      "fills": 0,
+      "shares": 0,
+      "turnover": 0
+    },
+    "distinctPeopleDispatchedSinceOpening": 60,
+    "openingCash": "447500.00",
+    "endingCash": "447500.00",
+    "cashChangeFromOpening": "0.00",
+    "tradesBySymbolSinceOpening": {
+      "AGED": 2,
+      "HY1": 1,
+      "RESOURCE": 1,
+      "PH1": 1
+    },
+    "sharesBySymbolSinceOpening": {
+      "AGED": 25,
+      "HY1": 8,
+      "RESOURCE": 8,
+      "PH1": 5
+    },
+    "turnoverBySymbolSinceOpening": {
+      "AGED": "225.00",
+      "HY1": "72.00",
+      "RESOURCE": "72.00",
+      "PH1": "45.00"
+    },
+    "fundStageCountsForInterval": {
+      "RESEARCH": {},
+      "TARGET": {},
+      "REVIEW": {},
+      "CONFIRM": {},
+      "CHILD": {},
+      "CHILD_CANCEL": {},
+      "HALT": {},
+      "CANCEL": {}
+    },
+    "closingNonemptyBooks": {
+      "AGED": {
+        "bestBid": "9.00",
+        "bestBidQuantity": 43,
+        "bestAsk": null,
+        "bestAskQuantity": 0,
+        "totalBuyQuantity": 43,
+        "totalSellQuantity": 0
+      },
+      "CUFE-A": {
+        "bestBid": null,
+        "bestBidQuantity": 0,
+        "bestAsk": "10.00",
+        "bestAskQuantity": 20,
+        "totalBuyQuantity": 0,
+        "totalSellQuantity": 120
+      },
+      "PH1": {
+        "bestBid": "9.00",
+        "bestBidQuantity": 3,
+        "bestAsk": null,
+        "bestAskQuantity": 0,
+        "totalBuyQuantity": 3,
+        "totalSellQuantity": 0
+      }
+    },
+    "evidence": [
+      "audit_ten_company_run.py",
+      "audit_ten_company_market.py --after 330"
+    ],
+    "fundParticipation": {
+      "account": {
+        "owner": "fund-a",
+        "ownerKind": "PRODUCT",
+        "openingCash": "10000.00",
+        "ledgerCash": "10000.00",
+        "openBuyCash": "0.00",
+        "netOfOpenBids": "10000.00",
+        "shares": {
+          "AGED": 100,
+          "BNK1": 20,
+          "CUFE-A": 60,
+          "DIGITAL": 100,
+          "HY1": 100,
+          "MS1": 20,
+          "MT1": 30,
+          "MV1": 15,
+          "PH1": 20,
+          "RESOURCE": 100
+        },
+        "sellableFloatNetOfOrders": {
+          "AGED": 100,
+          "BNK1": 20,
+          "CUFE-A": 60,
+          "DIGITAL": 100,
+          "HY1": 100,
+          "MS1": 20,
+          "MT1": 30,
+          "MV1": 15,
+          "PH1": 20,
+          "RESOURCE": 100
+        },
+        "openSellShares": {}
+      },
+      "offices": {
+        "RESEARCHER": "alice",
+        "PORTFOLIO_MANAGER": "bob",
+        "RISK_OFFICER": "carol",
+        "EXECUTION_TRADER": "dave"
+      },
+      "decisionReceipts": {
+        "alice": [
+          {
+            "cutoffPosition": 469,
+            "dispatchPosition": 471,
+            "attemptId": "ATT-108",
+            "actualTool": "role.reading.start",
+            "inputDigest": "596aa9223efaf94f106971396b0ea8979954f091c8153d037a326ec9b52c4011",
+            "replyDigest": "909f46485561d06971b0ef42d7b6947f8c7ae659071d27f94dbafc5afacef476"
+          },
+          {
+            "cutoffPosition": 820,
+            "dispatchPosition": 822,
+            "attemptId": "ATT-174",
+            "actualTool": "role.reading.start",
+            "inputDigest": "1f8fa31480bbe844a4e05dc80813010a7a23dcd081e8bf53a081b858e034041e",
+            "replyDigest": "fcf0c3e3213a504cad3eadaacbaf9cb20de15f8b2292772284d4eb235492ac74"
+          },
+          {
+            "cutoffPosition": 1377,
+            "dispatchPosition": 1379,
+            "attemptId": "ATT-292",
+            "actualTool": "role.reading.start",
+            "inputDigest": "14c95fff9ebe8b665b325ced6015a7928a4f13c77b1ad50383cd004a6f33bf75",
+            "replyDigest": "efad8edd34531625a5ff2ba0169f316d40eb7a6824aa6970cca440094506f485"
+          },
+          {
+            "cutoffPosition": 1606,
+            "dispatchPosition": 1608,
+            "attemptId": "ATT-342",
+            "actualTool": "role.reading.start",
+            "inputDigest": "e49baa219972625b74c7807e651106456e719e1c65304c43e56c7fb8271b2300",
+            "replyDigest": "f204961bc068e2dce602fa2089be776d77670ae3578f1dcf0956920fa88b526e"
+          }
+        ],
+        "bob": [
+          {
+            "cutoffPosition": 477,
+            "dispatchPosition": 479,
+            "attemptId": "ATT-111",
+            "actualTool": "role.reading.start",
+            "inputDigest": "ac7d54910dad446913e8ceb3abdf81ee953bf1236f620b1a39e5427ac397a850",
+            "replyDigest": "8e64c34922d642c6d61937c5cc166114de5ab5be382b6a7081ae09316e6bbd9b"
+          },
+          {
+            "cutoffPosition": 828,
+            "dispatchPosition": 830,
+            "attemptId": "ATT-177",
+            "actualTool": "role.reading.start",
+            "inputDigest": "34e2cc7f95a4f45a70ce1d5f10fb0818da357e8e0028369c522fb90299239d67",
+            "replyDigest": "5cb7251f2c4985d832c5954fed00079fd31d49b541448cd51f4a73fefe49d58e"
+          },
+          {
+            "cutoffPosition": 1318,
+            "dispatchPosition": 1320,
+            "attemptId": "ATT-281",
+            "actualTool": "role.reading.start",
+            "inputDigest": "37fc0654597bccd836bf8a1fdcb6d17168e61648ae4b6cddd58f3d52d46bb4a6",
+            "replyDigest": "d19f91f0d4da35072c5e604299a176b66c20ef9994d87948274daced81cc9607"
+          }
+        ],
+        "carol": [
+          {
+            "cutoffPosition": 472,
+            "dispatchPosition": 474,
+            "attemptId": "ATT-109",
+            "actualTool": "role.reading.start",
+            "inputDigest": "3c94644f85c34a5d1ff1f90f1ff43246500473538bc9ec7f780cfb64a78c7eb0",
+            "replyDigest": "0ad275ef3a76729810ae59d4c473f4ff1ec47aae22364629a2206bda7b6b72bd"
+          },
+          {
+            "cutoffPosition": 823,
+            "dispatchPosition": 825,
+            "attemptId": "ATT-175",
+            "actualTool": "role.reading.start",
+            "inputDigest": "39b24042a36c1fc2998d0cf8ee8b02bc42a3652654fc9ed9e4c1db081c419958",
+            "replyDigest": "448f98c0e599b4a72829eb714752d3aad52b3b76fae3c275a8f222cf94f1c6de"
+          },
+          {
+            "cutoffPosition": 1380,
+            "dispatchPosition": 1382,
+            "attemptId": "ATT-293",
+            "actualTool": "role.reading.start",
+            "inputDigest": "2e644085e24840705eae619c0c2a52e679de14ff85faaec2e71683557d0df4f9",
+            "replyDigest": "94dcfd8a305b0e33c79d7fa2c3cbc7637011acb454e47b72f077bc88f300c5d0"
+          },
+          {
+            "cutoffPosition": 1609,
+            "dispatchPosition": 1611,
+            "attemptId": "ATT-343",
+            "actualTool": "role.reading.start",
+            "inputDigest": "f47846a9e8e3f698f7381d13f115f7cb31ddd7064ef043f5dbe2366dff310652",
+            "replyDigest": "7bc56bc7103652a4c6c4f4b850a511a9e52c6321ae7163b96c3ba9ebb5f749d2"
+          }
+        ],
+        "dave": [
+          {
+            "cutoffPosition": 474,
+            "dispatchPosition": 476,
+            "attemptId": "ATT-110",
+            "actualTool": "role.reading.start",
+            "inputDigest": "2bda21091abf9cd7f8352dd6d0f336b44147330bafff157b04d09e6ac2727caa",
+            "replyDigest": "3a4610fedc2ef4b9a22a8ac9792584dde6ee965e06c2431cf8f7daacc6f8b205"
+          },
+          {
+            "cutoffPosition": 825,
+            "dispatchPosition": 827,
+            "attemptId": "ATT-176",
+            "actualTool": "role.reading.start",
+            "inputDigest": "31de8553fb98ceb54043fc3786313cbcff49123805de635b6091abe78153ffd4",
+            "replyDigest": "8ee32243360a6a6ebd8ce49b5cd533a9cd0cabf74a91826c1660e7fb234a0b5d"
+          },
+          {
+            "cutoffPosition": 1316,
+            "dispatchPosition": 1318,
+            "attemptId": "ATT-280",
+            "actualTool": "role.reading.start",
+            "inputDigest": "08843f648987388c193b5cf9c332ece1a7fbeacb0f187ba816660706841c6873",
+            "replyDigest": "a82da82d04ff61cc56e208b4edff87c5557c29ba0e69440fc8d64f60818b6095"
+          }
+        ]
+      },
+      "registeredPeople": 61,
+      "personalAccounts": [
+        {
+          "accountId": "HOUSE-NINA",
+          "personPartyId": "nina"
+        },
+        {
+          "accountId": "HOUSE-OMAR",
+          "personPartyId": "omar"
+        },
+        {
+          "accountId": "INV",
+          "personPartyId": "investor"
+        }
+      ],
+      "numberOfLedgerAccounts": 64
+    }
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "sourceCommit": "4df5727a69f61a06eca0f93c8866c0c87b0578d2",
+  "runId": "web-ten-company-autonomy-v25",
+  "sample": "calibration-s001",
+  "confirmedThrough": 3802,
+  "timeMillis": 34431400,
+  "prefixSha256": "00246597d82cb98a5937364e6250b56d4f9fcd0bb92ddb4e7653806c7cdaa2b2",
+  "prefixBytes": 37918357,
+  "dispatchesAndPhysicalCallsChecked": 851,
+  "completedTriplesChecked": 850,
+  "physicalEvidenceSha256": "6a2e7f117627e988a1261dfde9a47d6d111424ca266d83e9b64b8dae74e91aad",
+  "nativeOutcomes": {
+    "INTENT": 664,
+    "WAIT": 159,
+    "TECHNICAL_FAILED": 27
+  },
+  "openAtCut": [
+    {
+      "person": "mfgtech-d4",
+      "attempt": "ATT-851",
+      "dispatchPosition": 3801
+    }
+  ],
+  "receiptMatches": {
+    "attempt": 845,
+    "lateReceiptAfterTimeout": 5
+  },
+  "declaredUsage": {
+    "inputTokens": 13734247,
+    "outputTokens": 1407593
+  },
+  "attemptsWithUnknownUsage": 5,
+  "allFailures": {
+    "count": 27,
+    "byCategory": {
+      "HTTP_TIMEOUT": 5,
+      "TOOL_ARGS_INVALID": 10,
+      "BAD_REPLY_SHELL": 4,
+      "PROVIDER_LENGTH": 6,
+      "PROVIDER_EMPTY": 1,
+      "BAD_DELIBERATION": 1
+    }
+  },
+  "distinctFailingPeopleWithLaterSuccess": 17,
+  "successesAfterLastFailure": {
+    "fromExclusive": 3747,
+    "count": 12,
+    "people": [
+      "kate",
+      "mfgstruct-d1",
+      "mfgstruct-d5",
+      "mfgtech-d1",
+      "mfgtech-d2",
+      "mfgtech-d3",
+      "mfgtech-d4",
+      "mfgtech-d5"
+    ],
+    "outcomes": {
+      "INTENT": 12
+    },
+    "last": 3802
+  },
+  "accounts": {
+    "cashAccounts": 64,
+    "openingTotalCash": "447500.00",
+    "closingTotalCash": "447500.00",
+    "sharesUnchangedByAccountAndSymbol": true
+  },
+  "market": {
+    "orders": [
+      {
+        "acceptedAtMillis": 34203000,
+        "accountId": "HOUSE-NINA",
+        "commandId": "dec:23:person-decision:nina:35:23",
+        "filled": 0,
+        "limitPrice": "9.00",
+        "orderId": 1,
+        "quantity": 45,
+        "reservationId": "order-res:1",
+        "sequence": 1,
+        "side": "SELL",
+        "status": "ACTIVE",
+        "symbol": "CUFE-A",
+        "taskId": "decT:23:person-decision:nina:35:23",
+        "type": "LIMIT"
+      }
+    ],
+    "trades": []
+  },
+  "governance": {
+    "meetingsByCompany": {
+      "eng-a": 2,
+      "mfg-struct": 1,
+      "mfg-tech": 1,
+      "pharma": 1,
+      "resources": 1
+    },
+    "materialCountsByAudience": {
+      "PUBLIC": 6,
+      "COMPANY_OPERATING": 7
+    }
+  },
+  "media": {
+    "publications": 21,
+    "reads": 146,
+    "readers": 23,
+    "messages": 21,
+    "messagesRead": 20
+  },
+  "browserExports": {
+    "ranking": 19,
+    "orders": 1,
+    "trades": 0,
+    "receipts": 1
+  },
+  "personSessionAdministrationStatus": [
+    403,
+    403,
+    403,
+    403
+  ],
+  "aiRankedPersons": [
+    "investor",
+    "nina",
+    "omar"
+  ],
+  "sameSha256AfterBrowser": true
+}

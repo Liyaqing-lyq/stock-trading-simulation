@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +31,111 @@ class DecisionModelTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String WAIT_BODY = "{\"tool\":\"role.wait\"}";
+
+    @Test
+    void replayChecksOriginalTextToolsVersionDigestAndPlannedUtf8Bytes() throws Exception {
+        var historic = open(base(), "A-1", "P-MGR", "MARKET_EVENT", 1_000, "原文Aa").decision();
+        ObjectNode original = MAPPER.valueToTree(historic);
+        var route = new DecisionModel.Route("research", "key-1", "deepseek-flash", 1, 10, 100_000, 1024, 1);
+        int bytes = historic.inputText().getBytes(StandardCharsets.UTF_8).length;
+        original.set("plan", MAPPER.valueToTree(new DecisionModel.ProviderPlan(route, bytes)));
+        var planned = MAPPER.treeToValue(original, DecisionModel.Decision.class);
+        assertEquals("原文Aa".hashCode(), "原文BB".hashCode());
+
+        ObjectNode changedTools = original.deepCopy();
+        changedTools.withArray("allowedTools").add("role.child.submit");
+        ObjectNode wrongBytes = original.deepCopy();
+        ((ObjectNode) wrongBytes.required("plan")).put("inputBytes", bytes + 1);
+        ObjectNode reordered = original.deepCopy();
+        reordered.putArray("allowedTools").add("role.wait").add("role.target.set");
+
+        // 包含旧记录无计划、本帧首次出现计划的路径，也覆盖完全没有前任决定时的常规构造。
+        for (List<DecisionModel.Decision> preceding : List.of(List.<DecisionModel.Decision>of(), List.of(historic), List.of(planned))) {
+            try (var scope = new DecisionModel.ReplayInputs(preceding)) {
+                assertEquals(planned, MAPPER.treeToValue(reordered, DecisionModel.Decision.class));
+                for (ObjectNode changed : List.of(original.deepCopy().put("inputText", "原文Ab"),
+                        original.deepCopy().put("inputText", "原文BB"), changedTools,
+                        original.deepCopy().put("toolContractVersion", "tools-v2"),
+                        original.deepCopy().put("inputDigest", "0".repeat(64)), wrongBytes)) {
+                    var failure = assertThrows(com.fasterxml.jackson.databind.JsonMappingException.class,
+                            () -> MAPPER.treeToValue(changed, DecisionModel.Decision.class));
+                    assertTrue(failure.getCause().getMessage().contains(changed == wrongBytes
+                            ? "计划输入字节与冻结输入不一致" : "输入摘要与冻结输入不一致"));
+                }
+            }
+        }
+    }
+
+    @Test
+    void replayInputsAreLocalToThisRunThreadAndFrameEvenWhenDecodingFails() throws Exception {
+        var row = open(base(), "A-1", "P-MGR", "MARKET_EVENT", 1_000, "原文").decision();
+        java.util.function.Supplier<DecisionModel.Decision> match = () -> DecisionModel.ReplayInputs.matching(
+                row.runId(), row.actionId(), row.toolContractVersion(), row.allowedTools(), row.inputText());
+        assertNull(match.get());
+        try (var outer = new DecisionModel.ReplayInputs(List.of(row))) {
+            assertSame(row, match.get());
+            assertNull(DecisionModel.ReplayInputs.matching("child-run", row.actionId(), row.toolContractVersion(),
+                    row.allowedTools(), row.inputText()));
+            assertNull(java.util.concurrent.CompletableFuture.supplyAsync(match).get(5, java.util.concurrent.TimeUnit.SECONDS));
+            assertThrows(com.fasterxml.jackson.databind.JsonMappingException.class, () -> {
+                try (var inner = new DecisionModel.ReplayInputs(List.of())) {
+                    assertNull(match.get());
+                    ObjectNode corrupt = MAPPER.valueToTree(row);
+                    MAPPER.treeToValue(corrupt.put("inputText", "被改过"), DecisionModel.Decision.class);
+                }
+            });
+            assertSame(row, match.get());
+        }
+        assertNull(match.get());
+    }
+
+    @Test
+    void replayRechecksChangedReceiptsAndScopesValidationToConfigAndGeneration() throws Exception {
+        var secondSession = DecisionModel.beginSession(DecisionModel.recover(base())).state();
+        var opened = open(secondSession, "A-1", "P-MGR", "MARKET_EVENT", 1_000, "原文");
+        var recorded = DecisionModel.submitReply(opened.state(), reply(opened.decision(), 1, WAIT_BODY, "10/5")).state();
+        ObjectNode original = MAPPER.valueToTree(recorded);
+        try (var scope = new DecisionModel.ReplayInputs(opened.state())) {
+            assertEquals(recorded, MAPPER.treeToValue(original, DecisionModel.State.class));
+        }
+        try (var scope = new DecisionModel.ReplayInputs(recorded)) {
+            assertEquals(recorded, MAPPER.treeToValue(original, DecisionModel.State.class));
+            ObjectNode changedBody = original.deepCopy();
+            ((ObjectNode) changedBody.at("/decisions/0/attempts/0")).put("replyBody",
+                    "{\"tool\":\"role.target.set\",\"args\":{}}");
+            assertStateRejected(changedBody, "回执正文与尝试结果不一致");
+
+            ObjectNode changedConfig = original.deepCopy();
+            ((ObjectNode) changedConfig.at("/config/thinkMillisByWake")).put("MARKET_EVENT", 1_001);
+            assertStateRejected(changedConfig, "决定屏障与冻结思考耗时不一致");
+            assertStateRejected(original.deepCopy().put("recoveryGeneration", 1),
+                    "尝试代次或预留与冻结配置不一致");
+        }
+    }
+
+    @Test
+    void replayStillChecksRunTotalsBudgetAndDuplicateIds() {
+        var opened = open(base(), "A-1", "P-MGR", "MARKET_EVENT", 1_000, "原文");
+        var recorded = DecisionModel.submitReply(opened.state(), reply(opened.decision(), 1, WAIT_BODY, "10/5")).state();
+        ObjectNode original = MAPPER.valueToTree(recorded);
+        try (var scope = new DecisionModel.ReplayInputs(recorded)) {
+            ObjectNode totals = original.deepCopy();
+            ((ObjectNode) totals.get("runUsage")).put("inputTokens", 11);
+            assertStateRejected(totals, "运行累计用量与尝试结算不一致");
+            ObjectNode cap = original.deepCopy();
+            ((ObjectNode) cap.at("/config/budget/runCap")).put("inputTokens", 9);
+            assertStateRejected(cap, "运行已用与预留超过预算");
+            ObjectNode duplicate = original.deepCopy();
+            duplicate.withArray("decisions").add(original.at("/decisions/0"));
+            assertStateRejected(duplicate, "动作标识重复：A-1");
+        }
+    }
+
+    private static void assertStateRejected(ObjectNode tree, String reason) {
+        var failure = assertThrows(com.fasterxml.jackson.databind.JsonMappingException.class,
+                () -> MAPPER.treeToValue(tree, DecisionModel.State.class));
+        assertEquals(reason, failure.getCause().getMessage());
+    }
 
     private static DecisionModel.Config config() {
         return new DecisionModel.Config(

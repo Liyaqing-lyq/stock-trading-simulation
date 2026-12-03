@@ -1,0 +1,33 @@
+{
+  "source": "0aa29a37a269bda8d7fb4492fc159a54bd25b90e",
+  "preRegistered": true,
+  "controlledManagerOfferFrame": 164,
+  "workerDecisionFrame": 167,
+  "completedCommandFrame": 168,
+  "independentProviderCalls": 1,
+  "roleToolCount": 42,
+  "providerRequestId": "a902f434-b884-4a5f-8ce1-dbbfb3399888",
+  "rawResponseBodySHA256": "18ad0ee9f98a4b45b635312b74b527e762b7a08c6dba5d1f3ccd6ea770eff6d7",
+  "bodyDigestAgreesAcrossHttpProviderAndJournal": true,
+  "inputTokens": 14108,
+  "outputTokens": 3766,
+  "stop": "FIRST_OTHER_OR_UNSUCCESSFUL_ACTION",
+  "selected": {
+    "tool": "role.reading.start",
+    "args": {
+      "docId": "role-evidence:north:1",
+      "version": 1
+    },
+    "decision": {
+      "objective": "director:north",
+      "basis": "作为澜衡银行主席，经理空缺且无已实施预算，须先读本公司开局依据与候选人材料，才能判断是否召集任免与预算会议及如何配置额度。",
+      "reviewAfterMillis": 100000
+    }
+  },
+  "pendingContractStatus": "OFFERED",
+  "settledWage": "0.00",
+  "salariedDebt": "0.00",
+  "workerAccountCount": 0,
+  "journalSHA256": "c865ab972930639beb3d2e0bcc78198da2f0a0c14b27261b88cb01dde26b577a",
+  "strictReplayEqual": true
+}

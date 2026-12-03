@@ -1,0 +1,43 @@
+{
+  "source": "69543f2c46f0a493f234b6bd26dc48d13067adab",
+  "classification": "CONTROLLED_PREFIX_ONE_LIVE_DECISION",
+  "company": "eng-a",
+  "person": "bob",
+  "preparation": "Four seated directors attended. A nomination of the attending, unrecused Bob was rejected before his invitation.",
+  "boardPolicy": "role-board-self-recusal-v1",
+  "offeredTools": 41,
+  "attemptId": "ATT-1",
+  "inputTextSha256": "b83527c86dd2ec361fc421d921157d4bf694b5cbd91e03b1d40c59ef66bea200",
+  "observedChoice": "role.reading.start",
+  "decisionOutcome": "INTENT",
+  "businessAtFirstCut": "STARTED",
+  "personRecusedAfterReading": false,
+  "readingReceipt": {
+    "taskId": "read:READ-6",
+    "commandId": "dec:21:person-decision:bob:1:21",
+    "kind": "INFORMATION_COMPLETE_READ_V1",
+    "accepted": true,
+    "reason": "COMPLETED",
+    "subjectId": "READ-6",
+    "readerPartyId": "bob",
+    "timeMillis": 166801,
+    "position": 105
+  },
+  "readingStrictReopen": {
+    "position": 105,
+    "timeMillis": 166801,
+    "sameSnapshot": true
+  },
+  "paidCalls": 1,
+  "sourceDigests": {
+    "controlled-meeting": "6c3a89bd138559b16b48f9a03a1b21e0706f3fcf0bfbea37801623e54a0c469c",
+    "native-call": "73d8eddcf93aee4b1e7569e1dd7972782dabef99dba8a2533b4bf1a850e1bf83",
+    "completion": "af03fa5bb99d053d26741249b80dfb4d22c26fe6843831d35cb1a1c78badadb7",
+    "provider": "1da0c56be1daa2fc7e6490b39b9c74047b77ab9d46e6e16389983ca26e7b4445",
+    "result": "47ab2101c6a0bddfb18bcbb8df3165e13d751fdc2572f174b2c1c313b58c5e97",
+    "strict": "93563e186fc9fa9c82aaec591f107dee4bda0487b5fdc1e7cc7fa67c260aacf2",
+    "reading-receipt": "fc5de786f4812b0e72636204d954209da724c37a794692d23862b5527921420d",
+    "reading-strict": "9a271e533b7d34a8104d5e7290cca87334991bc206972ba2dd891145f7bbc4b5"
+  },
+  "providerReportedModel": "deepseek-flash"
+}

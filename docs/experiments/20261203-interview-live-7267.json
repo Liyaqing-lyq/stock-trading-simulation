@@ -1,0 +1,17 @@
+{
+  "position": 7267,
+  "prefix": "512d7b3e9c8b620cb40cde32a65f40dfaf5c255f4f1d00f996f5a58b64560987",
+  "result": "RECORDED",
+  "command": "dec-reply:live-reply:ATT-1638",
+  "events": [
+    "DECISION_ACTION_SCHEDULED_V1",
+    "DECISION_AUDIT_V1",
+    "STATE_DELTA_V1"
+  ],
+  "physicalSha256": "074f539d0433c0560a94264ec99376b1195c01cc98b77c71765cf3b000d58b5b",
+  "notYetSeen": "2026-12-02T21:13:29.673851+00:00",
+  "firstSeen": "2026-12-02T21:13:30.770685+00:00",
+  "priorWriteAt": "2026-12-02T20:08:27.802146+00:00",
+  "elapsedLower": 3901.871705,
+  "elapsedUpper": 3902.968539
+}
