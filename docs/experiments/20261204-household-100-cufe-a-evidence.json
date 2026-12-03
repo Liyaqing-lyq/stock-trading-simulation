@@ -1,0 +1,303 @@
+{
+  "runId": "ten-company-households-100-v1",
+  "issuer": {
+    "symbol": "CUFE-A",
+    "id": "eng-a",
+    "name": "栖构工程",
+    "issuedShares": 100000,
+    "initialReferencePrice": "10.00"
+  },
+  "throughFrame": 1764,
+  "confirmedTime": "09:33:01.200",
+  "confirmedTimeMillis": 34381200,
+  "journalSha256": "1e77bad9f07b67dd1e05568194d2b3bceaf0f36bfe3d2c345a62f2ce87251b31",
+  "productionClassesSha256": "73cd29e96b61091f3b37fbe0f01475f04dc0b0fdf4b325382564ebffd0a513dc",
+  "screenshotSha256": "45529b8b1af8fd02639b79daf63eb4170d5de7d8e687d70cffb9c88fa2308634",
+  "actualWebView": {
+    "style": "收盘走势",
+    "points": 2,
+    "symbol": "CUFE-A",
+    "period": "minute",
+    "bars": [
+      {
+        "open": "9.50",
+        "high": "9.50",
+        "low": "9.50",
+        "close": "9.50",
+        "volume": "100"
+      },
+      {
+        "open": "9.00",
+        "high": "9.00",
+        "low": "9.00",
+        "close": "9.00",
+        "volume": "400"
+      }
+    ],
+    "caption": "CUFE-A · 分钟 · 显示 2 / 共 2 个有成交时段 · 价格单位为元，成交量单位为股 · 交易日窗口 第0日 09:30–09:33 · 观察截至 第0日 09:33:01.200"
+  },
+  "allShownMinutesComplete": true,
+  "matchedTrades": [
+    {
+      "tradeId": 5,
+      "tradeFrame": 1309,
+      "time": "09:31:43.400",
+      "symbol": "CUFE-A",
+      "price": "9.50",
+      "quantity": 100,
+      "buyOrderId": 26,
+      "sellOrderId": 2,
+      "orders": [
+        {
+          "role": "aggressor",
+          "personId": "household-029",
+          "orderId": 26,
+          "acceptedFrame": 1309,
+          "submittedLimit": "9.50",
+          "inputFrame": 1268,
+          "replyFrame": 1270,
+          "attempt": "ATT-282",
+          "readExperiences": [
+            {
+              "ref": "company-governance:north:1@1",
+              "completedAt": "09:31:17.800"
+            },
+            {
+              "ref": "engineering-opportunity:A1@1",
+              "completedAt": "09:31:40.400"
+            }
+          ],
+          "modelReplySha256": "4adca2afbce57c8d442b977b16819915d1d66f67e49a9362b7a30d00d7829239",
+          "statedBasis": "已读栖构工程A1机会：单价100元、单位成本40元，分10/20/30段作业、开票后30天账期，若签约对公司有利；现卖一9.50元仅100股且贴近下限9.00元，低于本人10.00元持股成本。用950元小额加仓，现金18142元仍远高于7745.90元储备目标，不动孩子兴趣课所需资金。"
+        },
+        {
+          "role": "resting",
+          "personId": "household-087",
+          "orderId": 2,
+          "acceptedFrame": 396,
+          "submittedLimit": "9.50",
+          "inputFrame": 339,
+          "replyFrame": 341,
+          "attempt": "ATT-81",
+          "readExperiences": [],
+          "modelReplySha256": "bc38ebabf9acb63a80027ab1f0fc2a5173f010cfa852432dfd61287a03ffce72",
+          "statedBasis": "现金仅73.77元，今日17时左右516.39元生活必需账单到期，缺口约442.62元；周薪要到第5日才到账，只能卖出少量持仓补足。挂限价卖单留簿等待买方，未成交可撤单或改价。"
+        }
+      ]
+    },
+    {
+      "tradeId": 6,
+      "tradeFrame": 1422,
+      "time": "09:32:08.600",
+      "symbol": "CUFE-A",
+      "price": "9.00",
+      "quantity": 100,
+      "buyOrderId": 31,
+      "sellOrderId": 30,
+      "orders": [
+        {
+          "role": "aggressor",
+          "personId": "household-029",
+          "orderId": 31,
+          "acceptedFrame": 1422,
+          "submittedLimit": "9.00",
+          "inputFrame": 1419,
+          "replyFrame": 1421,
+          "attempt": "ATT-319",
+          "readExperiences": [
+            {
+              "ref": "company-governance:north:1@1",
+              "completedAt": "09:31:17.800"
+            },
+            {
+              "ref": "engineering-opportunity:A1@1",
+              "completedAt": "09:31:40.400"
+            },
+            {
+              "ref": "engineering-opportunity:A2@1",
+              "completedAt": "09:32:05.600"
+            }
+          ],
+          "modelReplySha256": "6eda8a3e67598e77508058f817b706f6393e9e96a5208488a30587d0b11dc84b",
+          "statedBasis": "已读完栖构工程A1、A2机会材料，发行人项目毛利空间大但尚未签约，只宜小额试探。CUFE-A卖一9.00元仅100股，低于本人9.9643元持股成本、也正好在9.00元价格下限，买入900元后现金16292元仍远高于7745.90元储备与孩子兴趣课所需；其余四只持仓均无买盘无法变现，故只对已研究的CUFE-A小幅加仓。"
+        },
+        {
+          "role": "resting",
+          "personId": "household-027",
+          "orderId": 30,
+          "acceptedFrame": 1373,
+          "submittedLimit": "9.00",
+          "inputFrame": 1361,
+          "replyFrame": 1363,
+          "attempt": "ATT-306",
+          "readExperiences": [
+            {
+              "ref": "company-governance:hydro:1@1",
+              "completedAt": "09:31:24.800"
+            },
+            {
+              "ref": "social:contact-intro@1",
+              "completedAt": "09:31:42.400"
+            }
+          ],
+          "modelReplySha256": "ef9bb100d65f271208690d61a54b2e069a87bf57a8138d300c9200a44cacd8f5",
+          "statedBasis": "学费903.70第8日到期，可提现64.55，第1.33日周薪520.08、第3.7日生活账单451.85后到期前约132.78，仍缺约771。全部证券无挂买盘，只有真实买方出现才可能成交；CUFE-A今日有1笔100股@9.50真实成交，是除AGED外唯一证明有买方的标的，且当前卖一只在9.50（他人100股排前）。故在价格带下限9.00新增卖出100股，成为CUFE-A最优卖价、任何买方首笔即与我成交，900元可补足缺口；原有9.50单保留。"
+        }
+      ]
+    },
+    {
+      "tradeId": 7,
+      "tradeFrame": 1459,
+      "time": "09:32:26.400",
+      "symbol": "CUFE-A",
+      "price": "9.00",
+      "quantity": 100,
+      "buyOrderId": 34,
+      "sellOrderId": 32,
+      "orders": [
+        {
+          "role": "aggressor",
+          "personId": "household-062",
+          "orderId": 34,
+          "acceptedFrame": 1459,
+          "submittedLimit": "9.00",
+          "inputFrame": 1456,
+          "replyFrame": 1458,
+          "attempt": "ATT-329",
+          "readExperiences": [
+            {
+              "ref": "company-governance:eng-a:1@1",
+              "completedAt": "09:32:00.800"
+            },
+            {
+              "ref": "engineering-opportunity:A1@1",
+              "completedAt": "09:32:23.400"
+            }
+          ],
+          "modelReplySha256": "48d8b122af970b9ed21f7f6814270297615d35ba29df60e9a34adbb63d392d0f",
+          "statedBasis": "已读A1：单价100、单位成本40，毛利空间可观，对栖构工程前景偏正面；CUFE-A现价9.00处于价格区间下限，卖一仅200股，本人持仓成本10.00，可用现金10885元，在9.00限价买入200股（1800元）摊低成本，余额仍远高于四周基本储备2323.80元。"
+        },
+        {
+          "role": "resting",
+          "personId": "household-087",
+          "orderId": 32,
+          "acceptedFrame": 1435,
+          "submittedLimit": "9.00",
+          "inputFrame": 1432,
+          "replyFrame": 1434,
+          "attempt": "ATT-323",
+          "readExperiences": [],
+          "modelReplySha256": "6bd78041cfb1c5e0d5db7f32b44ee7a5664f41307dc7be6b098affa929189b07",
+          "statedBasis": "CUFE-A刚在9.00成交100股，说明该价有真实买方；我方9.50挂单与另一卖家100股同价排队，成交概率低。再挂100股9.00即成为唯一卖一，若买方再来可先得900元，用于明日起可用的必需账单516.39元与探亲服务1032.78元缺口；原有9.50挂单保留，争取更好价格。"
+        }
+      ]
+    },
+    {
+      "tradeId": 8,
+      "tradeFrame": 1459,
+      "time": "09:32:26.400",
+      "symbol": "CUFE-A",
+      "price": "9.00",
+      "quantity": 100,
+      "buyOrderId": 34,
+      "sellOrderId": 33,
+      "orders": [
+        {
+          "role": "aggressor",
+          "personId": "household-062",
+          "orderId": 34,
+          "acceptedFrame": 1459,
+          "submittedLimit": "9.00",
+          "inputFrame": 1456,
+          "replyFrame": 1458,
+          "attempt": "ATT-329",
+          "readExperiences": [
+            {
+              "ref": "company-governance:eng-a:1@1",
+              "completedAt": "09:32:00.800"
+            },
+            {
+              "ref": "engineering-opportunity:A1@1",
+              "completedAt": "09:32:23.400"
+            }
+          ],
+          "modelReplySha256": "48d8b122af970b9ed21f7f6814270297615d35ba29df60e9a34adbb63d392d0f",
+          "statedBasis": "已读A1：单价100、单位成本40，毛利空间可观，对栖构工程前景偏正面；CUFE-A现价9.00处于价格区间下限，卖一仅200股，本人持仓成本10.00，可用现金10885元，在9.00限价买入200股（1800元）摊低成本，余额仍远高于四周基本储备2323.80元。"
+        },
+        {
+          "role": "resting",
+          "personId": "household-087",
+          "orderId": 33,
+          "acceptedFrame": 1447,
+          "submittedLimit": "9.00",
+          "inputFrame": 1443,
+          "replyFrame": 1445,
+          "attempt": "ATT-326",
+          "readExperiences": [],
+          "modelReplySha256": "191d3f71409a42808de5c97e8c56c185a2926c17fa1e4c7b3612ed0cea3736e1",
+          "statedBasis": "CUFE-A今日9.50与9.00各成交100股，说明该股有真实买盘；我9.00的100股已是唯一卖一。再挂100股9.00不降价、只是增加可成交容量，买方再来即可再得900元，叠加未交收卖款950元和现金73.77，足以覆盖服务费1032.78元与账单516.39元。全市场无任何买一报价，降价无益，故在已有9.50、9.00挂单外再加一手。"
+        }
+      ]
+    },
+    {
+      "tradeId": 9,
+      "tradeFrame": 1751,
+      "time": "09:32:59.000",
+      "symbol": "CUFE-A",
+      "price": "9.00",
+      "quantity": 100,
+      "buyOrderId": 36,
+      "sellOrderId": 38,
+      "orders": [
+        {
+          "role": "resting",
+          "personId": "household-062",
+          "orderId": 36,
+          "acceptedFrame": 1644,
+          "submittedLimit": "9.00",
+          "inputFrame": 1563,
+          "replyFrame": 1565,
+          "attempt": "ATT-353",
+          "readExperiences": [
+            {
+              "ref": "company-governance:eng-a:1@1",
+              "completedAt": "09:32:00.800"
+            },
+            {
+              "ref": "engineering-opportunity:A1@1",
+              "completedAt": "09:32:23.400"
+            },
+            {
+              "ref": "engineering-opportunity:A2@1",
+              "completedAt": "09:32:48.600"
+            }
+          ],
+          "modelReplySha256": "1dc637d2232e5f7b407b7ef5d38676e1292df8d72eab892086873b099813b7ed",
+          "statedBasis": "已读A2：单价50、单位成本20、单段40单位、30天账期，毛利约1200；加A1毛利3600，合计约4800，相对10.00开局参考估值的10万元规模增量有限，机会真实但不值得追高。CUFE-A现价9.00正处价格区间下限，卖一9.50仅200股；本人在9.00挂200股买单（1800元）等待真实对手，成交均价仍低于成本9.8571，现金余额仍远高于四周基本储备2323.80元。"
+        },
+        {
+          "role": "aggressor",
+          "personId": "household-037",
+          "orderId": 38,
+          "acceptedFrame": 1751,
+          "submittedLimit": "9.00",
+          "inputFrame": 1737,
+          "replyFrame": 1739,
+          "attempt": "ATT-391",
+          "readExperiences": [
+            {
+              "ref": "company-governance:aged-company:1@1",
+              "completedAt": "09:32:56.000"
+            },
+            {
+              "ref": "company-governance:hydro:1@1",
+              "completedAt": "09:31:24.800"
+            }
+          ],
+          "modelReplySha256": "d104affb7efe518f0476da936433449e0a2d8f56561642ddcaed6fd2334e660b",
+          "statedBasis": "家庭可用现金110.65，必需支出缺口663.94。五个持仓中只有CUFE-A有真实买盘（9.00×200），卖100股即得约900现金，可覆盖缺口，且毛利损失(成本10.00)有限；AGED、MV1、RESOURCE仅有人挂在卖侧无买盘，HY1无报价且未启用分红。"
+        }
+      ]
+    }
+  ]
+}
