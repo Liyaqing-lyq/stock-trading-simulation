@@ -61,21 +61,21 @@ mvnw.cmd javadoc:javadoc     # 结果在 target/site/apidocs
 `ClassNotFoundException: ...classworlds...`，改用仓库外的 shim：
 `"C:/Users/JXGU/DevTools/Runtimes/apache-maven-3.9.9/bin/mvn-msys" test`。
 
-启用真实 LLM 交易员（不配置则 AI agent 自动回退为规则型动量策略）：
+## 课程控制台对照演示
+
+在控制台演示中启用真实 LLM 交易员（不配置则 AI agent 自动回退为规则型动量策略）：
 
 ```bash
 export LLM_API_KEY=<你的 key>     # 或用 cmd: set LLM_API_KEY=...
 mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.ConsoleApp -Dexec.args="20"
 ```
 
-## 功能一览
-
 - **撮合引擎**：价格-时间优先；限价单挂簿、市价单扫簿后剩余自动撤销；部分成交；撤单；收盘清算。
 - **多标的**：每个标的独立订单簿；默认配置使用 V001 / G001 / T001 / S001 四个 A 股模拟标的。
 - **A 股价格制度**：按标的档案执行涨跌停限制和 0.01 元最小变动价位，越界委托由撮合引擎拒绝并返回原因。
 - **账户**：初始资金 + 初始持仓、下单冻结/成交结算、摊薄成本、已实现盈亏、权益、收益率、胜率、最大回撤。
-- **行情广播**：成交与盘口快照推送给全部监听者（GUI、CSV、agent），监听者异常被隔离；Agent 成交统计以成交广播为唯一来源，覆盖主动与被动成交，自成交按买卖两侧各计一次。
-- **Agent**：人类 broker（GUI/控制台手工下单）、LLM 交易员（DeepSeek，含限流/价格边界/JSON 校验/失败回退）、
+- **行情广播**：成交与盘口快照推送给已订阅的 CSV 记录器和 agent，监听者异常被隔离；Agent 成交统计以成交广播为唯一来源，覆盖主动与被动成交，自成交按买卖两侧各计一次。
+- **Agent**：人类经纪账户（由控制台演示脚本下单）、LLM 交易员（DeepSeek，含限流/价格边界/JSON 校验/失败回退）、
   规则型动量 agent（对照组）、噪音做市 agent（提供初始流动性）。
 - **多线程**：agent 在调度线程池中并发决策，撮合走单锁临界区，锁外做广播与落盘。
 - **持久化**：`data/orders.csv`、`data/trades.csv`、`data/ranking.csv`；排行榜包含每个 Agent 的累计成交股数，便于与成交流水交叉验证。
@@ -92,14 +92,15 @@ src/main/java/edu/cufe/auction/
   io/       CsvHistoryRecorder
   config/   SimulationConfig
   sim/      SimulationRunner（装配与调度）
-  app/      ConsoleApp（控制台演示）
-  gui/      旧课程桌面界面对照源码
+  app/      WorldWebApp（课程与十公司网页）、ConsoleApp（控制台演示）
+  gui/      AuctionApp（兼容旧类名，启动 WorldWebApp）
+reference/legacy-javafx/  旧课程桌面界面源码和样式
 docs/       需求拆解、架构设计（类图/时序图）、接口定义、开发计划、运行与验证记录
 ```
 
 ## 在 IntelliJ IDEA 中打开与运行
 
-1. `File → Open`，选目录 `G:\项目\java-stock-auction`（或直接选其中的 `pom.xml`）→ `Open as Project`。
+1. `File → Open`，选择与本 README 同目录的 [pom.xml](pom.xml)，点击 `Open as Project`。
    右侧出现 **Maven** 面板、且模块名为 `stock-auction-sim`，即导入成功。仓库自带 Maven Wrapper，
    不需要本机安装 Maven。
 2. **设置 JDK（必做）**：`File → Project Structure → SDKs → Add SDK → JDK`，
