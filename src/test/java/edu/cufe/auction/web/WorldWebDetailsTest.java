@@ -24,6 +24,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.ExtensionContext;
 
 import java.math.BigDecimal;
 import java.net.URI;
@@ -35,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,9 +58,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 撤销、发表、阅读与资本流事实，再启动 {@link WorldWebHost} + {@link WorldWebServer} 读回页面。
  * 不使用反射改状态、不伪造 journal、不 mock 服务响应。</p>
  *
- * <p>工作目录默认 {@code target/web-details-tests}（正式集成后的构建输出），可用系统属性
- * {@code web.details.work} 覆盖；私有验收运行指向私有 {@code _work}，不写主树 target。</p>
+ * <p>工作目录默认在 {@code target/web-details-tests}，用例成功后清理本次目录。
+ * 指定 {@code web.details.work} 时保留该位置下的用例目录，供私有验收复核。</p>
  */
+@ExtendWith(WorldWebDetailsTest.CleanSuccessfulWork.class)
 class WorldWebDetailsTest {
 
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -69,6 +74,7 @@ class WorldWebDetailsTest {
             "sk-dummy-fixture-00005");
 
     private Path workDir;
+    private boolean keepWork;
     private WorldWebHost host;
     private WorldWebServer server;
     private String base;
@@ -77,9 +83,21 @@ class WorldWebDetailsTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        Path root = Path.of(System.getProperty("web.details.work", "target/web-details-tests"));
-        workDir = root.resolve("details-" + System.nanoTime());
-        Files.createDirectories(workDir);
+        String configured = System.getProperty("web.details.work");
+        keepWork = configured != null;
+        Path root = Path.of(keepWork ? configured : "target/web-details-tests");
+        workDir = Files.createTempDirectory(Files.createDirectories(root), "details-");
+    }
+
+    static class CleanSuccessfulWork implements AfterEachCallback {
+        @Override
+        public void afterEach(ExtensionContext context) throws Exception {
+            var test = (WorldWebDetailsTest) context.getRequiredTestInstance();
+            if (test.keepWork || test.workDir == null || context.getExecutionException().isPresent()) return;
+            try (var paths = Files.walk(test.workDir)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
     }
 
     @AfterEach
