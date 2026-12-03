@@ -1,6 +1,61 @@
 {
   "sourceCommit": "ebf8a7436bf629681b239c172b21fc599ef01b29",
   "scope": "受控原生岗位分项。三个真实模型首选各只发一次，分开记录普通世界自然参与。",
+  "controlledWageAndTrade": {
+    "sample": "GOD_TAKEOVER_CONTROL",
+    "sourceReceipt": "logs/operating-cycle/20261203-registration-schedules/v10-evidence/published/controlled-191.json",
+    "sourceReceiptSha256": "cf31df9e7821332452274d367d7db35f084e8e397a8f914c3d7a82bccecb6a44",
+    "lastStateDigest": "d33fac4e71a326d475d2f5c799122e81537b657aad7ab9b3487e93834bcdf8be",
+    "person": {
+      "partyId": "aged-company-director-1",
+      "displayName": "陈景川",
+      "registeredName": "aged-company-director-1"
+    },
+    "postingId": "audit-A1",
+    "offerId": "first-offer",
+    "postingPosition": 162,
+    "readPosition": 166,
+    "appliedPosition": 169,
+    "phases": [
+      {
+        "position": 174,
+        "status": "OFFERED"
+      },
+      {
+        "position": 177,
+        "status": "ACCEPTED"
+      },
+      {
+        "position": 184,
+        "status": "PAID"
+      }
+    ],
+    "payment": {
+      "position": 184,
+      "fromAccountId": "ENG-A",
+      "toAccountId": "PERSON-SEC-aged-company-director-1",
+      "amount": "75.00",
+      "payerCashBefore": "5000.00",
+      "payerCashAfter": "4925.00",
+      "workerCashBefore": "0.00",
+      "workerCashAfter": "75.00"
+    },
+    "orderScheduledPosition": 190,
+    "orderType": "MARKET",
+    "trade": {
+      "position": 191,
+      "tradeId": 1,
+      "symbol": "AGED",
+      "side": "BUY",
+      "price": "9.50",
+      "quantity": 1,
+      "buyOrderId": 2,
+      "sellOrderId": 1,
+      "buyAccountId": "PERSON-SEC-aged-company-director-1",
+      "sellAccountId": "HOUSE-NINA"
+    },
+    "personalOrderConfirmedWithModelReply": 0
+  },
   "fixtures": {
     "legacyGuideInputs": [
       {
