@@ -76,6 +76,8 @@ public final class RolePlanningContext {
                         + "省略时沿用本人的engineering.marketSessionWakeDefault，由可见证券持仓、在簿委托或在岗产品投资、风控、执行职责确定。停复牌、行情、本人委托回报、来信和复查期限仍按原规则提醒。" : "")
                         + "等待通常省略顶层args，本档也接受空对象{}。其他工具必须有顶层args对象，按对应工具合同填写。"
                         + "可选的顶层笔记和联系人评语字段见engineering.researchNotes及engineering.contactHistory，其余字段不接收。";
+                if (RoleDeliberation.CANCEL_IMMEDIATE_ACK.equals(eng.path("personalCancelWakePolicy").textValue()))
+                    contract += "本人撤单只需填写账户与活动委托引用。若在撤单的decision中附marketSessionWake=IMMEDIATE，按原指令撤单，此字段不改变提醒安排；其他等待选项须省略。";
             }
             delib.put("replyContract", contract);
             if (eng.path("decisionGuide") instanceof ObjectNode guide) {

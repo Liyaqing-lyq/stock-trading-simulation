@@ -485,6 +485,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             node.put("bestBid", quote.bestBid() == null ? null : money(quote.bestBid()));
             node.put("bestAsk", quote.bestAsk() == null ? null : money(quote.bestAsk()));
             if (quote.bestBidQuantity() != null) { node.put("bestBidQuantity",quote.bestBidQuantity()); node.put("bestAskQuantity",quote.bestAskQuantity()); }
+            if (quote.bestBidQuantity() != null && engineering != null && engineering.path("personalMarket").has("bestLevelQuantityScope"))
+                PersonalMarket.addBestLevelQuantities(node, quote, engineering.path("personalMarket").path("openOrders"));
             if (quote.priceBand() != null) node.set("priceBand", MAPPER.valueToTree(quote.priceBand()));
             if (quote.issuerResolution() != null) node.set("issuerResolution", MAPPER.valueToTree(quote.issuerResolution()));
             if (engineering != null && RunManifest.ROLE_MARKET_VALUATION.equals(engineering.path("marketValuationPolicy").asText())) {
@@ -923,7 +925,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 parameter.put("name", field[0]);
                 parameter.put("type", field[1]);
             }
-            if (engineering != null && LABOR_RECRUITMENT_GUIDE_V1.equals(engineering.path("namedLabor").path("version").textValue())) {
+            if (engineering != null && includesLaborRecruitment(engineering.path("namedLabor").path("version").textValue())) {
                 if (LaborRecruitment.PUBLISH.equals(tool))
                     node.put("procedure", "代表本户选择有预算的具名事项，自定该职位报酬与报名截止时刻。工程事项填写机会编号，制造批次还须填写本户的授权和工单。职位公开后由读者自愿报名。");
                 if (LaborRecruitment.APPLY.equals(tool))
@@ -1037,9 +1039,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     public static final String MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1 = "role-decision-field-guide-labor-v9";
     /** 具名雇主可公开有预算的职位，读完公告者可自愿报名并另行签约。 */
     public static final String LABOR_RECRUITMENT_GUIDE_V1 = "role-decision-field-guide-labor-v10";
+    /** 居民市场角色观察中的本人盘口份额及交易决策字段约定。 */
+    public static final String HOUSEHOLD_MARKET_GUIDE_V1 = "role-decision-field-guide-household-v11";
+
+    static boolean includesLaborRecruitment(String guide) {
+        return LABOR_RECRUITMENT_GUIDE_V1.equals(guide) || HOUSEHOLD_MARKET_GUIDE_V1.equals(guide);
+    }
 
     static boolean includesMediaTargetGuide(String guide) {
-        return MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide) || LABOR_RECRUITMENT_GUIDE_V1.equals(guide);
+        return MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide) || includesLaborRecruitment(guide);
     }
 
     static boolean includesBoardBudgetScope(String guide) {

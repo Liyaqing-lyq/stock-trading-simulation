@@ -7,10 +7,31 @@ import unittest
 from decimal import Decimal
 from pathlib import Path
 
-from compare_household_markets import MINUTE, compare, minute_coverage, read_market
+from compare_household_markets import MINUTE, adjacent_close_moves, compare, minute_coverage, read_market
 
 
 class HouseholdComparisonTest(unittest.TestCase):
+    def test_opening_window_excludes_ten_and_gaps_break_the_price_line(self):
+        fills = [{"timeMillis": minute * MINUTE, "price": Decimal(price)}
+                 for minute, price in [(570, "9.00"), (571, "9.25"), (572, "9.25"),
+                                       (574, "9.00"), (575, "8.99")]]
+        self.assertEqual({"up": 1, "flat": 1, "down": 0},
+                         adjacent_close_moves(fills, 575 * MINUTE + 50, None, None))
+        with tempfile.TemporaryDirectory() as tmp:
+            markets = []
+            for count in (30, 100):
+                path = Path(tmp) / str(count)
+                self.fixture(path, count, 610 * MINUTE)
+                market = read_market(path, count)
+                at_ten = dict(market.trades[-1], timeMillis=600 * MINUTE, price=Decimal("10.22"))
+                markets.append(market._replace(trades=[*market.trades, at_ten]))
+            window = compare(markets, 0, opening_half_hour=True)
+            row = next(r for r in window["households30"]["days"] if r["symbol"] == "A")
+            self.assertEqual(600 * MINUTE, window["commonThroughMillis"])
+            self.assertEqual(30, row["completeTradableMinutes"])
+            self.assertEqual(4, row["fills"])
+            self.assertNotIn(Decimal("10.22"), row["distinctPrices"])
+
     def fixture(self, path, households, cutoff, corruption=None, emergency=False, version="equal-size-ten-issuers-v1"):
         symbols = ["HY1", "A", *[f"S{i}" for i in range(8)]]
         run_id = f"ten-company-households-{households}-v1"
@@ -95,6 +116,8 @@ class HouseholdComparisonTest(unittest.TestCase):
             self.assertEqual(comparison["households30"]["days"], comparison["households100"]["days"])
             rows = {r["symbol"]: r for r in comparison["households30"]["days"]}
             a = rows["A"]
+            self.assertEqual([Decimal("9.50"), Decimal("9.60"), Decimal("9.80")], a["distinctPrices"])
+            self.assertEqual({"up": 0, "down": 1, "flat": 0}, a["adjacentMinuteCloseMoves"])
             self.assertEqual((Decimal("9.50"),Decimal("9.80"),Decimal("9.50"),Decimal("9.60")),
                              (a["open"],a["high"],a["low"],a["close"]))
             self.assertEqual((3,400,Decimal("3870.00"),2,2,100,Decimal(".75")),

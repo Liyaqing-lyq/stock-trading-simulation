@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import edu.cufe.auction.model.Side;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,23 @@ public final class PersonalMarket {
         for (var entry : observation.path("engineering").path("personalMarket").path("openOrders"))
             if (account.equals(entry.path("accountId").asText()) && ref.equals(entry.path("orderRef").asText())) return true;
         return false;
+    }
+
+    // 只使用本人已可见的活动单与匿名盘口；可合计多个自有账户，不读取对手身份或队列次序。
+    static void addBestLevelQuantities(ObjectNode row, RoleView.Market quote, JsonNode openOrders) {
+        BigInteger ownBid = BigInteger.ZERO, ownAsk = BigInteger.ZERO;
+        for (var order : openOrders) {
+            if (!quote.symbol().equals(order.get("symbol").textValue())) continue;
+            BigDecimal price = new BigDecimal(order.get("limitPrice").textValue());
+            BigInteger remaining = order.get("remaining").bigIntegerValue();
+            if ("BUY".equals(order.get("side").textValue())) {
+                if (quote.bestBid() != null && price.compareTo(quote.bestBid()) == 0) ownBid = ownBid.add(remaining);
+            } else if (quote.bestAsk() != null && price.compareTo(quote.bestAsk()) == 0) ownAsk = ownAsk.add(remaining);
+        }
+        row.put("ownBestBidQuantity",ownBid.toString())
+                .put("otherBestBidQuantity",new BigInteger(quote.bestBidQuantity()).subtract(ownBid).toString())
+                .put("ownBestAskQuantity",ownAsk.toString())
+                .put("otherBestAskQuantity",new BigInteger(quote.bestAskQuantity()).subtract(ownAsk).toString());
     }
 
     static boolean matches(DecisionRun.ActionRef ref, WorldExchange.OrderReport report, long position) {

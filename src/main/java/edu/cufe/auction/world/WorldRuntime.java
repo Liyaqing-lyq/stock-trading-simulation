@@ -9356,7 +9356,7 @@ public final class WorldRuntime implements AutoCloseable {
                     throw new IOException("具名劳务须经本人的原始观察授权");
                 var targetContract=base.engineering().namedLabor().contracts().get(args.path("offerId").asText());
                 boolean opsAction=args.has("grantId") || targetContract!=null && targetContract.opsMandateId()!=null;
-                boolean recruitmentGuide = DecisionRun.LABOR_RECRUITMENT_GUIDE_V1.equals(binding.decisionFieldGuidePolicy());
+                boolean recruitmentGuide = DecisionRun.includesLaborRecruitment(binding.decisionFieldGuidePolicy());
                 boolean recruitment = recruitmentGuide && recruitmentAction(tool, args);
                 if (recruitment && !observedRecruitment(mapper.readTree(recorded.inputText()).at("/engineering/namedLabor"), tool, args))
                     return focusRejection(recorded, args, "RECRUITMENT_NOT_OBSERVED");
@@ -32207,6 +32207,8 @@ public final class WorldRuntime implements AutoCloseable {
     private JsonNode decisionEngineeringInput(WorldState cut, RoleTradingView view, String policy, String boardPolicy,
                                               String fundPolicy, String fieldGuidePolicy, long now) {
         String observedRun = DecisionRun.includesNamedLabor(fieldGuidePolicy) ? manifest.policyRunId() : cut.runId();
+        if (DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy) && RunManifest.householdCount(observedRun) == 0)
+            throw new IllegalArgumentException("当前世界未启用居民市场决定字段说明");
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
                 || !RunManifest.usesBoardAudienceOpening(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
@@ -32219,7 +32221,8 @@ public final class WorldRuntime implements AutoCloseable {
                     || !(input.path("contactHistory") instanceof com.fasterxml.jackson.databind.node.ObjectNode history))
                 throw new IllegalArgumentException("当前世界未启用决定字段说明");
             PersonalContactHistory.describeReferenceTools(history);
-            RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
+            RoleDeliberation.describeRejectedWaitField(input.path("deliberation"),
+                    DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy));
             if (DecisionRun.includesMediaTargetGuide(fieldGuidePolicy)
                     && input.path("mediaSubscriptions") instanceof com.fasterxml.jackson.databind.node.ObjectNode media)
                 media.put("targetPolicy", fieldGuidePolicy);
@@ -32236,6 +32239,8 @@ public final class WorldRuntime implements AutoCloseable {
             if (DecisionRun.includesPersonalProperty(fieldGuidePolicy) && propertyOffered(cut,view.personPartyId()))
                 ((com.fasterxml.jackson.databind.node.ObjectNode) input).putObject("personalPropertyApplication")
                         .put("version",fieldGuidePolicy).put("personPartyId",view.personPartyId()).put("initialCash","0.00").put("initialShares",0);
+            if (DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy) && input.has("householdLife"))
+                describeHouseholdValuation((com.fasterxml.jackson.databind.node.ObjectNode) input, cut, view.profile());
         }
         if (fundPolicy != null) {
             if (!DecisionRun.FUND_OFFICE_CONTEXT_V1.equals(fundPolicy) || !RunManifest.usesBoardAudienceOpening(observedRun)
@@ -32252,6 +32257,43 @@ public final class WorldRuntime implements AutoCloseable {
         var facts = MarketDecisionFacts.project(snapshotOf(cut), view, DecisionRun.includesPersonalAccount(fieldGuidePolicy));
         if (facts != null) fields.set("marketDecisionFacts", facts);
         return fields;
+    }
+
+    private void describeHouseholdValuation(com.fasterxml.jackson.databind.node.ObjectNode input,
+                                             WorldState cut, RoleView profile) {
+        var valuation = input.putObject("householdValuation");
+        valuation.put("basis", "按本人储备目标、投资期限和风险承受能力，比较继续持有现金与按当前买卖价持股。"
+                + "下列资料可按文号和版本回看本人已读正文。章程说明权利；已签订单、实收款和分红分别按公告判断。");
+        var rows = valuation.putArray("issuerReadings");
+        for (var read : profile.observations()) {
+            String doc = read.ref().docId();
+            var published = findDocument(cut, doc);
+            if (published == null || published.audience().kind() != InformationModel.AudienceKind.PUBLIC) continue;
+            for (var quote : profile.market()) {
+                var security = registry.security(quote.symbol());
+                String kind = householdIssuerSource(cut, security, read);
+                if (kind != null)
+                    rows.addObject().put("symbol", security.symbol()).put("kind", kind).put("docId", doc)
+                            .put("version", read.ref().version()).put("completedAt", read.completedAt());
+            }
+        }
+    }
+
+    private String householdIssuerSource(WorldState cut, OpeningRegistry.Security security, RoleView.Experience read) {
+        String issuer = security.issuerOrganizationId(), doc = read.ref().docId();
+        long version = read.ref().version();
+        if (version == 1 && CompanyOpeningDocuments.documentId(issuer).equals(doc)) return "开局章程";
+        if (cut.beliefs().factClaims().stream().anyMatch(f -> f.companyId().equals(issuer)
+                && f.docId().equals(doc) && f.version() == version)) return "订单公告";
+        if (decisionPeriods(cut, issuer).stream().flatMap(periods -> periods.releases().stream())
+                .anyMatch(r -> r.publishedAt() == read.publishedAt()
+                        && periodicPublicDocumentId(cut, issuer, r.period()).equals(doc))) return "定期披露";
+        // 所有正式更正和撤销沿用首案的公开文号。撤销产生新版公告，未产生替代经济方案。
+        if (cut.dividends() != null && doc.startsWith("dividend-public:")) {
+            var original = cut.dividends().schemes().get(doc.substring("dividend-public:".length()));
+            if (original != null && original.symbol().equals(security.symbol())) return "分红公告";
+        }
+        return null;
     }
 
     private JsonNode engineeringInput(WorldState snap, String person, long now) {
@@ -32791,6 +32833,8 @@ public final class WorldRuntime implements AutoCloseable {
             root.put("publicPostWakePolicy", "role-choice-v1");
         if (RunManifest.ROLE_EXPOSURE_CHOICE.equals(manifest.dataVersions().get(RunManifest.MARKET_SESSION_WAKE)))
             root.put("marketSessionWakePolicy", RunManifest.ROLE_EXPOSURE_CHOICE);
+        if (DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy))
+            root.put("personalCancelWakePolicy", RoleDeliberation.CANCEL_IMMEDIATE_ACK);
         if ("authority-v1".equals(roleContext) || RoleDeliberation.hasEvidence(roleContext)) {
             root.put("roleContextVersion", roleContext);
             root.put("authorityBasis", "appointments和permissions仅列雇佣任职及其岗位权限，不是全部权限清单。directorships来自公司真实章程席位，董事资格独立于雇佣；chair=true才有主席召集权。tools是本次可发起工具合同，执行时仍复核权限、时间及材料。候选人没有经理经营权，董事也不能代经理经营。");
@@ -32942,6 +32986,9 @@ public final class WorldRuntime implements AutoCloseable {
         if (PersonalMarket.VERSION.equals(manifest.dataVersions().get(PersonalMarket.POLICY)))
             PersonalMarket.append(root, PersonalMarket.accounts(snap.roles(), person), snap.exchange(), snap.decisions(), person, snap.position(),
                     PersonalMarket.LIMIT_RULES_VERSION.equals(manifest.dataVersions().get(PersonalMarket.LIMIT_RULES)));
+        if (DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy)
+                && root.get("personalMarket") instanceof com.fasterxml.jackson.databind.node.ObjectNode personalMarket)
+            personalMarket.put("bestLevelQuantityScope","买一、卖一的 own 是本人自有证券账户在该价的剩余股数，other 是其他账户合计。有报价且 other 为零时，该档全部是本人的委托。股数不表示排队次序。");
         FounderTradingMandates.activeFor(snap.roles().access(), person, now).ifPresent(grant ->
                 FounderAgentTrading.append(root, grant, snap.accounts(), snap.securities(), snap.exchange(), now,
                         snap.decisions(), snap.position()));
@@ -40389,7 +40436,7 @@ public final class WorldRuntime implements AutoCloseable {
             }
             actions.forEach(a -> allowed.add(a.asText()));
         }
-        if (DecisionRun.LABOR_RECRUITMENT_GUIDE_V1.equals(guide))
+        if (DecisionRun.includesLaborRecruitment(guide))
             recruitmentView(base, person, result, allowed, now);
         allowed.forEach(tools::add);
         if (!companies.isEmpty() || !contracts.isEmpty() || base.engineering().labor()!=null) {

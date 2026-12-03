@@ -522,8 +522,9 @@ public final class WorldWebHost implements AutoCloseable {
     }
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
-        return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.usesBoardAudienceOpening(current.profile().manifest().policyRunId())
-                ? DecisionRun.LABOR_RECRUITMENT_GUIDE_V1 : null;
+        String run = current.profile().manifest().policyRunId();
+        if (provider == null || !provider.decisionFieldGuideEnabled() || !RunManifest.usesBoardAudienceOpening(run)) return null;
+        return RunManifest.householdCount(run) > 0 ? DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1 : DecisionRun.LABOR_RECRUITMENT_GUIDE_V1;
     }
 
     private boolean inputBlocked(String person) throws IOException {

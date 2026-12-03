@@ -165,7 +165,19 @@ def minute_coverage(day, symbol, fills, end, halt, closed_at):
     return len(eligible), len(traded.intersection(eligible)), gaps
 
 
-def compare(markets, start_day):
+def adjacent_close_moves(fills, end, halt, closed_at):
+    """只比较相邻、已走完且都有成交的自然分钟，每分钟取最后一笔。"""
+    cutoff = min(t for t in (end, halt, closed_at) if t is not None) // MINUTE
+    closes = {f["timeMillis"] // MINUTE: f["price"] for f in fills if f["timeMillis"] // MINUTE < cutoff}
+    counts = {"up": 0, "down": 0, "flat": 0}
+    for minute, price in closes.items():
+        previous = closes.get(minute - 1)
+        if previous is not None:
+            counts["up" if price > previous else "down" if price < previous else "flat"] += 1
+    return counts
+
+
+def compare(markets, start_day, opening_half_hour=False):
     if [m.households for m in markets] != [30, 100]:
         raise ValueError("对照需要一份30户与一份100户原始开局")
     if markets[0].opening_version != markets[1].opening_version:
@@ -175,12 +187,20 @@ def compare(markets, start_day):
     end = min(m.clock for m in markets)
     if start_day < 0 or start_day * DAY > end:
         raise ValueError("对照起日须在两档已运行的共同区间内")
+    start = start_day * DAY
+    limit = None
+    if opening_half_hour:
+        start += 570 * MINUTE
+        limit = start + 30 * MINUTE
+        if end < start or start_day % 7 >= 5:
+            raise ValueError("所选交易日的开盘时点须在两档共同观测区间内")
+        end = min(end, limit)
     results = []
     for market in markets:
         symbols, trades, clock = market.symbols, market.trades, market.clock
         cells = defaultdict(list)
         for trade in trades:
-            if start_day * DAY <= trade["timeMillis"] <= end:
+            if start <= trade["timeMillis"] <= end and (limit is None or trade["timeMillis"] < limit):
                 cells[trade["timeMillis"] // DAY, trade["symbol"]].append(trade)
         rows = []
         for day in range(start_day, end // DAY + 1):
@@ -198,6 +218,8 @@ def compare(markets, start_day):
                 rows.append({
                     "day": day, "symbol": symbol, "completeRegularSession": end >= day * DAY + 54_000_000,
                     "open": prices[0] if prices else None, "high": max(prices, default=None),
+                    "distinctPrices": sorted(set(prices)),
+                    "adjacentMinuteCloseMoves": adjacent_close_moves(fills, end, market.halts.get(symbol), market.closed_at),
                     "low": min(prices, default=None), "close": prices[-1] if prices else None,
                     "fills": len(fills), "volume": volume,
                     "turnoverYuan": sum((f["price"] * f["quantity"] for f in fills), Decimal("0.00")),
@@ -212,7 +234,7 @@ def compare(markets, start_day):
         cash_totals = {k: {"attempts": 0, "paid": 0, "paidYuan": Decimal("0.00"), "rejected": 0}
                        for k in ("wage", "living", "emergency", "service", "livingArrears", "emergencyArrears")}
         for at, category, amount, paid in market.cash:
-            if start_day * DAY <= at <= end:
+            if start <= at <= end and (limit is None or at < limit):
                 row = cash_totals[category]
                 row["attempts"] += 1
                 row["paid" if paid else "rejected"] += 1
@@ -230,6 +252,7 @@ if __name__ == "__main__":
     parser.add_argument("journal30", type=Path)
     parser.add_argument("journal100", type=Path)
     parser.add_argument("--start-day", type=int, default=0, help="第零日为周一")
+    parser.add_argument("--opening-half-hour", action="store_true", help="比较所选日 09:30 至 10:00（不含 10:00）的共同样本")
     args = parser.parse_args()
     samples = [read_market(args.journal30, 30), read_market(args.journal100, 100)]
-    print(json.dumps(compare(samples, args.start_day), ensure_ascii=False, indent=2, default=str))
+    print(json.dumps(compare(samples, args.start_day, args.opening_half_hour), ensure_ascii=False, indent=2, default=str))

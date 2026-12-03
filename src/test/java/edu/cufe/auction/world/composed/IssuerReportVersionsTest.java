@@ -3,6 +3,7 @@ package edu.cufe.auction.world.composed;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.cufe.auction.web.WorldWebHost;
+import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.EngineeringRun;
 import edu.cufe.auction.world.InformationModel;
 import edu.cufe.auction.world.PeriodicModel;
@@ -25,6 +26,38 @@ class IssuerReportVersionsTest {
     private static final List<String> REVIEWERS = TECH_DIRECTORS.subList(0, 3);
     private static final String INVESTOR = "investor";
     private static final String NOTE = "补充说明：本表收入以本期期末确认金额为准。";
+
+    @Test void householdCitesOnlyTheMonthlyVersionsItHasActuallyRead() throws Exception {
+        try (var world = ComposedIndustryScenario.openHouseholdMarket(directory.resolve("resident-reports.journal"),30)) {
+            OpsSubcontractWorldTest.authorizeFactory(world,OpsSubcontractWorldTest.FACTORIES.get(0));
+            attendReportingWindow(world);
+            assertEquals("OK", act(world, TECH_MANAGER, "PREPARE", null, "", "", ""));
+            reviewAndPublish(world, periods(world).drafts().get(0), REVIEWERS.get(0));
+            String doc = world.periodicPublicDocumentId(TECH,1);
+            String reader = "household-018";
+            read(world, reader, doc, 1);
+            assertEquals("OK", act(world, TECH_MANAGER, "PREPARE", null, "", "", NOTE));
+            var revised = periods(world).drafts().get(1);
+            reviewAndPublish(world, revised, REVIEWERS.get(1));
+            assertTrue(version(world,doc,2).body().contains(NOTE));
+            assertEquals(List.of(1L), householdReadVersions(world,reader,doc));
+            read(world, reader, doc, 2);
+            assertEquals(List.of(1L,2L), householdReadVersions(world,reader,doc));
+            assertEquals(List.of(), householdReadVersions(world,"household-017",doc));
+        }
+    }
+
+    private static List<Long> householdReadVersions(WorldRuntime world, String reader, String doc) throws IOException {
+        var rows = world.autonomyRoleObservation(reader,null,null,null,DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1)
+                .at("/engineering/householdValuation/issuerReadings");
+        var versions = new java.util.ArrayList<Long>();
+        for (var row : rows) if (doc.equals(row.required("docId").textValue())) {
+            assertEquals(ComposedManufacturingThreeScenario.TECH_SYMBOL,row.required("symbol").textValue());
+            assertEquals("定期披露",row.required("kind").textValue());
+            versions.add(row.required("version").longValue());
+        }
+        return versions.stream().sorted().toList();
+    }
 
     @Test void issuerPublishesAndCorrectsTheSamePeriodAfterSeparateReviews() throws Exception {
         Path journal = directory.resolve("issuer.journal");
@@ -187,6 +220,10 @@ class IssuerReportVersionsTest {
     private static void openReportingWindow(WorldRuntime world) throws Exception {
         OperationsFixture.grantBudgetAndAppoint(world, TECH, TECH_DIRECTORS, TECH_MANAGER,
                 "issuer", List.of(0L));
+        attendReportingWindow(world);
+    }
+
+    private static void attendReportingWindow(WorldRuntime world) throws Exception {
         world.advanceTo(PeriodicModel.PERIOD_MILLIS);
         var captured = periods(world).snapshots().get(0);
         var meeting = world.boardOfCompany(TECH).orElseThrow().board().meeting(captured.meetingId());
