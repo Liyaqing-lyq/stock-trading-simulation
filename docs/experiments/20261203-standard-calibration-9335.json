@@ -1,0 +1,168 @@
+{
+  "sourceCommit": "9f2747360b902c9e55f306114ac0ba515927f1cb",
+  "sample": "calibration-s001",
+  "runId": "web-ten-company-autonomy-v25",
+  "position": 9335,
+  "timeMillis": 36142605,
+  "journalSHA256": "4faa758f72094888bc948b1276fa86e7d325be199d3532e6e9ff61069a9da6a0",
+  "stateDigest": "99050344be4ae169d591f087345ea54826cc063bca7975cd5bb15f76f6b9993f",
+  "resultSHA256": "31fbfff07800d44d1dcbf74e8e9649ee44ad4317edbff80c2708ddd83585b077",
+  "targetMillis": 7776000000,
+  "reachedTarget": false,
+  "formalStop": "PROBE_CONSECUTIVE_TRANSPORT_FAILURES",
+  "scheduledPeople": 61,
+  "actualPeople": 61,
+  "companies": 10,
+  "calls": 2233,
+  "hostAutonomyFailures": 68,
+  "attemptOutcomes": {
+    "REPLY/RECORDED": 2164,
+    "REPLY/TECHNICAL_FAILED:PROVIDER_LENGTH": 14,
+    "TIMEOUT/TIMEOUT": 9,
+    "REJECTED_IDENTITY_REUSE/REJECTED:IDENTITY_REUSE": 9,
+    "REPLY/TECHNICAL_FAILED:TOOL_ARGS_INVALID": 19,
+    "REPLY/TECHNICAL_FAILED:BAD_DELIBERATION": 14,
+    "REPLY/TECHNICAL_FAILED:WAIT_WITH_ARGS": 2,
+    "REPLY/TECHNICAL_FAILED:BAD_REPLY_SHELL": 3,
+    "REPLY/TECHNICAL_FAILED:HTTP_NETWORK": 8
+  },
+  "terminalCallEvidence": {
+    "attempt": 2224,
+    "rejectedLate": 9
+  },
+  "supplierOutcomes": {
+    "COMPLETE": 2202,
+    "LENGTH": 14,
+    "UNKNOWN": 17
+  },
+  "replyBodies": {
+    "parsed": 2199,
+    "noBody": 31,
+    "basisChineseMarketOrFundTermsOnly": 30,
+    "nonemptyNonJSON": 3
+  },
+  "noRetainedReply": {
+    "LENGTH": 14,
+    "UNKNOWN": 17
+  },
+  "physicalInFlight": 0,
+  "stopRule": {
+    "policy": "target-attributed-failures-eight-v2",
+    "initialConsecutive": 0,
+    "consecutive": 8,
+    "stopThreshold": 8,
+    "thresholdReached": true,
+    "failuresByCode": {
+      "HTTP_NETWORK": 8,
+      "HTTP_TIMEOUT": 9,
+      "PROVIDER_LENGTH": 14
+    }
+  },
+  "tokensBooked": {
+    "usedCalls": "2233",
+    "reservedCalls": "0",
+    "usedInputTokens": "41754052",
+    "reservedInputTokens": "0",
+    "usedOutputTokens": "3799131",
+    "reservedOutputTokens": "0"
+  },
+  "costStatus": "UNKNOWN",
+  "market": {
+    "totals": {
+      "fills": 0,
+      "shares": 0,
+      "turnover": 0
+    },
+    "minuteTotals": {
+      "eligibleMinutes": 320,
+      "minutesWithTrades": 0,
+      "eligibleAdjacentPairs": 310,
+      "comparableAdjacentPairs": 0,
+      "up": 0,
+      "down": 0,
+      "flat": 0,
+      "completeMinuteFills": 0,
+      "completeMinuteShares": 0,
+      "completeMinuteTurnover": "0.00",
+      "incompleteMinuteFills": 0,
+      "incompleteMinuteShares": 0,
+      "incompleteMinuteTurnover": "0.00"
+    },
+    "book": {
+      "CUFE-A": {
+        "bestBid": null,
+        "bestBidQuantity": 0,
+        "bestAsk": "9.00",
+        "bestAskQuantity": 50,
+        "totalBuyQuantity": 0,
+        "totalSellQuantity": 50
+      }
+    },
+    "exchangeReceipts": [
+      {
+        "taskId": "decT:23:person-decision:nina:32:23",
+        "commandId": "dec:23:person-decision:nina:32:23",
+        "kind": "EXCHANGE_ORDER_V1",
+        "accepted": true,
+        "reason": "ACCEPTED",
+        "orderId": 1,
+        "tradeIds": [],
+        "cancelledOrderIds": [],
+        "timeMillis": 34203000,
+        "position": 2877,
+        "ownerId": "nina",
+        "ownerKind": "PERSON",
+        "orderSide": "SELL",
+        "symbol": "CUFE-A",
+        "cumulativeOrderStatus": "ACTIVE",
+        "modelActionId": "person-decision:nina:32"
+      }
+    ],
+    "fundStages": {
+      "RESEARCH": {},
+      "TARGET": {},
+      "REVIEW": {},
+      "CONFIRM": {},
+      "CHILD": {},
+      "CHILD_CANCEL": {},
+      "HALT": {},
+      "CANCEL": {}
+    }
+  },
+  "limitations": "该独立样本止于首日；没有季度统计。31份未保存正文的供应商结果无法用于推断人物原意。",
+  "nativeFailureCountReconciliation": {
+    "distinctDecisions": 2233,
+    "retries": 0,
+    "failedNativeAttempts": 69,
+    "failureCounts": {
+      "TECHNICAL_FAILED:PROVIDER_LENGTH": 14,
+      "TIMEOUT": 9,
+      "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 19,
+      "TECHNICAL_FAILED:BAD_DELIBERATION": 14,
+      "TECHNICAL_FAILED:WAIT_WITH_ARGS": 2,
+      "TECHNICAL_FAILED:BAD_REPLY_SHELL": 3,
+      "TECHNICAL_FAILED:HTTP_NETWORK": 8
+    },
+    "nativeThroughLastCompletedSchedulingGroup": {
+      "position": 9332,
+      "failures": 68
+    },
+    "hostCounter": 68,
+    "stoppedBeforeNextAccountingGroup": {
+      "number": 2233,
+      "attempt": "ATT-2233",
+      "action": "person-decision:dave:45",
+      "person": "dave",
+      "attemptNo": 1,
+      "sourceFrame": 9335,
+      "receiptRoute": "attempt",
+      "providerOutcome": "UNKNOWN",
+      "physicalFailure": "HTTP_NETWORK",
+      "nativeOutcome": "TECHNICAL_FAILED",
+      "attemptReason": "UNKNOWN_USAGE",
+      "actionReason": null,
+      "auditOutcome": "TECHNICAL_FAILED:HTTP_NETWORK",
+      "lateFrame": null
+    }
+  }
+}
