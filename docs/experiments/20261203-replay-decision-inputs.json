@@ -1,0 +1,973 @@
+{
+  "world": {
+    "cut": 8460,
+    "sha256": "7ca762881cebeb34b6ebb34c65f924ec3cf45ad65e8e5ad752dca52ae96ea999",
+    "storedDecisions": 1929,
+    "ordinaryDecodedWorldFrames": 8460,
+    "constructorCallsOnStraightStrictPass": 7983169,
+    "initialOrChangedFrozenInputRows": 1929,
+    "oldDigestInputsRevisited": 7981240,
+    "existingRowsWithOnlyOtherFieldsChanged": 1929,
+    "uniqueUnescapedInputBytes": 125925678,
+    "unescapedInputBytesAcrossFullTypedPass": 461130377898,
+    "snapshots": {
+      "320": {
+        "storedDecisions": 59,
+        "constructorCallsOnStraightStrictPass": 8069,
+        "unescapedInputBytesAcrossFullTypedPass": 376775118
+      },
+      "6581": {
+        "storedDecisions": 1490,
+        "constructorCallsOnStraightStrictPass": 4778603,
+        "unescapedInputBytesAcrossFullTypedPass": 259277087240
+      },
+      "7609": {
+        "storedDecisions": 1725,
+        "constructorCallsOnStraightStrictPass": 6429762,
+        "unescapedInputBytesAcrossFullTypedPass": 361349256801
+      },
+      "8052": {
+        "storedDecisions": 1832,
+        "constructorCallsOnStraightStrictPass": 7216088,
+        "unescapedInputBytesAcrossFullTypedPass": 411448629732
+      },
+      "8460": {
+        "storedDecisions": 1929,
+        "constructorCallsOnStraightStrictPass": 7983169,
+        "unescapedInputBytesAcrossFullTypedPass": 461130377898
+      }
+    }
+  },
+  "baseline": {
+    "source": "be4ebb7ddbdf5ef6dee39646cd00b29951681c78",
+    "official": "e2b7d26e8e43f475daf0eed355035ec1fc266de245bbee411b809d958bd40628",
+    "candidate": "881cf46d3e4b17e765e37c99f16cbf345ff74f7a3f6375c63f1fcf1c9caa78dc"
+  },
+  "threeFrames": {
+    "positions": [
+      8458,
+      8459,
+      8460
+    ],
+    "nativeResultSHA256": [
+      "e0b5d730d492a5bf0738264a5eaa613fc33eb663ce0f68b56475fdd5d4081ce7",
+      "4a5c6bd938f0783fb02dd0e8a7545ee175e5ad2eebedc3a579dad17c90157ffc",
+      "384edaf95ca0d0faee3bc397438c243b6b36db24acd84f295e74c6a721840a36"
+    ],
+    "scope": "真实8457前态严格按原强类型摘要核对。8458–8460分别原生派发、原生回执和董事任务开始，全部按decodeSnapshot、validate和validateAudits验证；复用的34条历史可见性另有原件证明，两边完全同源。计时包含建立候选对照表，不含对结果二次单独取摘要。",
+    "forkOrder": [
+      "base",
+      "candidate",
+      "candidate",
+      "base"
+    ],
+    "perForkPasses": 2,
+    "strictThreeFrames": {
+      "decode": {
+        "allPasses": {
+          "baseline": {
+            "wallNs": {
+              "min": 5346239300,
+              "median": 5453036400.0,
+              "max": 6074016500
+            },
+            "cpuNs": {
+              "min": 4671875000,
+              "median": 4859375000.0,
+              "max": 5406250000
+            },
+            "threadAllocBytes": {
+              "min": 6871493320,
+              "median": 6873124576.0,
+              "max": 6874991952
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 3183284800,
+              "median": 3265133250.0,
+              "max": 3912838800
+            },
+            "cpuNs": {
+              "min": 2656250000,
+              "median": 2789062500.0,
+              "max": 3296875000
+            },
+            "threadAllocBytes": {
+              "min": 3213478144,
+              "median": 3218709512.0,
+              "max": 3224315992
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 40.12,
+            "cpuNs": 42.6,
+            "threadAllocBytes": 53.17
+          }
+        },
+        "pass0": {
+          "baseline": {
+            "wallNs": {
+              "min": 5346239300,
+              "median": 5710127900.0,
+              "max": 6074016500
+            },
+            "cpuNs": {
+              "min": 4765625000,
+              "median": 5085937500.0,
+              "max": 5406250000
+            },
+            "threadAllocBytes": {
+              "min": 6873800648,
+              "median": 6874396300.0,
+              "max": 6874991952
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 3208426000,
+              "median": 3560632400.0,
+              "max": 3912838800
+            },
+            "cpuNs": {
+              "min": 2781250000,
+              "median": 3039062500.0,
+              "max": 3296875000
+            },
+            "threadAllocBytes": {
+              "min": 3215443000,
+              "median": 3219879496.0,
+              "max": 3224315992
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 37.64,
+            "cpuNs": 40.25,
+            "threadAllocBytes": 53.16
+          }
+        },
+        "warmedPass1": {
+          "baseline": {
+            "wallNs": {
+              "min": 5378898900,
+              "median": 5453036400.0,
+              "max": 5527173900
+            },
+            "cpuNs": {
+              "min": 4671875000,
+              "median": 4812500000.0,
+              "max": 4953125000
+            },
+            "threadAllocBytes": {
+              "min": 6871493320,
+              "median": 6871970912.0,
+              "max": 6872448504
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 3183284800,
+              "median": 3252562650.0,
+              "max": 3321840500
+            },
+            "cpuNs": {
+              "min": 2656250000,
+              "median": 2726562500.0,
+              "max": 2796875000
+            },
+            "threadAllocBytes": {
+              "min": 3213478144,
+              "median": 3217727084.0,
+              "max": 3221976024
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 40.35,
+            "cpuNs": 43.34,
+            "threadAllocBytes": 53.18
+          }
+        }
+      },
+      "business": {
+        "allPasses": {
+          "baseline": {
+            "wallNs": {
+              "min": 357303700,
+              "median": 433293800.0,
+              "max": 558405400
+            },
+            "cpuNs": {
+              "min": 343750000,
+              "median": 429687500.0,
+              "max": 531250000
+            },
+            "threadAllocBytes": {
+              "min": 158131424,
+              "median": 162796284.0,
+              "max": 167176056
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 351627700,
+              "median": 417574500.0,
+              "max": 570633100
+            },
+            "cpuNs": {
+              "min": 343750000,
+              "median": 421875000.0,
+              "max": 562500000
+            },
+            "threadAllocBytes": {
+              "min": 158307232,
+              "median": 162870596.0,
+              "max": 167455248
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 3.63,
+            "cpuNs": 1.82,
+            "threadAllocBytes": -0.05
+          }
+        },
+        "pass0": {
+          "baseline": {
+            "wallNs": {
+              "min": 495438900,
+              "median": 526922150.0,
+              "max": 558405400
+            },
+            "cpuNs": {
+              "min": 484375000,
+              "median": 507812500.0,
+              "max": 531250000
+            },
+            "threadAllocBytes": {
+              "min": 167141568,
+              "median": 167158812.0,
+              "max": 167176056
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 466213900,
+              "median": 518423500.0,
+              "max": 570633100
+            },
+            "cpuNs": {
+              "min": 468750000,
+              "median": 515625000.0,
+              "max": 562500000
+            },
+            "threadAllocBytes": {
+              "min": 167430968,
+              "median": 167443108.0,
+              "max": 167455248
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 1.61,
+            "cpuNs": -1.54,
+            "threadAllocBytes": -0.17
+          }
+        },
+        "warmedPass1": {
+          "baseline": {
+            "wallNs": {
+              "min": 357303700,
+              "median": 364226200.0,
+              "max": 371148700
+            },
+            "cpuNs": {
+              "min": 343750000,
+              "median": 359375000.0,
+              "max": 375000000
+            },
+            "threadAllocBytes": {
+              "min": 158131424,
+              "median": 158291212.0,
+              "max": 158451000
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 351627700,
+              "median": 360281400.0,
+              "max": 368935100
+            },
+            "cpuNs": {
+              "min": 343750000,
+              "median": 359375000.0,
+              "max": 375000000
+            },
+            "threadAllocBytes": {
+              "min": 158307232,
+              "median": 158308728.0,
+              "max": 158310224
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 1.08,
+            "cpuNs": 0.0,
+            "threadAllocBytes": -0.01
+          }
+        }
+      },
+      "audits": {
+        "allPasses": {
+          "baseline": {
+            "wallNs": {
+              "min": 408533800,
+              "median": 449623000.0,
+              "max": 469518400
+            },
+            "cpuNs": {
+              "min": 375000000,
+              "median": 421875000.0,
+              "max": 453125000
+            },
+            "threadAllocBytes": {
+              "min": 737957200,
+              "median": 738227020.0,
+              "max": 738360832
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 403730100,
+              "median": 430684700.0,
+              "max": 494149300
+            },
+            "cpuNs": {
+              "min": 375000000,
+              "median": 406250000.0,
+              "max": 500000000
+            },
+            "threadAllocBytes": {
+              "min": 738068272,
+              "median": 738254980.0,
+              "max": 738422528
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 4.21,
+            "cpuNs": 3.7,
+            "threadAllocBytes": -0.0
+          }
+        },
+        "pass0": {
+          "baseline": {
+            "wallNs": {
+              "min": 431547200,
+              "median": 450532800.0,
+              "max": 469518400
+            },
+            "cpuNs": {
+              "min": 390625000,
+              "median": 421875000.0,
+              "max": 453125000
+            },
+            "threadAllocBytes": {
+              "min": 738356008,
+              "median": 738358420.0,
+              "max": 738360832
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 403730100,
+              "median": 448939700.0,
+              "max": 494149300
+            },
+            "cpuNs": {
+              "min": 406250000,
+              "median": 453125000.0,
+              "max": 500000000
+            },
+            "threadAllocBytes": {
+              "min": 738342136,
+              "median": 738382332.0,
+              "max": 738422528
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 0.35,
+            "cpuNs": -7.41,
+            "threadAllocBytes": -0.0
+          }
+        },
+        "warmedPass1": {
+          "baseline": {
+            "wallNs": {
+              "min": 408533800,
+              "median": 438116300.0,
+              "max": 467698800
+            },
+            "cpuNs": {
+              "min": 375000000,
+              "median": 414062500.0,
+              "max": 453125000
+            },
+            "threadAllocBytes": {
+              "min": 737957200,
+              "median": 738027616.0,
+              "max": 738098032
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 421790200,
+              "median": 430684700.0,
+              "max": 439579200
+            },
+            "cpuNs": {
+              "min": 375000000,
+              "median": 390625000.0,
+              "max": 406250000
+            },
+            "threadAllocBytes": {
+              "min": 738068272,
+              "median": 738118048.0,
+              "max": 738167824
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 1.7,
+            "cpuNs": 5.66,
+            "threadAllocBytes": -0.01
+          }
+        }
+      },
+      "full": {
+        "allPasses": {
+          "baseline": {
+            "wallNs": {
+              "min": 6144736400,
+              "median": 6319623400.0,
+              "max": 7101940300
+            },
+            "cpuNs": {
+              "min": 5390625000,
+              "median": 5710937500.0,
+              "max": 6390625000
+            },
+            "threadAllocBytes": {
+              "min": 7768042352,
+              "median": 7773917676.0,
+              "max": 7780528840
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 3956702700,
+              "median": 4104362400.0,
+              "max": 4977621200
+            },
+            "cpuNs": {
+              "min": 3406250000,
+              "median": 3601562500.0,
+              "max": 4359375000
+            },
+            "threadAllocBytes": {
+              "min": 4109956192,
+              "median": 4119783816.0,
+              "max": 4130193768
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 35.05,
+            "cpuNs": 36.94,
+            "threadAllocBytes": 47.01
+          }
+        },
+        "pass0": {
+          "baseline": {
+            "wallNs": {
+              "min": 6273225400,
+              "median": 6687582850.0,
+              "max": 7101940300
+            },
+            "cpuNs": {
+              "min": 5640625000,
+              "median": 6015625000.0,
+              "max": 6390625000
+            },
+            "threadAllocBytes": {
+              "min": 7779298224,
+              "median": 7779913532.0,
+              "max": 7780528840
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 4078370000,
+              "median": 4527995600.0,
+              "max": 4977621200
+            },
+            "cpuNs": {
+              "min": 3656250000,
+              "median": 4007812500.0,
+              "max": 4359375000
+            },
+            "threadAllocBytes": {
+              "min": 4121216104,
+              "median": 4125704936.0,
+              "max": 4130193768
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 32.29,
+            "cpuNs": 33.38,
+            "threadAllocBytes": 46.97
+          }
+        },
+        "warmedPass1": {
+          "baseline": {
+            "wallNs": {
+              "min": 6144736400,
+              "median": 6255378900.0,
+              "max": 6366021400
+            },
+            "cpuNs": {
+              "min": 5390625000,
+              "median": 5585937500.0,
+              "max": 5781250000
+            },
+            "threadAllocBytes": {
+              "min": 7768042352,
+              "median": 7768289740.0,
+              "max": 7768537128
+            }
+          },
+          "candidate": {
+            "wallNs": {
+              "min": 3956702700,
+              "median": 4043528750.0,
+              "max": 4130354800
+            },
+            "cpuNs": {
+              "min": 3406250000,
+              "median": 3476562500.0,
+              "max": 3546875000
+            },
+            "threadAllocBytes": {
+              "min": 4109956192,
+              "median": 4114153860.0,
+              "max": 4118351528
+            }
+          },
+          "reductionPctOfMedians": {
+            "wallNs": 35.36,
+            "cpuNs": 37.76,
+            "threadAllocBytes": 47.04
+          }
+        }
+      }
+    },
+    "raw": {
+      "baseline": [
+        {
+          "label": "base1-r2",
+          "lap": 0,
+          "stages": {
+            "decode": {
+              "wallNs": 6074016500,
+              "cpuNs": 5406250000,
+              "threadAllocBytes": 6873800648
+            },
+            "business": {
+              "wallNs": 558405400,
+              "cpuNs": 531250000,
+              "threadAllocBytes": 167141568
+            },
+            "audits": {
+              "wallNs": 469518400,
+              "cpuNs": 453125000,
+              "threadAllocBytes": 738356008
+            },
+            "full": {
+              "wallNs": 7101940300,
+              "cpuNs": 6390625000,
+              "threadAllocBytes": 7779298224
+            }
+          }
+        },
+        {
+          "label": "base1-r2",
+          "lap": 1,
+          "stages": {
+            "decode": {
+              "wallNs": 5378898900,
+              "cpuNs": 4671875000,
+              "threadAllocBytes": 6871493320
+            },
+            "business": {
+              "wallNs": 357303700,
+              "cpuNs": 343750000,
+              "threadAllocBytes": 158451000
+            },
+            "audits": {
+              "wallNs": 408533800,
+              "cpuNs": 375000000,
+              "threadAllocBytes": 738098032
+            },
+            "full": {
+              "wallNs": 6144736400,
+              "cpuNs": 5390625000,
+              "threadAllocBytes": 7768042352
+            }
+          }
+        },
+        {
+          "label": "base2",
+          "lap": 0,
+          "stages": {
+            "decode": {
+              "wallNs": 5346239300,
+              "cpuNs": 4765625000,
+              "threadAllocBytes": 6874991952
+            },
+            "business": {
+              "wallNs": 495438900,
+              "cpuNs": 484375000,
+              "threadAllocBytes": 167176056
+            },
+            "audits": {
+              "wallNs": 431547200,
+              "cpuNs": 390625000,
+              "threadAllocBytes": 738360832
+            },
+            "full": {
+              "wallNs": 6273225400,
+              "cpuNs": 5640625000,
+              "threadAllocBytes": 7780528840
+            }
+          }
+        },
+        {
+          "label": "base2",
+          "lap": 1,
+          "stages": {
+            "decode": {
+              "wallNs": 5527173900,
+              "cpuNs": 4953125000,
+              "threadAllocBytes": 6872448504
+            },
+            "business": {
+              "wallNs": 371148700,
+              "cpuNs": 375000000,
+              "threadAllocBytes": 158131424
+            },
+            "audits": {
+              "wallNs": 467698800,
+              "cpuNs": 453125000,
+              "threadAllocBytes": 737957200
+            },
+            "full": {
+              "wallNs": 6366021400,
+              "cpuNs": 5781250000,
+              "threadAllocBytes": 7768537128
+            }
+          }
+        }
+      ],
+      "candidate": [
+        {
+          "label": "candidate1",
+          "lap": 0,
+          "stages": {
+            "decode": {
+              "wallNs": 3912838800,
+              "cpuNs": 3296875000,
+              "threadAllocBytes": 3215443000
+            },
+            "business": {
+              "wallNs": 570633100,
+              "cpuNs": 562500000,
+              "threadAllocBytes": 167430968
+            },
+            "audits": {
+              "wallNs": 494149300,
+              "cpuNs": 500000000,
+              "threadAllocBytes": 738342136
+            },
+            "full": {
+              "wallNs": 4977621200,
+              "cpuNs": 4359375000,
+              "threadAllocBytes": 4121216104
+            }
+          }
+        },
+        {
+          "label": "candidate1",
+          "lap": 1,
+          "stages": {
+            "decode": {
+              "wallNs": 3321840500,
+              "cpuNs": 2796875000,
+              "threadAllocBytes": 3213478144
+            },
+            "business": {
+              "wallNs": 368935100,
+              "cpuNs": 375000000,
+              "threadAllocBytes": 158310224
+            },
+            "audits": {
+              "wallNs": 439579200,
+              "cpuNs": 375000000,
+              "threadAllocBytes": 738167824
+            },
+            "full": {
+              "wallNs": 4130354800,
+              "cpuNs": 3546875000,
+              "threadAllocBytes": 4109956192
+            }
+          }
+        },
+        {
+          "label": "candidate2",
+          "lap": 0,
+          "stages": {
+            "decode": {
+              "wallNs": 3208426000,
+              "cpuNs": 2781250000,
+              "threadAllocBytes": 3224315992
+            },
+            "business": {
+              "wallNs": 466213900,
+              "cpuNs": 468750000,
+              "threadAllocBytes": 167455248
+            },
+            "audits": {
+              "wallNs": 403730100,
+              "cpuNs": 406250000,
+              "threadAllocBytes": 738422528
+            },
+            "full": {
+              "wallNs": 4078370000,
+              "cpuNs": 3656250000,
+              "threadAllocBytes": 4130193768
+            }
+          }
+        },
+        {
+          "label": "candidate2",
+          "lap": 1,
+          "stages": {
+            "decode": {
+              "wallNs": 3183284800,
+              "cpuNs": 2656250000,
+              "threadAllocBytes": 3221976024
+            },
+            "business": {
+              "wallNs": 351627700,
+              "cpuNs": 343750000,
+              "threadAllocBytes": 158307232
+            },
+            "audits": {
+              "wallNs": 421790200,
+              "cpuNs": 406250000,
+              "threadAllocBytes": 738068272
+            },
+            "full": {
+              "wallNs": 3956702700,
+              "cpuNs": 3406250000,
+              "threadAllocBytes": 4118351528
+            }
+          }
+        }
+      ]
+    }
+  },
+  "first320": {
+    "prefix": 320,
+    "inputSHA256": "68b548d1ac74933b65b348d5ae17d9235e2e0ca51bc71156fc850c9d7fdc6702",
+    "note": "从第1帧开始，真正公开入口打开整个320帧，校验所有领域及审计；每次独立打开，源与副本原始字节完全一致。同原物理前缀作为长度较小的初期样本。",
+    "strictOpen": {
+      "allPasses": {
+        "baseline": {
+          "wallNs": {
+            "min": 6874591900,
+            "median": 8631611800.0,
+            "max": 10171882400
+          },
+          "cpuNs": {
+            "min": 6562500000,
+            "median": 8203125000.0,
+            "max": 9562500000
+          },
+          "threadAllocBytes": {
+            "min": 8194913800,
+            "median": 8265398312.0,
+            "max": 8335782192
+          }
+        },
+        "candidate": {
+          "wallNs": {
+            "min": 5428328800,
+            "median": 6992416650.0,
+            "max": 7967575600
+          },
+          "cpuNs": {
+            "min": 5156250000,
+            "median": 6695312500.0,
+            "max": 7703125000
+          },
+          "threadAllocBytes": {
+            "min": 4706719608,
+            "median": 4780042056.0,
+            "max": 4852588144
+          }
+        },
+        "reductionPctOfMedians": {
+          "wallNs": 18.99,
+          "cpuNs": 18.38,
+          "threadAllocBytes": 42.17
+        }
+      },
+      "pass0": {
+        "baseline": {
+          "wallNs": {
+            "min": 9047868700,
+            "median": 9609875550.0,
+            "max": 10171882400
+          },
+          "cpuNs": {
+            "min": 8468750000,
+            "median": 9015625000.0,
+            "max": 9562500000
+          },
+          "threadAllocBytes": {
+            "min": 8333820752,
+            "median": 8334801472.0,
+            "max": 8335782192
+          }
+        },
+        "candidate": {
+          "wallNs": {
+            "min": 7593170700,
+            "median": 7780373150.0,
+            "max": 7967575600
+          },
+          "cpuNs": {
+            "min": 7281250000,
+            "median": 7492187500.0,
+            "max": 7703125000
+          },
+          "threadAllocBytes": {
+            "min": 4848510016,
+            "median": 4850549080.0,
+            "max": 4852588144
+          }
+        },
+        "reductionPctOfMedians": {
+          "wallNs": 19.04,
+          "cpuNs": 16.9,
+          "threadAllocBytes": 41.8
+        }
+      },
+      "warmedPass1": {
+        "baseline": {
+          "wallNs": {
+            "min": 6874591900,
+            "median": 7544973400.0,
+            "max": 8215354900
+          },
+          "cpuNs": {
+            "min": 6562500000,
+            "median": 7250000000.0,
+            "max": 7937500000
+          },
+          "threadAllocBytes": {
+            "min": 8194913800,
+            "median": 8195944836.0,
+            "max": 8196975872
+          }
+        },
+        "candidate": {
+          "wallNs": {
+            "min": 5428328800,
+            "median": 5909995700.0,
+            "max": 6391662600
+          },
+          "cpuNs": {
+            "min": 5156250000,
+            "median": 5632812500.0,
+            "max": 6109375000
+          },
+          "threadAllocBytes": {
+            "min": 4706719608,
+            "median": 4709146852.0,
+            "max": 4711574096
+          }
+        },
+        "reductionPctOfMedians": {
+          "wallNs": 21.67,
+          "cpuNs": 22.31,
+          "threadAllocBytes": 42.54
+        }
+      }
+    }
+  },
+  "guards": {
+    "unchanged": "ACCEPTED",
+    "oneCharacter": "输入摘要与冻结输入不一致",
+    "sameJavaHashDifferentText": "输入摘要与冻结输入不一致",
+    "wrongClaimedDigest": "输入摘要与冻结输入不一致",
+    "differentContract": "输入摘要与冻结输入不一致",
+    "differentTools": "输入摘要与冻结输入不一致",
+    "wrongPlanBytes": "计划输入字节与冻结输入不一致",
+    "reorderedEquivalentToolSet": "ACCEPTED",
+    "otherRunSameValidInput": "ACCEPTED"
+  },
+  "limitations": "3个尾帧及首320帧不是完整8460帧的候选全流程。排除了HTTP及后续文件写入，没有测定全长端到端收益，也不改变真实研究吞吐。CPU/分配来自当前Java主线程，非全系统计数；进程限一核、低优先级，墙钟服从机器负载。",
+  "implementationTests": {
+    "CompactWorldIntegrityTest": {
+      "tests": 2,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "BoardBudgetScopeDecisionTest": {
+      "tests": 2,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "CompactTenCompanyBranchTest": {
+      "tests": 3,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "DecisionModelTest": {
+      "tests": 28,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "StateDeltaCodecTest": {
+      "tests": 5,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    "WorldRuntimeLiveDecisionTest": {
+      "tests": 20,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  },
+  "totals": {
+    "tests": 60,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "sourceFiles": {
+    "repeated-frozen-inputs.json": "330581749cbf6b32eba68fcc89fb107747f926ba09ed9f8ffce0cca7545460cc",
+    "digest-trial/comparison.json": "baacfcba6f5734004302751f8b542dd01d1c01106dd1d21866dd59844072be4c",
+    "digest-trial/production-8b20787/tests.json": "93883dda628767b3cb01157283e5720df6c70ed28328ca32bb694b82294a206e"
+  }
+}

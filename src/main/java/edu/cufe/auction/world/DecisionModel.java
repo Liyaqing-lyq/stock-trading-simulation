@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -635,6 +636,30 @@ public final class DecisionModel {
         }
     }
 
+    /** 只在单帧反序列化期间索引其已确认前态；普通建单总是从原文计算。 */
+    static final class ReplayInputs implements AutoCloseable {
+        private static final ThreadLocal<ReplayInputs> ACTIVE = new ThreadLocal<>();
+        private final ReplayInputs enclosing = ACTIVE.get();
+        private final Map<String, Decision> decisions = new HashMap<>();
+
+        ReplayInputs(List<Decision> previous) {
+            for (Decision decision : previous) decisions.put(decision.actionId(), decision);
+            ACTIVE.set(this);
+        }
+
+        static Decision matching(String run, String action, String version, List<String> tools, String text) {
+            ReplayInputs scope = ACTIVE.get();
+            Decision prior = scope == null ? null : scope.decisions.get(action);
+            return prior != null && prior.runId().equals(run) && prior.toolContractVersion().equals(version)
+                    && prior.allowedTools().equals(tools) && prior.inputText().equals(text) ? prior : null;
+        }
+
+        @Override public void close() {
+            if (enclosing == null) ACTIVE.remove();
+            else ACTIVE.set(enclosing);
+        }
+    }
+
     /** 一个已冻结输入的决定；尝试按序号连续追加。 */
     public record Decision(String runId, String actionId, String personPartyId, String wakeReason,
                            long decisionAtMillis, long barrierAtMillis,
@@ -682,12 +707,17 @@ public final class DecisionModel {
 
             List<String> tools = normalizeTools(allowedTools);
             allowedTools = tools;
-            if (!inputDigest.equals(canonicalDigest(toolContractVersion, tools, inputText))) {
+            Decision prior = ReplayInputs.matching(runId, actionId, toolContractVersion, tools, inputText);
+            String expectedDigest = prior == null ? canonicalDigest(toolContractVersion, tools, inputText) : prior.inputDigest();
+            if (!inputDigest.equals(expectedDigest)) {
                 throw new IllegalArgumentException("输入摘要与冻结输入不一致：" + actionId);
             }
-            if (plan != null && plan.inputBytes()
-                    != inputText.getBytes(StandardCharsets.UTF_8).length) {
-                throw new IllegalArgumentException("计划输入字节与冻结输入不一致：" + actionId);
+            if (plan != null) {
+                long expectedBytes = prior != null && prior.plan() != null
+                        ? prior.plan().inputBytes() : inputText.getBytes(StandardCharsets.UTF_8).length;
+                if (plan.inputBytes() != expectedBytes) {
+                    throw new IllegalArgumentException("计划输入字节与冻结输入不一致：" + actionId);
+                }
             }
 
             Objects.requireNonNull(status, "状态");
