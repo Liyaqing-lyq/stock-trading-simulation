@@ -142,5 +142,231 @@
       }
     ],
     "其它九股每股每档成交笔数": 0
+  },
+  "最终版四户五日配对": {
+    "方式": "共同下一时点取两盘实际申明复查或阅读到期较晚者；每人每天最多2次，第一和第五日最多3次；本人已签周薪和生活账单到期、28号周一午后抢修构成预先规定的外生复核点；未取得回执时间采用60分钟等待；同一时点不注入任何订单或人物行动。",
+    "residentOpeningVersion": "household-liquidity-and-living-costs-v3",
+    "people": [
+      "household-014",
+      "household-017",
+      "household-020",
+      "household-028"
+    ],
+    "weeklyCapPerWorld": 48,
+    "frozenClassManifestHash": "3acd20fb816c256c84a43c0c20c939567572d136dce227bb196e0d2b370642f3",
+    "samples": [
+      {
+        "households": 30,
+        "openingTotalCash": "2227500.00",
+        "journalSha256": "cb4f58116058f87747ba6a8fbef901a873f96c6a4e4a373e3dab1afa0252505c",
+        "position": 363,
+        "simTime": 403200000,
+        "calls": 30,
+        "uniquePeople": 4,
+        "providers": {
+          "DEEPSEEK_HTTP": 30
+        },
+        "outcomes": {
+          "RECORDED": 30
+        },
+        "tools": {
+          "role.reading.start": 13,
+          "social.send": 5,
+          "personal.account.open": 1,
+          "personal.order.limit": 1,
+          "role.library.search": 2,
+          "role.wait": 6,
+          "media.subscription.join": 2
+        },
+        "inputTokens": 328995,
+        "outputTokens": 59420,
+        "costStatuses": {
+          "UNKNOWN": 30
+        },
+        "offeredLimit": 29,
+        "offeredOpening": 1,
+        "orderIntents": 1,
+        "acceptedOrders": 1,
+        "fills": 0,
+        "tradedShares": 0,
+        "turnover": "0.00",
+        "roleCalls": {
+          "household-028": 6,
+          "household-017": 4,
+          "household-014": 11,
+          "household-020": 9
+        }
+      },
+      {
+        "households": 100,
+        "openingTotalCash": "2227500.00",
+        "journalSha256": "b0af77c6239f373050a1fcf8108aecadd430652a33bffe3cc3a252fcac58bc13",
+        "position": 660,
+        "simTime": 403200000,
+        "calls": 30,
+        "uniquePeople": 4,
+        "providers": {
+          "DEEPSEEK_HTTP": 30
+        },
+        "outcomes": {
+          "RECORDED": 29,
+          "TECHNICAL_FAILED:BAD_DELIBERATION": 1
+        },
+        "tools": {
+          "role.reading.start": 12,
+          "role.wait": 4,
+          "social.send": 8,
+          "personal.order.limit": 1,
+          "media.subscription.join": 1,
+          "platform.post": 3,
+          "role.library.search": 1
+        },
+        "inputTokens": 318589,
+        "outputTokens": 44929,
+        "costStatuses": {
+          "UNKNOWN": 30
+        },
+        "offeredLimit": 21,
+        "offeredOpening": 9,
+        "orderIntents": 1,
+        "acceptedOrders": 1,
+        "fills": 0,
+        "tradedShares": 0,
+        "turnover": "0.00",
+        "roleCalls": {
+          "household-028": 6,
+          "household-017": 4,
+          "household-014": 11,
+          "household-020": 9
+        }
+      }
+    ]
+  },
+  "正式市场角色自动运行": {
+    "freeze": "3acd20fb816c256c84a43c0c20c939567572d136dce227bb196e0d2b370642f3",
+    "openingVersion": "household-liquidity-and-living-costs-v3",
+    "startTime": 34200000,
+    "startPosition": 68,
+    "startCalls": 0,
+    "targetMillis": 36900000,
+    "journalSha256": "0949b95fecf8f2339965d3976854040395c6297b74d4fbccf5503303c8c323e9",
+    "actualAttempts": 120,
+    "uniquePeople": 26,
+    "perPerson": {
+      "sam": 8,
+      "omar": 7,
+      "investor": 4,
+      "bea": 7,
+      "alice": 3,
+      "household-028": 4,
+      "household-021": 8,
+      "carol": 2,
+      "household-029": 3,
+      "household-017": 8,
+      "dave": 3,
+      "household-027": 8,
+      "bob": 3,
+      "household-026": 5,
+      "household-018": 5,
+      "household-019": 5,
+      "household-015": 3,
+      "household-025": 3,
+      "household-013": 7,
+      "household-023": 3,
+      "household-016": 3,
+      "mfgtech-d2": 2,
+      "household-014": 4,
+      "household-022": 5,
+      "hydro-director-2": 2,
+      "household-024": 5
+    },
+    "provider": {
+      "DEEPSEEK_HTTP": 120
+    },
+    "outcomes": {
+      "RECORDED": 119,
+      "TECHNICAL_FAILED:BAD_DELIBERATION": 1
+    },
+    "tools": {
+      "role.reading.start": 77,
+      "personal.order.limit": 8,
+      "household.pay": 3,
+      "role.wait": 18,
+      "role.history.lookup": 2,
+      "role.library.search": 5,
+      "media.subscription.join": 3,
+      "social.send": 2,
+      "personal.order.market": 1,
+      "personal.order.cancel": 1
+    },
+    "dispatchedDecisionsOfferedPersonalLimit": 120,
+    "decisionsSeeingBookWithOtherSellers": 94,
+    "inputTokens": 1342637,
+    "outputTokens": 162490,
+    "concurrencyFromProviderIntervals": 2,
+    "openingOrders": 0,
+    "acceptedOrders": 9,
+    "orderSides": {
+      "SELL": 7,
+      "BUY": 2
+    },
+    "fills": 2,
+    "tradedShares": 600,
+    "turnover": "5400.00",
+    "terminal": {
+      "reason": "BUDGET_EXHAUSTED",
+      "position": "775",
+      "timeMillis": "34463000",
+      "persons": 26
+    },
+    "原生成交": [
+      {
+        "tradeId": 1,
+        "symbol": "HY1",
+        "price": "9.00",
+        "quantity": 300,
+        "buyOrderId": 6,
+        "sellOrderId": 7,
+        "buyAccountId": "INV",
+        "sellAccountId": "HOUSEHOLD-017",
+        "timeMillis": 34290800,
+        "buyOwner": "investor",
+        "sellOwner": "household-017"
+      },
+      {
+        "tradeId": 2,
+        "symbol": "DIGITAL",
+        "price": "9.00",
+        "quantity": 300,
+        "buyOrderId": 9,
+        "sellOrderId": 1,
+        "buyAccountId": "HOUSEHOLD-018",
+        "sellAccountId": "HOUSE-OMAR",
+        "timeMillis": 34297000,
+        "buyOwner": "household-018",
+        "sellOwner": "omar"
+      }
+    ],
+    "方法": "全新30户档，正常市场角色按钮自动选人；Nina暂停。场景分配额度耗尽后在同一确认点调整剩余预算。本盘累计120次真实请求。未指定订单、买卖方或价格。",
+    "预算限制": "初段36次后媒体额度耗尽。在同盘接续，最后1次额度重分配期间有重复的零调用停止回执，均发生在两笔成交之后。"
+  },
+  "课程完整回归": {
+    "codeCommit": "13d36bed1b4294bb60c289748d8c5a3e90f2d341",
+    "command": "bash scripts/verify.sh --with-gui",
+    "exitCode": 0,
+    "javaTests": 3073,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "csvControl": {
+      "orders": 122,
+      "trades": 46,
+      "ranking": 7
+    },
+    "verifiedWebWorlds": [
+      "ten-company",
+      "households-30",
+      "households-100"
+    ]
   }
 }
