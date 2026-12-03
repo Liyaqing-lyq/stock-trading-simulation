@@ -1,0 +1,145 @@
+{
+  "position": 8460,
+  "timeMillis": 47590600,
+  "physicalSha256": "7ca762881cebeb34b6ebb34c65f924ec3cf45ad65e8e5ad752dca52ae96ea999",
+  "stateDigest": "384edaf95ca0d0faee3bc397438c243b6b36db24acd84f295e74c6a721840a36",
+  "fault": "INTERNAL_FAILURE",
+  "totalDispatches": 1929,
+  "confirmedHttpReplies": 1918,
+  "recordedTimeouts": 11,
+  "lateProviderRecords": 9,
+  "timeoutsWithoutLaterProviderReceipt": [
+    "ATT-439",
+    "ATT-440"
+  ],
+  "unresolvedAttempts": 0,
+  "runUsage": {
+    "attempts": 1929,
+    "cost": null,
+    "costStatus": "UNKNOWN",
+    "inputTokens": 34975783,
+    "outputTokens": 3609475
+  },
+  "after7609": {
+    "dispatches": 204,
+    "httpReplies": 204,
+    "outcomes": {
+      "RECORDED": 195,
+      "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 2,
+      "TECHNICAL_FAILED:PROVIDER_LENGTH": 5,
+      "TECHNICAL_FAILED:BAD_DELIBERATION": 2
+    }
+  },
+  "pendingCount": 36,
+  "source": "21c48b269c02382b306ac1c0b0109ff289f4082f",
+  "worldMillisAtDue": 47591600,
+  "nextOtherTaskMillis": 47600000,
+  "originalProviderAttempt": "ATT-1928",
+  "oldBudgetInputDigest": "3d1fc15fdd7cc00c302bec597d6e2f9560f8c4f4623a001a9d9e832e911f4e6b",
+  "existingBoardSeats": [
+    "eng-a",
+    "north"
+  ],
+  "oldDisplay": "north BUDGET, NECESSARY_CONDITIONS_MET",
+  "oldFinish": "WorldRuntime.applyBoardCore(PROPOSE_BUDGET): IllegalArgumentException",
+  "market": {
+    "totalOrders": 28,
+    "world": {
+      "eligibleMinutes": 1300,
+      "minutesWithTrades": 7,
+      "eligibleAdjacentPairs": 1279,
+      "comparableAdjacentPairs": 0,
+      "up": 0,
+      "down": 0,
+      "flat": 0,
+      "completeMinuteFills": 9,
+      "completeMinuteShares": 105,
+      "completeMinuteTurnover": "945.00",
+      "incompleteMinuteFills": 0,
+      "incompleteMinuteShares": 0,
+      "incompleteMinuteTurnover": "0.00"
+    },
+    "fills": {
+      "fills": 9,
+      "shares": 105,
+      "turnover": "945.00"
+    },
+    "realPrototypeDays": [
+      "2026-11-27",
+      "2026-11-30",
+      "2026-12-01"
+    ],
+    "real": {
+      "eligibleMinutes": 3900,
+      "minutesWithTrades": 3900,
+      "eligibleAdjacentPairs": 3837,
+      "comparableAdjacentPairs": 3837,
+      "up": 1653,
+      "down": 1697,
+      "flat": 487
+    }
+  },
+  "registration": {
+    "afterFrame": 5843,
+    "attempts": 608,
+    "terminalReceipts": 608,
+    "personsWhoSawRegistration": 8,
+    "registrationOffers": 255,
+    "personsWhoSawAccountOpening": 9,
+    "accountOpeningOffers": 275,
+    "otherEligibleStillWithoutDispatch": 41,
+    "registrations": 0,
+    "newAccounts": 0
+  },
+  "controlledLegacyInput": [
+    {
+      "label": "old-v7",
+      "bytes": 45438,
+      "sha256": "221f9f107f4648aa7f21f3d88aff0c427d5dd3e61aff081f07b80385ed532552",
+      "supplierCalls": 0
+    },
+    {
+      "label": "new-v7",
+      "bytes": 45438,
+      "sha256": "221f9f107f4648aa7f21f3d88aff0c427d5dd3e61aff081f07b80385ed532552",
+      "supplierCalls": 0
+    }
+  ],
+  "localEvidence": {
+    "market-engine-repro\\red-reproduction.json": "b12153605913615504376b22a28056489a0faed4a2fd950e3381a09f6d959b48",
+    "market-engine-repro\\market-suffix-check.json": "03787ff8f1d6f9567f5b752124797b1d1bdfeebfcf086c1bae6426ef67e5c5e3",
+    "dispatch-audit-1929.json": "400ac25eacbad862f25113d3446e29eb69917fe19240215500cc1cadf000f49a",
+    "registration.json": "589c58c014cbe01578f9b3350b978b97c1e6c7a1b319d1346b6360a4399b47fc",
+    "intraday\\summary.json": "7994dee0af71ae91f51e007b75d4387ecd28543da1e0710904d01283943b394e",
+    "role-board\\result.json": "5b75a470f94ea45e313073bdc0b41209eff8cf10c945bc4c5133e0f1c80f42a4"
+  },
+  "isolatedResult": {
+    "originalPrefixBytes": 104316720,
+    "originalPrefixSHA256": "7ca762881cebeb34b6ebb34c65f924ec3cf45ad65e8e5ad752dca52ae96ea999",
+    "anchorTypedSHA256": "384edaf95ca0d0faee3bc397438c243b6b36db24acd84f295e74c6a721840a36",
+    "networkRequests": 0,
+    "independentlyVerifiedBoardMaterialQueries": 34,
+    "runId": "web-ten-company-autonomy-v25",
+    "suffixStateDigest": "cd0cd986b728c625ffa468d3c1726fbec17c41e7fef58dadc1a1b84bd36c862e",
+    "unchangedStateSections": [
+      "accounts",
+      "securities",
+      "exchange",
+      "bank",
+      "companyGovernance",
+      "decisions"
+    ],
+    "strictSuffixDecodedValidatedAndAudited": true,
+    "position": 8461,
+    "simulatedMillis": 47591600,
+    "reopenedJournalBytes": 104317638,
+    "businessReceipt": {
+      "taskId": "decT:25:person-decision:alice:116:25:finish",
+      "company": "north",
+      "accepted": false,
+      "reason": "COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED"
+    },
+    "continuedJournalSHA256": "474bc5aea6464344bc7bd8fbb7f4862c4b814cdfc098d7cc0e9099a61c2e93dd",
+    "scope": "逐帧校验原文件与父摘要、比对第8460帧强类型状态哈希。在完整独立原卷副本持久办理一次；关闭重开该文件，以正式恢复器同一解码、业务与审计校验核准新增帧。开局至8460未另行做慢速全业务重演。"
+  }
+}

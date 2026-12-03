@@ -103,6 +103,11 @@ public final class RolePlanningContext {
                     var row = constraints.putObject(tool);
                     row.set("timing", actions.path(tool).deepCopy());
                     ArrayNode blockers = row.putArray("blockers"), unknown = row.putArray("unknown");
+                    if ("board.proposeBudget".equals(tool) && !d.path("budgetProposalSupported").asBoolean(true)) {
+                        blockers.add(WorldRuntime.REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED);
+                        row.put("status", "BLOCKED").put("executorRevalidates", true);
+                        continue;
+                    }
                     if ((periodReview && ("board.vote".equals(tool) || "board.implement".equals(tool)))
                             || (dividend && "board.implement".equals(tool))) {
                         blockers.add("WRONG_TOPIC");

@@ -1007,6 +1007,12 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     public static final String NAMED_LABOR_GUIDE_V4 = "role-decision-field-guide-labor-v6";
     /** 本人可自愿登记个人财产主体，个人计划按本帧已开立的本人账户计算。 */
     public static final String NAMED_LABOR_GUIDE_V5 = "role-decision-field-guide-labor-v7";
+    /** 董事会可召集的预算议题及提案权限按具体公司投影和受理。 */
+    public static final String BOARD_BUDGET_SCOPE_GUIDE_V1 = "role-decision-field-guide-labor-v8";
+
+    static boolean includesPersonalProperty(String guide) {
+        return NAMED_LABOR_GUIDE_V5.equals(guide) || BOARD_BUDGET_SCOPE_GUIDE_V1.equals(guide);
+    }
 
     static boolean includesLaborOrderFocus(String guide) {
         return NAMED_LABOR_GUIDE_V2.equals(guide) || includesEligibleLaborContacts(guide);
@@ -1016,7 +1022,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     }
 
     static boolean includesOpsLabor(String guide) {
-        return NAMED_LABOR_GUIDE_V4.equals(guide) || NAMED_LABOR_GUIDE_V5.equals(guide);
+        return NAMED_LABOR_GUIDE_V4.equals(guide) || includesPersonalProperty(guide);
     }
 
     static boolean includesNamedLabor(String guide) {

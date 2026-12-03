@@ -34,9 +34,14 @@ class IssuerCreditDecisionTest {
     }
     static ObjectNode loan(String id) { return JSON.createObjectNode().put("loanId",id); }
     static DecisionRun.ActionRef decide(WorldRuntime w,String who,String id,String tool,ObjectNode args) throws Exception {
+        return decide(w,who,id,tool,args,null);
+    }
+    static DecisionRun.ActionRef decide(WorldRuntime w,String who,String id,String tool,ObjectNode args,
+                                        String fieldGuide) throws Exception {
         w.beginDecisionSession("session-"+id);
         w.openDecisions("open-"+id, List.of(new DecisionRun.Request(who,id,"wake",
-                new DecisionModel.Route("governance","key-1","deepseek-flash",1L,25,1_000_000,2048,1))));
+                new DecisionModel.Route("governance","key-1","deepseek-flash",1L,25,1_000_000,2048,1),
+                null,null,null,fieldGuide)));
         var call=w.dispatchLiveDecision("dispatch-"+id,id).call();
         assertNotNull(call,id);
         var input=JSON.readTree(call.inputText());

@@ -1,0 +1,57 @@
+{
+  "source": "737fc6881accb6ce44226a0659c61741cab6e038",
+  "experiment": "冻结分时图版本的完整课程与 JavaDoc 验收",
+  "startedUtc": "2026-12-02T23:10:29.617524+00:00",
+  "javadocStartedUtc": "2026-12-02T23:54:55.573739+00:00",
+  "finishedAt": "2026-12-03T07:55:12+08:00",
+  "commands": [
+    "bash scripts/verify.sh --with-gui",
+    "mvnw.cmd -B javadoc:javadoc"
+  ],
+  "exitCodes": {
+    "verify": 0,
+    "javadoc": 0
+  },
+  "surefire": {
+    "suites": 505,
+    "tests": 3045,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "minuteTradingDayTests": 5
+  },
+  "surefireReportIndex": {
+    "lines": 505,
+    "format": "sorted filename, one space, SHA-256 of XML bytes, LF",
+    "sha256": "ebea58287320ca80a681f9a08875431b7962235b825a55391d6e9f8c581a9610"
+  },
+  "csv": {
+    "trades": 37,
+    "orders": 122,
+    "rankingRows": 7
+  },
+  "nativeLedgerReview": {
+    "tests": [
+      48,
+      4
+    ],
+    "result": "OK"
+  },
+  "realWebGui": "WorldWebApp HTTP OK: homepage, ten companies, local clock advance, rankings and exports, offline model gate, administrator and personal sessions",
+  "javadoc": {
+    "result": "BUILD SUCCESS",
+    "index": "target/site/apidocs/index.html"
+  },
+  "localEvidenceRoot": "logs/operating-cycle/20261127-verification-737fc68",
+  "localArtifactSha256": {
+    "verify.log": "9e4f906870ed52a7cdbe9a04b58bd33518f63571200b63e7eeecb0ca5b1602f3",
+    "javadoc.log": "9c21613c8e146d29f4704c464b098842038b35bf4fd0e257a36dccc8b3534f44",
+    "frozen/logs/verify/csv.log": "6e78433f7e7f85cdee8b1a5586b05629c1d33fbabfc4d45c3da155c371c15883",
+    "frozen/logs/verify/gui.log": "eede56fdb7a4b1d9e75a731325f79b1de3deeb9ff5eab047b70bf275fc677a50",
+    "frozen/logs/verify/ten-company-audit.log": "6bc665fc42bdd4fdb0c05905a7b93388ae8f85efe7c91a00e591504fccd1941e",
+    "frozen/logs/verify/web-chart.log": "ca54e0838c9d84c493be28decb0db8af96875815fd6921ec3993590bb07b6422",
+    "exit.json": "a0baf0661d578ebf90d70733c28b2d032c2356c7a545a85531e8e4caf5e63fb4",
+    "frozen/target/site/apidocs/index.html": "a9f2712f49119a04d65e7f4df312cd33db65b30fbfaf932e87ebe7033b9b27b8"
+  },
+  "scope": "课程随机端口及独立存档。CSV 数量仅对应本次课程黑盒样本；原网址运行与九十日标准校准使用各自原卷。"
+}

@@ -86,6 +86,19 @@ class RoleConditionalFieldsHttpTest {
                 field = "period";
                 body.put("companyId", company).put("tool", "board.proposeBudget").put("meetingId", meeting)
                         .put("procurementLimit", "0.00");
+                var cards = view.required("companies");
+                var bankTools = cards.findParents("companyId").stream()
+                        .filter(c -> "north".equals(c.path("companyId").asText()))
+                        .findFirst().orElseThrow().required("tools");
+                assertTrue(bankTools.toString().contains("\"board.conveneAppointment\""));
+                assertFalse(bankTools.toString().contains("\"board.convene\""));
+                assertFalse(bankTools.toString().contains("\"board.proposeBudget\""));
+                long cut = host.adminSnapshot().position();
+                var outside = body.deepCopy().put("companyId", "north").put("period", 0);
+                var denied = post(page + "/action", outside.toString());
+                assertEquals(400, denied.statusCode(), denied.body());
+                assertTrue(denied.body().contains("当前岗位不具备"), denied.body());
+                assertEquals(cut, host.adminSnapshot().position());
             } else {
                 field = "accept";
                 if (current) {

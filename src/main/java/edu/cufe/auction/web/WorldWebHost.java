@@ -522,7 +522,7 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
         return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.NAMED_LABOR_GUIDE_V5 : null;
+                ? DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1 : null;
     }
 
     private boolean inputBlocked(String person) throws IOException {
@@ -9137,33 +9137,7 @@ public final class WorldWebHost implements AutoCloseable {
             card.put("seatCount", Integer.toString(charter.seats().size()));
             card.put("quorum", Integer.toString(charter.quorum()));
         }
-        List<String> tools = new ArrayList<>();
-        if (seat != null) {
-            tools.addAll(List.of(RoleTradingView.TOOL_BOARD_CONVENE,
-                    RoleTradingView.TOOL_BOARD_ATTEND, RoleTradingView.TOOL_BOARD_MATERIAL,
-                    RoleTradingView.TOOL_BOARD_VOTE, RoleTradingView.TOOL_BOARD_PROPOSE_BUDGET,
-                    RoleTradingView.TOOL_BOARD_PROPOSE_APPOINTMENT,
-                    RoleTradingView.TOOL_BOARD_IMPLEMENT,
-                    RoleTradingView.TOOL_PERIODIC_SCORE,
-                    RoleTradingView.TOOL_PERIODIC_APPROVE,
-                    RoleTradingView.TOOL_PERIODIC_PUBLISH,
-                    PERIODIC_ATTEND_TOOL));
-            if (seat.equals(charter.chairSeatId())) {
-                // 只有主席能召集任免议题；该入口在运行层复用同一任免机制，不新建角色。
-                tools.add(BOARD_CONVENE_APPOINTMENT_TOOL);
-                if (current.digitalCessation(companyPartyId)) tools.add(BOARD_CONVENE_DIGITAL_CESSATION);
-            }
-        }
-        if (manager) {
-            for (String tool : List.of(RoleTradingView.TOOL_PERIODIC_PREPARE,
-                    RoleTradingView.TOOL_PERIODIC_AUTHORIZE,
-                    RoleTradingView.TOOL_PERIODIC_PUBLISH)) {
-                if (!tools.contains(tool)) {
-                    tools.add(tool);
-                }
-            }
-        }
-        card.put("tools", List.copyOf(tools));
+        card.put("tools", governanceTools(current, snapshot, companyPartyId, personPartyId));
         if (seat != null) {
         List<Map<String, Object>> meetings = new ArrayList<>();
         List<BoardModel.Meeting> all = new ArrayList<>(board.board().meetings().values());
@@ -9441,6 +9415,13 @@ public final class WorldWebHost implements AutoCloseable {
                     RoleTradingView.TOOL_PERIODIC_APPROVE,
                     RoleTradingView.TOOL_PERIODIC_PUBLISH,
                     PERIODIC_ATTEND_TOOL));
+            if (companyUiEnabled(current) && !current.companyBoardSupportsBudget(companyPartyId)) {
+                tools.remove(RoleTradingView.TOOL_BOARD_CONVENE);
+                tools.remove(RoleTradingView.TOOL_BOARD_PROPOSE_BUDGET);
+            } else if ("charter-chair-v1".equals(current.profile().manifest().dataVersions().get("board-tool-scope"))
+                    && !seat.equals(charter.chairSeatId())) {
+                tools.remove(RoleTradingView.TOOL_BOARD_CONVENE);
+            }
             if (seat.equals(charter.chairSeatId())) {
                 tools.add(BOARD_CONVENE_APPOINTMENT_TOOL);
                 if (current.digitalCessation(companyPartyId)) tools.add(BOARD_CONVENE_DIGITAL_CESSATION);

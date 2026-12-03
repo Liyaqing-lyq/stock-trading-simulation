@@ -2,6 +2,7 @@ package edu.cufe.auction.world.composed;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.RoleTradingModel;
 import edu.cufe.auction.world.WorldRoleSession;
 import edu.cufe.auction.world.WorldRuntime;
@@ -104,6 +105,55 @@ class FundReviewAndBudgetArgumentsTest {
                 assertEquals(0,line.required("period").asInt());
                 assertTrue(meeting.required("proposalPresent").asBoolean());
             }
+        }
+    }
+
+    @Test void legacyBankProposalFinishesOnceAfterReopenWithNoBudgetOrAssetChanges() throws Exception {
+        Path file = dir.resolve("legacy-bank-budget.journal");
+        String meeting = "north-budget-p0-1", person = "alice";
+        String finishId;
+        long due;
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            w.advanceTo(34_200_000L);
+            long at = w.snapshot().timeMillis() + 2_000;
+            w.scheduleCompanyBoardConvene("call", "call", at, BANK, person, meeting,
+                    at + 500_000, at + 600_000, at + 900_000, false);
+            w.scheduleCompanyBoardAttend("attend", "attend", at + 5, BANK, person, meeting);
+            w.advanceTo(at + 10);
+            var args = JSON.createObjectNode().put("companyPartyId", BANK).put("meetingId", meeting);
+            var lines = args.putArray("lines");
+            for (String category : List.of("PROCUREMENT", "PRODUCTION_LABOR"))
+                lines.addObject().put("period", 0).put("category", category).put("amount", "0.00");
+            var ref = decide(w, person, "legacy-proposal", "board.proposeBudget", args,
+                    DecisionRun.NAMED_LABOR_GUIDE_V5);
+            assertNotNull(ref);
+            w.advanceTo(ref.dueMillis());
+            finishId = ref.taskId() + ":finish";
+            due = w.snapshot().pending().stream().filter(t -> t.taskId().equals(finishId))
+                    .findFirst().orElseThrow().dueTimeMillis();
+        }
+        long position;
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            var before = w.snapshot();
+            var boards = w.companyGovernance();
+            w.advanceTo(due);
+            var after = w.snapshot();
+            var report = after.engineering().orElseThrow().reports().get(finishId);
+            assertNotNull(report);
+            assertFalse(report.accepted());
+            assertEquals("COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED", report.reason());
+            assertEquals(BANK, report.companyPartyId());
+            assertEquals(before.accounts(), after.accounts());
+            assertEquals(before.securities(), after.securities());
+            assertEquals(boards, w.companyGovernance());
+            assertEquals(before.roles(), after.roles());
+            assertTrue(after.pending().stream().noneMatch(t -> t.taskId().equals(finishId)));
+            position = after.position();
+        }
+        try (var w = ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(file)) {
+            w.advanceTo(due);
+            assertEquals(position, w.snapshot().position());
+            assertFalse(w.snapshot().engineering().orElseThrow().reports().get(finishId).accepted());
         }
     }
 }

@@ -223,6 +223,8 @@ public final class WorldRuntime implements AutoCloseable {
     public static final String REASON_INSUFFICIENT_CASH = "INSUFFICIENT_CASH";
     /** 调用方不是该账户的财产主体。 */
     public static final String REASON_NOT_AUTHORIZED = "NOT_AUTHORIZED";
+    static final String REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED =
+            "COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED";
     /** 账户或证券未登记。 */
     public static final String REASON_UNKNOWN_ACCOUNT = "UNKNOWN_ACCOUNT";
 
@@ -9196,7 +9198,7 @@ public final class WorldRuntime implements AutoCloseable {
         TreeSet<String> tools = new TreeSet<>(view.tools());
         if (personalAccountOffered(snapshot, view.personPartyId(), fieldGuidePolicy))
             tools.add(PersonalAccountOpening.TOOL);
-        if (DecisionRun.NAMED_LABOR_GUIDE_V5.equals(fieldGuidePolicy) && propertyOffered(snapshot,view.personPartyId()))
+        if (DecisionRun.includesPersonalProperty(fieldGuidePolicy) && propertyOffered(snapshot,view.personPartyId()))
             tools.add(PersonalProperty.TOOL);
         if (DecisionRun.includesNamedLabor(fieldGuidePolicy))
             namedLaborView(snapshot, view.personPartyId(), fieldGuidePolicy).path("tools").forEach(t -> tools.add(t.asText()));
@@ -9364,7 +9366,7 @@ public final class WorldRuntime implements AutoCloseable {
                         DecisionRun.actionCommandId(recorded.actionId()),due,mapper.writeValueAsString(order),null,null);
             }
             case PersonalProperty.TOOL -> {
-                if (!DecisionRun.NAMED_LABOR_GUIDE_V5.equals(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool)
+                if (!DecisionRun.includesPersonalProperty(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool)
                         || !args.isObject() || !args.isEmpty()) throw new IOException("本人产权登记须来自本人观察且不带代办参数");
                 long due=DecisionModel.actionDueMillis(model,recorded.actionId());
                 if (forcedTaskId==null && (!accountFocusAvailable(base,binding.personPartyId(),recorded.barrierAtMillis(),due,null)
@@ -10364,6 +10366,9 @@ public final class WorldRuntime implements AutoCloseable {
                 }
                 case RoleTradingView.TOOL_BOARD_CONVENE -> {
                     String topic = textArg(args, "topic");
+                    if (DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1.equals(binding.decisionFieldGuidePolicy())
+                            && (topic == null || "BUDGET".equals(topic)) && !companyBoardSupportsBudget(company))
+                        return EngineeringPlanned.rejected(REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED);
                     if (EngineeringIssuerDividend.decisions(manifest) && "DEBT_WAIVER".equals(topic) && spec == null)
                         return EngineeringPlanned.rejected("UNSUPPORTED_COMPANY_ACTION");
                     action = "MANAGER_APPOINTMENT".equals(topic) ? "CONVENE_APPOINTMENT"
@@ -10437,6 +10442,9 @@ public final class WorldRuntime implements AutoCloseable {
                     }
                 }
                 case RoleTradingView.TOOL_BOARD_PROPOSE_BUDGET -> {
+                    if (DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1.equals(binding.decisionFieldGuidePolicy())
+                            && !companyBoardSupportsBudget(company))
+                        return EngineeringPlanned.rejected(REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED);
                     action = "PROPOSE_BUDGET";
                     lines = budgetLines(args);
                     if (lines.isEmpty()) {
@@ -16532,7 +16540,7 @@ public final class WorldRuntime implements AutoCloseable {
                 } else {
                     // 其余额外公司议题（预算/豁免/经营审查）仍未接：显式拒绝，不伪造通过。
                     return new BoardCoreApplied(null, nextRoles, false,
-                            "COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED", List.of());
+                            REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED, List.of());
                 }
             }
             case "OPEN" -> {
@@ -16564,8 +16572,10 @@ public final class WorldRuntime implements AutoCloseable {
             case "CLOSE" -> outcome = BoardModel.closeVoting(board, now, p.meetingId(), List.of());
             case "PROPOSE_BUDGET" -> {
                 if (!researchCompanyBudgetsAllowed(p.companyPartyId())) {
-                    throw new IllegalArgumentException("额外公司本轮未接预算/豁免提案："
-                            + p.action());
+                    // 旧人物请求可能已为另一任职公司排入提案。按本公司议题权限办结并留存回报。
+                    outcome = new BoardModel.Outcome(false,
+                            REASON_COMPANY_GOVERNANCE_TOPIC_NOT_SUPPORTED, board);
+                    break;
                 }
                 BoardModel.Meeting meeting = board.meeting(p.meetingId());
                 if (meeting == null || !meeting.attendeeSeatIds().contains(p.seatId())
@@ -32124,8 +32134,7 @@ public final class WorldRuntime implements AutoCloseable {
         if (boardPolicy != null && (!DecisionRun.BOARD_ATTENDANCE_V1.equals(boardPolicy)
                 || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
-        var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null,
-                DecisionRun.NAMED_LABOR_GUIDE_V5.equals(fieldGuidePolicy));
+        var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null, fieldGuidePolicy);
         if (fieldGuidePolicy != null) {
             boolean laborGuide = DecisionRun.includesNamedLabor(fieldGuidePolicy);
             boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy) || laborGuide;
@@ -32145,7 +32154,7 @@ public final class WorldRuntime implements AutoCloseable {
             if (personalAccountOffered(cut, view.personPartyId(), fieldGuidePolicy))
                 ((com.fasterxml.jackson.databind.node.ObjectNode) input).putObject("personalAccountApplication")
                         .put("version", fieldGuidePolicy).put("personPartyId", view.personPartyId());
-            if (DecisionRun.NAMED_LABOR_GUIDE_V5.equals(fieldGuidePolicy) && propertyOffered(cut,view.personPartyId()))
+            if (DecisionRun.includesPersonalProperty(fieldGuidePolicy) && propertyOffered(cut,view.personPartyId()))
                 ((com.fasterxml.jackson.databind.node.ObjectNode) input).putObject("personalPropertyApplication")
                         .put("version",fieldGuidePolicy).put("personPartyId",view.personPartyId()).put("initialCash","0.00").put("initialShares",0);
         }
@@ -32167,11 +32176,21 @@ public final class WorldRuntime implements AutoCloseable {
     }
 
     private JsonNode engineeringInput(WorldState snap, String person, long now) {
-        return engineeringInput(snap, person, now, false, false);
+        return engineeringInput(snap, person, now, false, null);
+    }
+
+    /**
+     * 查询该档案的公司董事会是否支持普通预算议题。
+     * @param companyPartyId 公司参与方标识
+     * @return 公司支持召集及提出普通预算时为真，人物的席位和会议时限另行核验
+     */
+    public boolean companyBoardSupportsBudget(String companyPartyId) {
+        return companyPartyId != null && ((engineeringConfig != null && engineeringConfig.specOf(companyPartyId) != null)
+                || researchCompanyBudgetsAllowed(companyPartyId));
     }
 
     private JsonNode engineeringInput(WorldState snap, String person, long now, boolean boardAttendance,
-                                      boolean includeOpenedPersonalAccounts) {
+                                      String fieldGuidePolicy) {
         if (!manifest.hasEngineering() || snap.engineering() == null || engineeringConfig == null) {
             return null;
         }
@@ -32227,7 +32246,11 @@ public final class WorldRuntime implements AutoCloseable {
                         + "会议通过并关闭后，IMPLEMENT 只传 companyPartyId、meetingId、action，执行已表决的原案。经理的项目批准与后续许可另行办理。");
                 if (EngineeringIssuerDividend.decisions(manifest)) {
                     var topics = node.putArray("ordinaryConveningTopics");
-                    topics.add("BUDGET").add("MANAGER_APPOINTMENT");
+                    boolean scoped = DecisionRun.BOARD_BUDGET_SCOPE_GUIDE_V1.equals(fieldGuidePolicy);
+                    boolean budget = !scoped || companyBoardSupportsBudget(company);
+                    if (scoped) node.put("budgetProposalSupported", budget);
+                    if (budget) topics.add("BUDGET");
+                    topics.add("MANAGER_APPOINTMENT");
                     if (engineeringConfig.specOf(company) != null) topics.add("DEBT_WAIVER");
                     if (companyDecisionsEnabled() && snap.research() != null && company.equals(snap.research().companyPartyId()))
                         topics.add("COMMERCIALIZATION_APPROVAL");
@@ -32708,7 +32731,7 @@ public final class WorldRuntime implements AutoCloseable {
         }
         if (PersonalOpeningProfiles.VERSION.equals(manifest.dataVersions().get("personal-opening-profiles"))) {
             var owned = PersonalMarket.accounts(snap.roles(), person);
-            var sources = includeOpenedPersonalAccounts && !owned.isEmpty()
+            var sources = DecisionRun.includesPersonalProperty(fieldGuidePolicy) && !owned.isEmpty()
                     ? PersonalAccountOpening.registeredAccounts(orderedOpenings, snap.accounts()) : orderedOpenings;
             PersonalOpeningProfiles.append(root, person, now, owned, sources, snap.accounts(), snap.exchange(), hasCashSettlement());
         }
@@ -40144,7 +40167,7 @@ public final class WorldRuntime implements AutoCloseable {
         } else {
             var binding=base.decisions().binding(request.decisionId());var ref=base.decisions().actionRef(request.decisionId());
             if(ref==null || binding==null || !task.taskId().equals(ref.taskId()) || !PersonalProperty.TOOL.equals(ref.tool())
-                    || !person.equals(binding.personPartyId()) || !DecisionRun.NAMED_LABOR_GUIDE_V5.equals(binding.decisionFieldGuidePolicy()))
+                    || !person.equals(binding.personPartyId()) || !DecisionRun.includesPersonalProperty(binding.decisionFieldGuidePolicy()))
                 throw new IllegalArgumentException("产权登记缺少本人决定的原始授权");
         }
         long now=task.dueTimeMillis();

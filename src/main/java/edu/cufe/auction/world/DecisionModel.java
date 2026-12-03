@@ -2089,7 +2089,7 @@ public final class DecisionModel {
                 if (root == null || !root.path("person").isTextual()) return null;
                 if (PersonalProperty.TOOL.equals(tool)) {
                     var offer=root.at("/engineering/personalPropertyApplication");
-                    if (!DecisionRun.NAMED_LABOR_GUIDE_V5.equals(offer.path("version").textValue())
+                    if (!DecisionRun.includesPersonalProperty(offer.path("version").textValue())
                             || !root.path("person").equals(offer.path("personPartyId"))) return null;
                 } else if (PersonalAccountOpening.TOOL.equals(tool)) {
                     var offer = root.at("/engineering/personalAccountApplication");
