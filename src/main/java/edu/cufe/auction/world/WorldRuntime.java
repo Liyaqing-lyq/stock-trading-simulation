@@ -8574,11 +8574,21 @@ public final class WorldRuntime implements AutoCloseable {
      * @return 实际在途派发数
      */
     public synchronized int outstandingLiveDispatches() {
+        return outstandingLiveDispatches(null);
+    }
+
+    /**
+     * 统计指定场景已持久派发且尚未结算的尝试，包括已返回、尚待归档的回执。
+     *
+     * @param sceneId 场景标识；为 null 时统计所有场景
+     * @return 符合条件的派发数
+     */
+    public synchronized int outstandingLiveDispatches(String sceneId) {
         requireOpen();
         if (state.decisions() == null || !state.decisions().state().config().live()) {
             return 0;
         }
-        return outstandingDispatches(state.decisions(), null);
+        return outstandingDispatches(state.decisions(), sceneId);
     }
 
     /** 派发命令原文：只含动作标识，不含任何凭据。 */
@@ -8622,20 +8632,15 @@ public final class WorldRuntime implements AutoCloseable {
             return 0;
         }
         int count = 0;
-        for (DecisionRun.Dispatch fact : run.dispatches().values()) {
-            DecisionModel.Decision decision = DecisionModel.decision(run.state(), fact.actionId())
-                    .orElse(null);
-            if (decision == null) {
-                continue;
-            }
+        for (DecisionModel.Decision decision : run.state().decisions()) {
             if (sceneId != null && (decision.plan() == null
                     || !sceneId.equals(decision.plan().route().sceneId()))) {
                 continue;
             }
-            DecisionModel.Attempt attempt = attemptOf(run.state(), fact.actionId(),
-                    fact.attemptId());
-            if (attempt != null && !attempt.settledDone()) {
-                count++;
+            for (DecisionModel.Attempt attempt : decision.attempts()) {
+                if (!attempt.settledDone() && run.dispatch(attempt.attemptId()) != null) {
+                    count++;
+                }
             }
         }
         return count;

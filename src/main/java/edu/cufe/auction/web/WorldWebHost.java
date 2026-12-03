@@ -6967,7 +6967,9 @@ public final class WorldWebHost implements AutoCloseable {
                 iterator.remove();
                 continue;
             }
-            if (scenePhysical(scene) >= route.maxConcurrency()) {
+            // worker 返回后，回执仍可能等候 writer 结算；此时下一人继续排队，不先占用预算。
+            if (scenePhysical(scene) >= route.maxConcurrency()
+                    || current.outstandingLiveDispatches(scene) >= route.maxConcurrency()) {
                 continue;
             }
             String actionId = edu.cufe.auction.world.BusinessReceipts.enabled(current.profile().manifest())
