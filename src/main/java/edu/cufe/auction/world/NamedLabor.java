@@ -11,8 +11,9 @@ import java.util.TreeMap;
 public final class NamedLabor {
     static final String PROPOSE = "labor.propose", ACCEPT = "labor.accept", DECLINE = "labor.decline",
             PERFORM = "labor.perform", PAY = "labor.pay", SUBCONTRACT = "labor.subcontract",
-            APPROVE = "labor.approve", OPS_PAY = "labor.opsPay";
-    static final Set<String> TOOLS = Set.of(PROPOSE, ACCEPT, DECLINE, PERFORM, PAY, SUBCONTRACT, APPROVE, OPS_PAY);
+            APPROVE = "labor.approve", OPS_PAY = "labor.opsPay",
+            PUBLISH = LaborRecruitment.PUBLISH, APPLY = LaborRecruitment.APPLY;
+    static final Set<String> TOOLS = Set.of(PROPOSE, ACCEPT, DECLINE, PERFORM, PAY, SUBCONTRACT, APPROVE, OPS_PAY, PUBLISH, APPLY);
     static final String TASK = "NAMED_LABOR_APPLICATION_V1", DEADLINE = "NAMED_LABOR_DEADLINE_V1";
 
     private NamedLabor() { }
@@ -94,30 +95,44 @@ public final class NamedLabor {
     /** 随工程子账持久化的具名劳务记录。
      * @param contracts 按要约号保存的合同
      * @param lastResults 各人最近一次办理结果
-     * @param opsMandates 按授权号登记的制造运营户委托，旧存档为空 */
+     * @param opsMandates 按授权号登记的制造运营户委托，旧存档为空
+     * @param recruitment 按编号保存的职位及其本人报名记录，旧存档为空 */
     public record Book(Map<String,Contract> contracts, Map<String,Result> lastResults,
                        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
-                       Map<String,OpsLaborMandates.Grant> opsMandates) {
+                       Map<String,OpsLaborMandates.Grant> opsMandates,
+                       @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+                       Map<String,LaborRecruitment.Posting> recruitment) {
         /** 固定索引顺序，并将旧档缺失的授权字段投影为空表。 */
         public Book {
             contracts = Collections.unmodifiableMap(new TreeMap<>(contracts));
             lastResults = Collections.unmodifiableMap(new TreeMap<>(lastResults));
             opsMandates = opsMandates == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(opsMandates));
+            recruitment = recruitment == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(recruitment));
+        }
+        /** 兼容只有具名合同与运营授权的原账。
+         * @param contracts 已登记合同
+         * @param lastResults 最近办理结果
+         * @param opsMandates 运营授权 */
+        public Book(Map<String,Contract> contracts,Map<String,Result> lastResults,Map<String,OpsLaborMandates.Grant> opsMandates) {
+            this(contracts,lastResults,opsMandates,Map.of());
         }
         /** 读取尚无运营户授权的原具名劳务账。
          * @param contracts 已登记的合同
          * @param lastResults 已登记的办理结果 */
         public Book(Map<String,Contract> contracts, Map<String,Result> lastResults) { this(contracts,lastResults,Map.of()); }
         Book(Map<String,Contract> contracts) { this(contracts,Map.of()); }
-        Book with(Contract c) { var next = new TreeMap<>(contracts); next.put(c.offerId(), c); return new Book(next,lastResults,opsMandates); }
+        Book with(Contract c) { var next = new TreeMap<>(contracts); next.put(c.offerId(), c); return new Book(next,lastResults,opsMandates,recruitment); }
         Book withOpsMandate(OpsLaborMandates.Grant grant) {
-            var next = new TreeMap<>(opsMandates); next.put(grant.grantId(), grant); return new Book(contracts,lastResults,next);
+            var next = new TreeMap<>(opsMandates); next.put(grant.grantId(), grant); return new Book(contracts,lastResults,next,recruitment);
+        }
+        Book withPosting(LaborRecruitment.Posting posting) {
+            var next = new TreeMap<>(recruitment); next.put(posting.postingId(), posting); return new Book(contracts,lastResults,opsMandates,next);
         }
         Book withResult(String person, Result result) {
-            var next = new TreeMap<>(lastResults); next.put(person,result); return new Book(contracts,next,opsMandates);
+            var next = new TreeMap<>(lastResults); next.put(person,result); return new Book(contracts,next,opsMandates,recruitment);
         }
     }
-    private static BigDecimal amount(BigDecimal value) {
+    static BigDecimal amount(BigDecimal value) {
         if (value == null || value.signum() <= 0) throw new IllegalArgumentException("金额须为正");
         try { return value.setScale(2, RoundingMode.UNNECESSARY); }
         catch (ArithmeticException invalid) { throw new IllegalArgumentException("金额最多两位小数", invalid); }

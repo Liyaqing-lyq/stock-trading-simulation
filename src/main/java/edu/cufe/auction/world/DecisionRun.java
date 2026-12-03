@@ -804,7 +804,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
         for (String tool : new TreeSet<>(tools)) {
             ObjectNode node = toolNodes.addObject();
             node.put("name", tool);
-            if (engineering != null && MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(
+            if (engineering != null && includesMediaTargetGuide(
                     engineering.path("mediaSubscriptions").path("targetPolicy").textValue())
                     && (MediaSubscriptions.JOIN.equals(tool) || MediaSubscriptions.LEAVE.equals(tool)
                     || MediaSubscriptions.RELEASE.equals(tool))) {
@@ -919,6 +919,16 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 parameter.put("name", field[0]);
                 parameter.put("type", field[1]);
             }
+            if (engineering != null && LABOR_RECRUITMENT_GUIDE_V1.equals(engineering.path("namedLabor").path("version").textValue())) {
+                if (LaborRecruitment.PUBLISH.equals(tool))
+                    node.put("procedure", "代表本户选择有预算的具名事项，自定该职位报酬与报名截止时刻。工程事项填写机会编号，制造批次还须填写本户的授权和工单。职位公开后由读者自愿报名。");
+                if (LaborRecruitment.APPLY.equals(tool))
+                    node.put("procedure", "读完该职位公告后，可用 postingId 向此职位报名。接受劳务合同是另一次本人决定。");
+                if (NamedLabor.PROPOSE.equals(tool) || NamedLabor.SUBCONTRACT.equals(tool)) {
+                    parameters.addObject().put("name", "postingId").put("type", "string (optional)");
+                    node.put("applicantInvitation", "要向本职位报名人另发合同，请填写其报名的 postingId，沿用同一雇主、工作及报酬。双方取得的联系权限仅用于这份职位。");
+                }
+            }
             if (RoleTradingView.TOOL_BOARD_ATTEND.equals(tool) && engineering != null
                     && BOARD_ATTENDANCE_V1.equals(engineering.path("boardAttendancePolicy").textValue())) {
                 parameters.addObject().put("name", "recused").put("type", "boolean (optional)");
@@ -1021,9 +1031,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
 
     /** 在冻结决定中标明媒体试刊与本人话轮授权分别使用的参数来源。 */
     public static final String MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1 = "role-decision-field-guide-labor-v9";
+    /** 具名雇主可公开有预算的职位，读完公告者可自愿报名并另行签约。 */
+    public static final String LABOR_RECRUITMENT_GUIDE_V1 = "role-decision-field-guide-labor-v10";
+
+    static boolean includesMediaTargetGuide(String guide) {
+        return MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide) || LABOR_RECRUITMENT_GUIDE_V1.equals(guide);
+    }
 
     static boolean includesBoardBudgetScope(String guide) {
-        return BOARD_BUDGET_SCOPE_GUIDE_V1.equals(guide) || MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide);
+        return BOARD_BUDGET_SCOPE_GUIDE_V1.equals(guide) || includesMediaTargetGuide(guide);
     }
 
     static boolean includesPersonalProperty(String guide) {
@@ -1194,6 +1210,13 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 }
                 case "fund.cancel" -> { return List.<String[]>of(new String[]{"requestId","string"}); }
                 case PersonalAccountOpening.TOOL, PersonalProperty.TOOL -> { return List.of(); }
+                case LaborRecruitment.PUBLISH -> {
+                    return List.of(new String[]{"postingId","string"}, new String[]{"companyPartyId","string"},
+                            new String[]{"opportunityId","string"}, new String[]{"workId","string (optional)"},
+                            new String[]{"grantId","string (optional)"}, new String[]{"wage","decimal"},
+                            new String[]{"applyByMillis","long"});
+                }
+                case LaborRecruitment.APPLY -> { return List.<String[]>of(new String[]{"postingId","string"}); }
                 case "labor.propose" -> {
                     return List.of(new String[]{"companyPartyId","string"}, new String[]{"offerId","string"},
                             new String[]{"workerPartyId","string"}, new String[]{"opportunityId","string"}, new String[]{"workId","string (optional)"},

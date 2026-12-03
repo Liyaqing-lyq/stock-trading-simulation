@@ -9338,12 +9338,16 @@ public final class WorldRuntime implements AutoCloseable {
         Object body;
         switch (tool) {
             case NamedLabor.PROPOSE, NamedLabor.ACCEPT, NamedLabor.DECLINE, NamedLabor.PERFORM, NamedLabor.PAY,
-                    NamedLabor.SUBCONTRACT, NamedLabor.APPROVE, NamedLabor.OPS_PAY -> {
+                    NamedLabor.SUBCONTRACT, NamedLabor.APPROVE, NamedLabor.OPS_PAY, LaborRecruitment.PUBLISH, LaborRecruitment.APPLY -> {
                 if (!DecisionRun.includesNamedLabor(binding.decisionFieldGuidePolicy()) || !recorded.allowedTools().contains(tool))
                     throw new IOException("具名劳务须经本人的原始观察授权");
                 var targetContract=base.engineering().namedLabor().contracts().get(args.path("offerId").asText());
                 boolean opsAction=args.has("grantId") || targetContract!=null && targetContract.opsMandateId()!=null;
-                if (opsAction && DecisionRun.includesOpsLabor(binding.decisionFieldGuidePolicy())
+                boolean recruitmentGuide = DecisionRun.LABOR_RECRUITMENT_GUIDE_V1.equals(binding.decisionFieldGuidePolicy());
+                boolean recruitment = recruitmentGuide && recruitmentAction(tool, args);
+                if (recruitment && !observedRecruitment(mapper.readTree(recorded.inputText()).at("/engineering/namedLabor"), tool, args))
+                    return focusRejection(recorded, args, "RECRUITMENT_NOT_OBSERVED");
+                if (!recruitment && opsAction && DecisionRun.includesOpsLabor(binding.decisionFieldGuidePolicy())
                         && !observedOpsAction(mapper.readTree(recorded.inputText()).at("/engineering/namedLabor"), tool, args))
                     return focusRejection(recorded, args, "CONTRACT_OR_GRANT_NOT_OBSERVED");
                 String task = forcedTaskId == null ? freeTaskId(base, DecisionRun.actionTaskId(recorded.actionId())) : forcedTaskId;
@@ -9353,7 +9357,7 @@ public final class WorldRuntime implements AutoCloseable {
                             && personalOrderInProgress(base, binding.personPartyId(), recorded.barrierAtMillis()))))
                     return focusRejection(recorded, args, "FOCUS_CONFLICT");
                 var request = new NamedLabor.Task(binding.personPartyId(), tool, recorded.actionId(), recorded.barrierAtMillis(),
-                        recorded.cutoffPosition(), recorded.actionId(), mapper.writeValueAsString(laborDraft(tool, args)), null);
+                        recorded.cutoffPosition(), recorded.actionId(), mapper.writeValueAsString(recruitmentGuide ? laborDraft(tool, args) : originalLaborDraft(tool, args)), null);
                 return new PlacedAction(recorded.actionId(),tool,NamedLabor.TASK,task,DecisionRun.actionCommandId(recorded.actionId()),
                         due,mapper.writeValueAsString(request),null,null);
             }
@@ -9671,7 +9675,7 @@ public final class WorldRuntime implements AutoCloseable {
                 for (var row : menu.path(release ? "releasableTurns" : "offers"))
                     if (target.target().equals(row.path(release ? "turnId" : "organization").asText())) listed = true;
                 if (!listed) {
-                    if (DecisionRun.MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(binding.decisionFieldGuidePolicy()))
+                    if (DecisionRun.includesMediaTargetGuide(binding.decisionFieldGuidePolicy()))
                         throw new IllegalArgumentException("args.target 须选自本次本人的 " + MediaSubscriptions.targetSource(release));
                     throw new IllegalArgumentException("对象不在此次本人的试刊清单中");
                 }
@@ -25746,8 +25750,8 @@ public final class WorldRuntime implements AutoCloseable {
         if (laborChanged && !previous.engineering().namedLabor().opsMandates().equals(run.namedLabor().opsMandates())
                 || commit.events().stream().anyMatch(e -> "OPS_LABOR_MANDATE_V1".equals(e.type())))
             throw new IOException("运营户授权只能由具名登记或撤权改变");
-        if (laborChanged ||
-                commit.events().stream().anyMatch(e -> "NAMED_LABOR_CONTRACT_V1".equals(e.type()))) {
+        if (laborChanged || commit.events().stream().anyMatch(e -> "NAMED_LABOR_CONTRACT_V1".equals(e.type())
+                || "LABOR_POSTING_V1".equals(e.type()) || "LABOR_APPLICATION_V1".equals(e.type()))) {
             var original = commit.commandId().startsWith("task:") ? pendingOf(previous, commit.commandId().substring(5)) : null;
             if (original == null || !(NamedLabor.TASK.equals(original.kind()) || NamedLabor.DEADLINE.equals(original.kind())))
                 throw new IOException("具名劳务合同或回执只能由原劳务待办产生");
@@ -32152,14 +32156,14 @@ public final class WorldRuntime implements AutoCloseable {
                 throw new IllegalArgumentException("当前世界未启用决定字段说明");
             PersonalContactHistory.describeReferenceTools(history);
             RoleDeliberation.describeRejectedWaitField(input.path("deliberation"));
-            if (DecisionRun.MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(fieldGuidePolicy)
+            if (DecisionRun.includesMediaTargetGuide(fieldGuidePolicy)
                     && input.path("mediaSubscriptions") instanceof com.fasterxml.jackson.databind.node.ObjectNode media)
                 media.put("targetPolicy", fieldGuidePolicy);
             if (laborGuide) {
                 var labor = namedLaborView(cut, view.personPartyId(), fieldGuidePolicy);
                 if (DecisionRun.includesLaborOrderFocus(fieldGuidePolicy))
                     labor.put("focusRule","签约、交付、付款与本人发单或撤单各自占用工时，前一动作到期后才能开始重叠的另一项。");
-                if (!labor.path("companies").isEmpty() || !labor.path("contracts").isEmpty() || labor.has("lastResult") || !labor.path("pending").isEmpty())
+                if (!labor.path("postings").isEmpty() || !labor.path("companies").isEmpty() || !labor.path("contracts").isEmpty() || labor.has("lastResult") || !labor.path("pending").isEmpty())
                     ((com.fasterxml.jackson.databind.node.ObjectNode) input).set("namedLabor", labor);
             }
             if (personalAccountOffered(cut, view.personPartyId(), fieldGuidePolicy))
@@ -40211,7 +40215,7 @@ public final class WorldRuntime implements AutoCloseable {
     /** 具名工程核验合同的本人视图，仅本公司经理和被邀请的自然人可看相应合同。 */
     public synchronized com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(String person) {
         requireOpen();
-        return namedLaborView(state, person, DecisionRun.NAMED_LABOR_GUIDE_V4);
+        return namedLaborView(state, person, DecisionRun.LABOR_RECRUITMENT_GUIDE_V1);
     }
 
     private com.fasterxml.jackson.databind.node.ObjectNode namedLaborView(WorldState base, String person, String guide) {
@@ -40307,6 +40311,8 @@ public final class WorldRuntime implements AutoCloseable {
             }
             actions.forEach(a -> allowed.add(a.asText()));
         }
+        if (DecisionRun.LABOR_RECRUITMENT_GUIDE_V1.equals(guide))
+            recruitmentView(base, person, result, allowed, now);
         allowed.forEach(tools::add);
         if (!companies.isEmpty() || !contracts.isEmpty() || base.engineering().labor()!=null) {
             var recent=base.engineering().namedLabor().lastResults().get(person);
@@ -40319,6 +40325,140 @@ public final class WorldRuntime implements AutoCloseable {
             }
         }
         return result;
+    }
+
+    private record RecruitmentCapacity(boolean authorized, boolean work, BigDecimal budget, BigDecimal cash, long until) {
+        boolean covers(BigDecimal wage) { return authorized && work && budget.compareTo(wage)>=0 && cash.compareTo(wage)>=0; }
+    }
+
+    private RecruitmentCapacity recruitmentCapacity(WorldState base, String issuer, String company, String opportunity,
+                                                    String work, String grantId, long now) {
+        var book=base.engineering().namedLabor();
+        boolean free=!claimedLaborScope(base,company,opportunity,work);
+        var unavailable=new RecruitmentCapacity(false,false,ZERO,ZERO,0);
+        if (grantId!=null) {
+            var grant=book.opsMandates().get(grantId);
+            if(grant==null || !grant.activeAt(now) || !grant.ownerId().equals(company) || !grant.personPartyId().equals(issuer)) return unavailable;
+            var factory=OpsSubcontracts.factory(base.companyOperations(),base.accounts(),company);
+            var batch=factory==null || work==null ? null : factory.ledger().batches().get(work);
+            return new RecruitmentCapacity(true,free && OpsSubcontracts.completed(batch,now) && batch.productId().equals(opportunity),
+                    OpsSubcontracts.remainingBudget(book,grant),opsOfferCash(base,company,now),grant.until());
+        }
+        var spec=base.engineering().config().specOf(company);
+        if (spec==null || !activeManager(base.roles(),issuer,company,now)) return unavailable;
+        long end=base.roles().access().appointments().stream().filter(a->a.personPartyId().equals(issuer)
+                && a.organizationPartyId().equals(company) && a.role()==RoleAccess.Role.COMPANY_MANAGER && a.activeAt(now))
+                .mapToLong(a->a.revokedAt()==null?a.endsAt():Math.min(a.endsAt(),a.revokedAt())).max().orElseThrow();
+        long period=now/PeriodicModel.PERIOD_MILLIS;
+        var board=base.engineering().boardOf(company).board();
+        var category=BoardModel.BudgetCategory.PRODUCTION_LABOR;
+        var budget=board.budget(period,category)==null ? ZERO : BoardModel.availableBudget(board,period,category);
+        boolean available=free && spec.contracts().stream().anyMatch(c->c.contractId().equals(opportunity)) && laborSource(base,opportunity,now);
+        if (work!=null) {
+            var order=base.engineering().stateOf(company).workOrders().get(work);
+            available=available && order!=null && order.status()==EngineeringModel.WorkStatus.COMPLETED
+                    && order.contractId().equals(opportunity) && order.completesAt()<=now;
+        }
+        return new RecruitmentCapacity(true,available,budget,transferableCash(base.exchange(),base.accounts(),spec.companyAccountId(),now),
+                Math.min(end,Math.multiplyExact(period+1,PeriodicModel.PERIOD_MILLIS)));
+    }
+
+    private boolean applicantInvitable(WorldState base,String issuer,String id,String company,String opportunity,String work,
+                                       String grant,String worker,BigDecimal wage,long now) {
+        var book=base.engineering().namedLabor();var p=book.recruitment().get(id);
+        return p!=null && p.publisherPartyId().equals(issuer)
+                && LaborRecruitment.invitable(book,id,company,opportunity,work,grant,worker,wage,now);
+    }
+
+    private boolean recruitmentRead(WorldState base,String person,String id,long now) {
+        String doc=LaborRecruitment.docId(id);
+        return base.information().information().observations().stream().anyMatch(r->r.personPartyId().equals(person)
+                && r.docId().equals(doc) && r.version()==1 && r.completedAt()<=now)
+                && stillRecalled(base.information(),person,doc,1,now);
+    }
+
+    private void recruitmentView(WorldState base,String person,com.fasterxml.jackson.databind.node.ObjectNode view,
+                                 Set<String> allowed,long now) {
+        var book=base.engineering().namedLabor();var posts=view.putArray("postings");
+        for (var company:view.path("companies")) {
+            boolean canPublish = false;
+            for (String field : List.of("opportunities", "completedWorkOrders")) {
+                for (var scope : company.path(field)) {
+                    String companyId = company.path("companyPartyId").asText();
+                    String opportunity = scope.path("opportunityId").asText();
+                    String work = scope.path("workId").textValue();
+                    var capacity = recruitmentCapacity(base, person, companyId, opportunity, work, company.path("grantId").textValue(), now);
+                    boolean available = capacity.covers(new BigDecimal("0.01"))
+                            && now + NamedLabor.duration(base.decisions().state().config(), LaborRecruitment.PUBLISH) < capacity.until()
+                            && !LaborRecruitment.alreadyPosted(book, person, companyId, opportunity, work, now);
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) scope).put("canPublish", available);
+                    ((com.fasterxml.jackson.databind.node.ObjectNode) company).put("publishUntilMillis", Long.toString(capacity.until()));
+                    canPublish |= available;
+                }
+            }
+            ((com.fasterxml.jackson.databind.node.ObjectNode)company).put("canPublish",canPublish);
+            if(canPublish) allowed.add(LaborRecruitment.PUBLISH);
+        }
+        for (var p:book.recruitment().values()) {
+            var capacity=recruitmentCapacity(base,p.publisherPartyId(),p.companyPartyId(),p.opportunityId(),p.workId(),p.grantId(),now);
+            boolean manager=p.publisherPartyId().equals(person) && capacity.authorized();
+            boolean applied=p.applicants().containsKey(person);
+            boolean read=recruitmentRead(base,person,p.postingId(),now);
+            boolean open=LaborRecruitment.open(book,p,now) && capacity.covers(p.wage());
+            boolean canApply=open && !p.publisherPartyId().equals(person) && read && !applied && !"research-system".equals(person)
+                    && now+NamedLabor.duration(base.decisions().state().config(),LaborRecruitment.APPLY)<p.applyByMillis();
+            var row=posts.addObject().put("postingId",p.postingId()).put("docId",LaborRecruitment.docId(p.postingId())).put("version",1)
+                    .put("title",recruitmentTitle(p)).put("read",read).put("applied",applied).put("canApply",canApply);
+            if(canApply) allowed.add(LaborRecruitment.APPLY);
+            if (read || manager) {
+                row.put("companyPartyId",p.companyPartyId()).put("opportunityId",p.opportunityId()).put("publisherPartyId",p.publisherPartyId())
+                        .put("wage",p.wage().toPlainString()).put("applyByMillis",Long.toString(p.applyByMillis()));
+                if(p.workId()!=null) row.put("workId",p.workId());
+                if(p.grantId()!=null) row.put("grantId",p.grantId());
+            }
+            if(manager) {
+                var applicants=row.putArray("applicants");var eligible=row.putArray("eligibleApplicants");
+                for(String worker:p.applicants().keySet()) {
+                    applicants.add(worker);
+                    if(open && laborWorkerOwner(base,worker)!=null) eligible.add(worker);
+                }
+                if(!eligible.isEmpty()) allowed.add(p.grantId()==null?NamedLabor.PROPOSE:NamedLabor.SUBCONTRACT);
+            }
+        }
+    }
+
+    private static String recruitmentTitle(LaborRecruitment.Posting p) { return "公开招聘 "+p.companyPartyId()+" "+p.postingId(); }
+
+    private static boolean recruitmentAction(String tool,JsonNode args) {
+        return LaborRecruitment.PUBLISH.equals(tool) || LaborRecruitment.APPLY.equals(tool)
+                || (NamedLabor.PROPOSE.equals(tool) || NamedLabor.SUBCONTRACT.equals(tool)) && args.hasNonNull("postingId");
+    }
+
+    private static boolean observedRecruitment(JsonNode view,String tool,JsonNode args) {
+        if(LaborRecruitment.PUBLISH.equals(tool)) {
+            for(var company:view.path("companies")) {
+                if (!company.path("companyPartyId").asText().equals(args.path("companyPartyId").textValue())
+                        || !Objects.equals(company.path("grantId").textValue(),args.path("grantId").textValue())
+                        || !company.path("canPublish").asBoolean()) continue;
+                for(var scope:company.path(args.hasNonNull("workId") ? "completedWorkOrders" : "opportunities"))
+                    if(scope.path("canPublish").asBoolean() && scope.path("opportunityId").asText().equals(args.path("opportunityId").textValue())
+                            && Objects.equals(scope.path("workId").textValue(),args.path("workId").textValue())) return true;
+            }
+            return false;
+        }
+        for(var post:view.path("postings")) {
+            if(!post.path("postingId").asText().equals(args.path("postingId").textValue())) continue;
+            if(LaborRecruitment.APPLY.equals(tool)) return post.path("canApply").asBoolean();
+            boolean ops=NamedLabor.SUBCONTRACT.equals(tool);
+            if(!(ops || NamedLabor.PROPOSE.equals(tool))
+                    || ops!=post.hasNonNull("grantId") || !Objects.equals(post.path("grantId").textValue(),args.path("grantId").textValue())
+                    || !Objects.equals(post.path("workId").textValue(),args.path("workId").textValue())
+                    || !ops && (!post.path("companyPartyId").asText().equals(args.path("companyPartyId").textValue())
+                        || !post.path("opportunityId").asText().equals(args.path("opportunityId").textValue()))) return false;
+            for(var applicant:post.path("eligibleApplicants"))
+                if(applicant.asText().equals(args.path("workerPartyId").textValue())) return true;
+        }
+        return false;
     }
 
     private boolean laborSource(WorldState base, String opportunity, long now) {
@@ -40385,9 +40525,35 @@ public final class WorldRuntime implements AutoCloseable {
                 && person.equals(owner.partyId())).findFirst().orElse(null);
     }
 
+    private record RecruitmentInvitation(@com.fasterxml.jackson.annotation.JsonUnwrapped Object terms, String postingId) { }
+
     private Object laborDraft(String tool, JsonNode args) throws IOException {
+        if (!(NamedLabor.PROPOSE.equals(tool) || NamedLabor.SUBCONTRACT.equals(tool))) return originalLaborDraft(tool, args);
+        JsonNode fields = args;
+        var id = args.get("postingId");
+        if (id != null) {
+            fields = args.deepCopy();
+            ((com.fasterxml.jackson.databind.node.ObjectNode) fields).remove("postingId");
+        }
+        Object terms;
+        try {
+            terms = originalLaborDraft(tool, fields);
+        } catch (UnrecognizedPropertyException unknown) {
+            var known = new ArrayList<Object>(unknown.getKnownPropertyIds());
+            known.add("postingId");
+            throw new UnrecognizedPropertyException(null, unknown.getOriginalMessage(), unknown.getLocation(),
+                    unknown.getReferringClass(), unknown.getPropertyName(), known);
+        }
+        if (id == null || id.isNull()) return terms;
+        if (!id.isTextual() || id.textValue().isBlank()) throw new IOException("postingId 必须是有效职位编号");
+        return new RecruitmentInvitation(terms, id.textValue());
+    }
+
+    private Object originalLaborDraft(String tool, JsonNode args) throws IOException {
         if (!args.isObject()) throw new IllegalArgumentException("劳务参数必须是对象");
         return switch(tool) {
+            case LaborRecruitment.PUBLISH -> strict(LaborRecruitment.Publish.class,args);
+            case LaborRecruitment.APPLY -> strict(LaborRecruitment.Apply.class,args);
             case NamedLabor.PROPOSE -> strict(NamedLabor.Proposal.class,args);
             case NamedLabor.SUBCONTRACT -> strict(NamedLabor.Subcontract.class,args);
             case NamedLabor.APPROVE, NamedLabor.OPS_PAY -> strict(NamedLabor.MandateRef.class,args);
@@ -40466,9 +40632,11 @@ public final class WorldRuntime implements AutoCloseable {
             // 既有手工排程用原始受理条件；具体工人的资格仍由到期执行器独立核对。
             var contract=state.engineering().namedLabor().contracts().get(args.path("offerId").asText());
             boolean ops=args.has("grantId") || contract!=null && contract.opsMandateId()!=null;
-            var view=namedLaborView(state,request.person(),ops ? DecisionRun.NAMED_LABOR_GUIDE_V4 : DecisionRun.NAMED_LABOR_GUIDE_V1);
+            boolean recruiting=recruitmentAction(request.tool(),args);
+            var view=namedLaborView(state,request.person(),recruiting ? DecisionRun.LABOR_RECRUITMENT_GUIDE_V1 : ops ? DecisionRun.NAMED_LABOR_GUIDE_V4 : DecisionRun.NAMED_LABOR_GUIDE_V1);
             for(var allowed:view.path("tools")) if(request.tool().equals(allowed.asText())) offered=true;
-            if (ops && !observedOpsAction(view,request.tool(),args)) offered=false;
+            if (recruiting && !observedRecruitment(view,request.tool(),args)) offered=false;
+            if (!recruiting && ops && !observedOpsAction(view,request.tool(),args)) offered=false;
             if(!offered) throw new IllegalArgumentException("当前本人没有此项可用劳务动作");
             if(!accountFocusAvailable(state,request.person(),state.timeMillis(),due,null)) throw new IllegalArgumentException("本人劳务动作与既有工时冲突");
             requireSchedulable(due,taskId);
@@ -40493,10 +40661,13 @@ public final class WorldRuntime implements AutoCloseable {
         if (!allowed) throw new LaborRejected(reason);
     }
 
-    private LaborChange proposeLabor(WorldState base, NamedLabor.Task request, long now, NamedLabor.Proposal draft) {
+    private LaborChange proposeLabor(WorldState base, NamedLabor.Task request, long now, NamedLabor.Proposal draft, String postingId) {
         var company=base.engineering().config().specOf(draft.companyPartyId());
         requireLabor(company!=null && activeManager(base.roles(),request.person(),draft.companyPartyId(),now),"NOT_AUTHORIZED");
-        requireLabor(!request.person().equals(draft.workerPartyId()) && laborContacts(base,request.person(),now).contains(draft.workerPartyId()),"WORKER_NOT_REACHABLE");
+        requireLabor(!request.person().equals(draft.workerPartyId()) && (postingId==null
+                ? laborContacts(base,request.person(),now).contains(draft.workerPartyId())
+                : applicantInvitable(base,request.person(),postingId,draft.companyPartyId(),draft.opportunityId(),draft.workId(),
+                        null,draft.workerPartyId(),draft.wage(),now)),"WORKER_NOT_REACHABLE");
         var owner=laborWorkerOwner(base,draft.workerPartyId());
         requireLabor(owner!=null,"WORKER_NOT_ELIGIBLE");
         requireLabor(!base.engineering().namedLabor().contracts().containsKey(draft.offerId()),"OFFER_ID_ALREADY_USED");
@@ -40530,12 +40701,13 @@ public final class WorldRuntime implements AutoCloseable {
         return batch;
     }
 
-    private LaborChange proposeOpsLabor(WorldState base,NamedLabor.Task request,long now,NamedLabor.Subcontract p) {
+    private LaborChange proposeOpsLabor(WorldState base,NamedLabor.Task request,long now,NamedLabor.Subcontract p,String postingId) {
         var book=base.engineering().namedLabor();
         var grant=book.opsMandates().get(p.grantId());
         requireLabor(grant!=null && grant.activeAt(now) && request.person().equals(grant.personPartyId()),"NOT_AUTHORIZED");
         var owner=laborWorkerOwner(base,p.workerPartyId());
-        requireLabor(owner!=null && !request.person().equals(p.workerPartyId()) && laborContacts(base,request.person(),now).contains(p.workerPartyId()),"WORKER_NOT_REACHABLE");
+        requireLabor(owner!=null && !request.person().equals(p.workerPartyId()) && (postingId==null ? laborContacts(base,request.person(),now).contains(p.workerPartyId())
+                : applicantInvitable(base,request.person(),postingId,grant.ownerId(),opsBatch(base,grant.ownerId(),p.workId(),now).productId(),p.workId(),p.grantId(),p.workerPartyId(),p.wage(),now)),"WORKER_NOT_REACHABLE");
         requireLabor(!book.contracts().containsKey(p.offerId()),"OFFER_ID_ALREADY_USED");
         requireLabor(p.acceptByMillis()>now,"INVALID_DEADLINE");
         var batch=opsBatch(base,grant.ownerId(),p.workId(),now);
@@ -40587,13 +40759,51 @@ public final class WorldRuntime implements AutoCloseable {
         return new LaborChange("COMPLETED_UNPAID",c,board,base.accounts(),null,null,0);
     }
 
+    private record RecruitmentResult(NamedLabor.Book book, InformationRun information, WorldEvent event, String result) {}
+
+    private RecruitmentResult executeRecruitment(WorldState base,PendingTask task,NamedLabor.Task request) throws IOException {
+        var book=base.engineering().namedLabor();
+        var information=base.information();long now=task.dueTimeMillis();
+        var draft=laborDraft(request.tool(),mapper.readTree(request.args()));
+        if(draft instanceof LaborRecruitment.Publish p) {
+            var cap=recruitmentCapacity(base,request.person(),p.companyPartyId(),p.opportunityId(),p.workId(),p.grantId(),now);
+            String doc=LaborRecruitment.docId(p.postingId());
+            requireLabor(information.information().documents().stream().noneMatch(d->doc.equals(d.docId())),"SOURCE_ID_ALREADY_USED");
+            try { book=LaborRecruitment.publish(book,p,request.person(),now,cap.authorized(),cap.work(),cap.budget(),cap.cash(),cap.until()); }
+            catch(IllegalArgumentException invalid) { throw new LaborRejected(invalid.getMessage()); }
+            var posting=book.recruitment().get(p.postingId());
+            String body="用工单位 "+p.companyPartyId()+"，经办人 "+request.person()+"，核验事项 "+p.opportunityId()
+                    +(p.workId()==null?"":"，工单或批次 "+p.workId())+"，具名劳务报酬 "+p.wage().toPlainString()
+                    +" 元。本人读完公告后可报名，报名与发出要约须早于模拟时点 "+p.applyByMillis()
+                    +"。另签具名合同时工人须有个人财产主体，履约及支付按合同办理。";
+            var version=new InformationModel.VersionDraft(recruitmentTitle(posting),body,"用工经办人发布的公开职位",now,
+                    NamedLabor.duration(base.decisions().state().config(),LaborRecruitment.APPLY),List.of());
+            var published=InformationModel.publish(information.information(),doc,request.person(),InformationModel.Audience.publicAudience(),version);
+            return new RecruitmentResult(book,information.withInformation(published),
+                    new WorldEvent("labor-posting:"+task.taskId(),"LABOR_POSTING_V1",mapper.writeValueAsString(posting)),"POSTED");
+        }
+        var apply=(LaborRecruitment.Apply)draft;var posting=book.recruitment().get(apply.postingId());
+        requireLabor(posting!=null && !request.person().equals("research-system")
+                && registry.parties().stream().anyMatch(p->p.kind()==OpeningRegistry.PartyKind.PERSON && p.partyId().equals(request.person())),"NOT_AUTHORIZED");
+        var cap=recruitmentCapacity(base,posting.publisherPartyId(),posting.companyPartyId(),posting.opportunityId(),posting.workId(),posting.grantId(),now);
+        requireLabor(cap.covers(posting.wage()),"POSTING_NOT_OPEN");
+        try { book=LaborRecruitment.apply(book,apply,request.person(),now,recruitmentRead(base,request.person(),apply.postingId(),now)); }
+        catch(IllegalArgumentException invalid) { throw new LaborRejected(invalid.getMessage()); }
+        return new RecruitmentResult(book,information,new WorldEvent("labor-application:"+task.taskId(),"LABOR_APPLICATION_V1",
+                mapper.writeValueAsString(orderedPayload("postingId",apply.postingId(),"personPartyId",request.person(),"appliedAtMillis",now))),"APPLIED");
+    }
+
     private LaborChange executeLaborAction(WorldState base, PendingTask task,NamedLabor.Task request) throws IOException {
         long now=task.dueTimeMillis();
-        requireLabor(accountFocusAvailable(base,request.person(),request.observedMillis(),now,task.taskId()),"FOCUS_CONFLICT");
         JsonNode args=mapper.readTree(request.args());
         Object draft=laborDraft(request.tool(),args);
-        if(draft instanceof NamedLabor.Proposal proposal) return proposeLabor(base,request,now,proposal);
-        if(draft instanceof NamedLabor.Subcontract proposal) return proposeOpsLabor(base,request,now,proposal);
+        String postingId = null;
+        if (draft instanceof RecruitmentInvitation invitation) {
+            postingId = invitation.postingId();
+            draft = invitation.terms();
+        }
+        if(draft instanceof NamedLabor.Proposal proposal) return proposeLabor(base,request,now,proposal,postingId);
+        if(draft instanceof NamedLabor.Subcontract proposal) return proposeOpsLabor(base,request,now,proposal,postingId);
         var c=base.engineering().namedLabor().contracts().get(args.path("offerId").asText());
         requireLabor(c!=null,"NOT_AUTHORIZED");
         boolean ops=c.opsMandateId()!=null;
@@ -40657,6 +40867,7 @@ public final class WorldRuntime implements AutoCloseable {
         var used=new LinkedHashSet<>(base.usedTaskIds()); var events=new ArrayList<WorldEvent>();
         events.add(new WorldEvent("task-completed:"+task.taskId(),"TASK_COMPLETED_V1",task.payload()));
         LaborChange change=null; String result="DEADLINE_NO_CHANGE";
+        var information=base.information();
         if(NamedLabor.DEADLINE.equals(task.kind())) {
             var deadline=mapper.readValue(task.payload(),NamedLabor.Deadline.class); var c=run.namedLabor().contracts().get(deadline.offerId());
             if(c==null || now!=(deadline.acceptance()?c.acceptByMillis():c.deliverByMillis())) throw new IllegalStateException("劳务时限与合同不一致");
@@ -40672,11 +40883,17 @@ public final class WorldRuntime implements AutoCloseable {
                         !request.person().equals(binding.personPartyId()) || !DecisionRun.includesNamedLabor(binding.decisionFieldGuidePolicy()))
                     throw new IllegalArgumentException("具名劳务缺少本人的冻结授权");
             }
-            try { change=executeLaborAction(base,task,request); }
+            try {
+                requireLabor(accountFocusAvailable(base,request.person(),request.observedMillis(),now,task.taskId()),"FOCUS_CONFLICT");
+                if(LaborRecruitment.PUBLISH.equals(request.tool()) || LaborRecruitment.APPLY.equals(request.tool())) {
+                    var recruitment=executeRecruitment(base,task,request);
+                    run=run.withLabor(recruitment.book());information=recruitment.information();
+                    result=recruitment.result();events.add(recruitment.event());
+                } else change=executeLaborAction(base,task,request);
+            }
             catch(LaborRejected refused) { result="REJECTED:"+refused.getMessage(); }
         }
         var accounts=base.accounts();
-        var information=base.information();
         if(change!=null) {
             var c=change.contract(); result=change.result(); accounts=change.accounts();
             if (c.status()==NamedLabor.Status.OFFERED && c.opsMandateId()!=null) {

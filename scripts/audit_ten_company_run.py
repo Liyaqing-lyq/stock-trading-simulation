@@ -964,6 +964,7 @@ def audit(source, target_days=None):
     opening, previous_cash, gaps = None, None, []
     decision_owners = {}
     read_ids, ops_worker_reads, registered_properties = {}, {}, {}
+    job_reads, job_postings = {}, {}
     confirmed_trade_ids, filled_by_order = set(), Counter()
     orders, symbols = [], []
     dividends, issuer_symbol = None, None
@@ -1097,6 +1098,28 @@ def audit(source, target_days=None):
                     raise ValueError("订单回报时点或位置与确认帧不符")
                 order_reports.append(report)
                 row["orderOutcomes"][f"{report['kind']}/{report['accepted']}/{report['reason']}"] += 1
+            elif kind in ("LABOR_POSTING_V1", "LABOR_APPLICATION_V1"):
+                item = decode(event["payload"])
+                posting_id = item["postingId"]
+                actual = state["engineering"]["labor"]["recruitment"][posting_id]
+                if {"accounts", "securities", "social"} & patch["changes"].keys():
+                    raise ValueError("招聘或报名帧含资金、股份或通用社交变更")
+                if kind == "LABOR_POSTING_V1":
+                    if posting_id in job_postings or item != actual or item["publishedAtMillis"] != now or item["applicants"]:
+                        raise ValueError("职位发布与同帧具名劳务账不符")
+                    job_postings[posting_id] = {**item, "applicants": {}}
+                    row.setdefault("laborPostings", []).append(posting_id)
+                else:
+                    person = item["personPartyId"]
+                    posting = job_postings[posting_id]
+                    read_at = job_reads.get((person, posting_id))
+                    if (person in posting["applicants"] or read_at is None or item["appliedAtMillis"] != now
+                            or not posting["publishedAtMillis"] <= read_at <= now < posting["applyByMillis"]):
+                        raise ValueError("报名缺少已读且仍在期限内的对应职位")
+                    posting["applicants"][person] = now
+                    if posting != actual:
+                        raise ValueError("该职位的报名记录与劳务账不符")
+                    row.setdefault("laborApplications", []).append(item)
             elif kind == "NAMED_LABOR_CONTRACT_V1":
                 contract = decode(event["payload"])
                 if contract.get("opsMandateId") is not None:
@@ -1109,6 +1132,8 @@ def audit(source, target_days=None):
                             raise ValueError("工人提交的具名报告缺少此前本人完成指定版本的实际阅读")
             elif kind == READ:
                 observed = decode(event["payload"])
+                if observed["docId"].startswith("labor-posting:") and observed["version"] == 1:
+                    job_reads[(observed["personPartyId"], observed["docId"][len("labor-posting:"):])] = observed["completedAt"]
                 if observed["docId"].startswith("ops-labor-batch:"):
                     ref = (observed["personPartyId"], observed["docId"], observed["version"])
                     ops_worker_reads.setdefault(ref, observed["completedAt"])
@@ -1203,7 +1228,12 @@ def audit(source, target_days=None):
             "naturalSampleValidity": "NOT_ASSESSED",
             "orderedCounterparties": [{"buy": b, "sell": s, "fills": n} for (b,s),n in sorted(pairs.items())],
             "daysWithConfirmedFrames": daily}
-    labor = ((state.get("engineering") or {}).get("labor") or {}).get("contracts", {})
+    labor_book = (state.get("engineering") or {}).get("labor") or {}
+    if job_postings != labor_book.get("recruitment", {}):
+        raise ValueError("期末职位及报名清单与逐帧记录不符")
+    if job_postings:
+        result["laborRecruitment"] = job_postings
+    labor = labor_book.get("contracts", {})
     if labor:
         result["namedLaborContracts"] = [labor[k] for k in sorted(labor)]
     operators = {c["companyPartyId"] for c in labor.values() if c.get("opsMandateId") is not None}

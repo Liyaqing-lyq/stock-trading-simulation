@@ -69,17 +69,24 @@ globalThis.PersonLibrary = (() => {
     }
   }
 
+  async function search(person, generation, text) {
+    if (actor !== person) { clear(); actor = person; }
+    query = text.trim(); token = null; after = null; previous = [];
+    $("library-query").value = query;
+    await load(generation);
+  }
+
   async function refresh(person, generation) {
     if (actor !== person) { clear(); actor = person; }
     const form = $("library-search");
     form.onsubmit = e => {
-      e.preventDefault(); query = $("library-query").value.trim(); token = null; after = null; previous = [];
-      load(generation);
+      e.preventDefault();
+      search(person, generation, $("library-query").value);
     };
     $("library-prev").onclick = () => { if (previous.length) { after = previous.pop(); load(generation); } };
     $("library-next").onclick = () => { if (next) { previous.push(after); after = next; next = null; load(generation); } };
     $("library-refresh").onclick = () => load(generation);
     await load(generation);
   }
-  return {clear,refresh};
+  return {clear,refresh,search};
 })();
