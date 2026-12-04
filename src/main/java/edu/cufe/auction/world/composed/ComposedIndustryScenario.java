@@ -762,6 +762,22 @@ public final class ComposedIndustryScenario {
         return openStandardTenCompany(journal, RunManifest.BOARD_AUDIENCE_RUN_ID);
     }
 
+    /** 新建指定总户数的十公司家庭市场，或用相同开局严格恢复。
+     * @param journal 独立运行的日志 @param households 开局家庭总数（三十或一百）
+     * @return 使用原生现金、股份及交易所账簿的世界 @throws Exception 指定档案身份有误或恢复失败 */
+    public static WorldRuntime openHouseholdMarket(Path journal, int households) throws Exception {
+        String id = switch (households) {
+            case 30 -> RunManifest.HOUSEHOLD_30_RUN_ID;
+            case 100 -> RunManifest.HOUSEHOLD_100_RUN_ID;
+            default -> throw new IllegalArgumentException("居民市场仅支持30户或100户");
+        };
+        if (Files.isRegularFile(journal) && Files.size(journal) > 0) {
+            var first = WorldJournalScanner.readPrefix(journal, 1, null).first();
+            if (first == null || !id.equals(first.runId())) throw new java.io.IOException("居民市场户数与已有存档不一致");
+        }
+        return openCompanyInformationOperating(journal, id);
+    }
+
     private static WorldRuntime openStandardTenCompany(Path journal, String defaultRunId) throws Exception {
         String runId = defaultRunId;
         if (java.nio.file.Files.isRegularFile(journal) && java.nio.file.Files.size(journal) > 0) {
@@ -846,6 +862,14 @@ public final class ComposedIndustryScenario {
             buckets.keySet().retainAll(parties.keySet());
             deposits.removeIf(d->parties.values().stream().noneMatch(ref->d.equals(ref.depositGl())) && original.custodians().values().stream().noneMatch(ref->d.equals(ref.liabilityId())));
         }
+        int households = RunManifest.householdCount(thinkingRunId);
+        if (households > 0) {
+            for (int i = 4; i <= households; i++) {
+                String person = HouseholdMarketOpening.personId(i);
+                parties.put(person, new BankingProfile.PartyRef(person, person, HouseholdMarketOpening.accountId(i), null));
+            }
+            parties.put("resident-services", new BankingProfile.PartyRef("resident-services", "resident-services", "RESIDENT-SERVICES", null));
+        }
         if (separateInvestorAccounts) {
             parties.put("nina",new BankingProfile.PartyRef("nina","nina","HOUSE-NINA",null));
             parties.put("omar",new BankingProfile.PartyRef("omar","omar","HOUSE-OMAR",null));
@@ -909,6 +933,7 @@ public final class ComposedIndustryScenario {
             readers.addAll(people);readers.add(company.equals(DigitalIndustryConfig.COMPANY)?DigitalIndustryConfig.MANAGER_PERSON:AgedIndustryConfig.MANAGER_PERSON);
         }
         if (copies != null && copies.investor() != null) readers.add(copies.investor().id());
+        for (int index = 13; index <= households; index++) readers.add(HouseholdMarketOpening.personId(index));
         var decisionPeople = new ArrayList<>(readers);
         if (tenCompany) decisionPeople.add(EngineeringCustomerPolicy.REPRESENTATIVE);
         var decisions = ResourceDecisionTools.config(CompanyOperationsDecisionTools.config(ComposedPharmaScenario.debugDecisions(), decisionPeople));
@@ -1002,6 +1027,7 @@ public final class ComposedIndustryScenario {
                     : s).toList();
             openingRegistry = new OpeningRegistry(openingRegistry.parties(), openingRegistry.owners(), securities, openingRegistry.allocations());
         }
+        if (households > 0) openingRegistry = HouseholdMarketOpening.register(households, openingAccounts, openingRegistry);
         boolean fresh = !Files.exists(journal) || Files.size(journal) == 0;
         var runManifest = manifest(expansion, hydro, baseline);
         if (prototype) {

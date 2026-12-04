@@ -1,0 +1,597 @@
+{
+  "native": {
+    "run": "ten-company-households-30-v1",
+    "journal": "world-households-30-v1.journal",
+    "hash": "41947a419adb6e2d1c3de87d005ecb78e2e30576d9654bad311f3e0ad5c1ee40",
+    "fromMillis": 34200000,
+    "throughMillis": 36000000,
+    "frames": 5502
+  },
+  "note": "Orders count exchange-accepted new limit orders. Floor uses the stock-specific band frozen at each decision. Cancel receipts and partial fills are counted separately. Issuer reading lists are the documents recalled in each frozen input, and reported reasons are role statements.",
+  "bySide": {
+    "BUY": {
+      "orders": 13,
+      "floorOrders": 13,
+      "shares": 8700,
+      "floorShares": 8700
+    },
+    "SELL": {
+      "orders": 22,
+      "floorOrders": 13,
+      "shares": 32000,
+      "floorShares": 17700
+    },
+    "ALL": {
+      "orders": 35,
+      "floorOrders": 26,
+      "shares": 40700,
+      "floorShares": 26400
+    }
+  },
+  "priceGroups": [
+    {
+      "symbol": "AGED",
+      "side": "BUY",
+      "limit": "9.00",
+      "lower": "9.00",
+      "ids": [
+        11,
+        14,
+        18,
+        20,
+        21,
+        22,
+        23,
+        26,
+        28,
+        30
+      ],
+      "shares": 6800,
+      "filledShares": 6800,
+      "remainingOnBook": 0,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "AGED",
+      "side": "SELL",
+      "limit": "9.00",
+      "lower": "9.00",
+      "ids": [
+        3,
+        4,
+        12,
+        16,
+        17,
+        19,
+        27,
+        29,
+        31
+      ],
+      "shares": 11600,
+      "filledShares": 6800,
+      "remainingOnBook": 3000,
+      "cancelledShares": 1800
+    },
+    {
+      "symbol": "AGED",
+      "side": "SELL",
+      "limit": "10.00",
+      "lower": "9.00",
+      "ids": [
+        2
+      ],
+      "shares": 300,
+      "filledShares": 0,
+      "remainingOnBook": 0,
+      "cancelledShares": 300
+    },
+    {
+      "symbol": "BNK1",
+      "side": "SELL",
+      "limit": "14.50",
+      "lower": "13.50",
+      "ids": [
+        35
+      ],
+      "shares": 3300,
+      "filledShares": 0,
+      "remainingOnBook": 3300,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "BNK1",
+      "side": "SELL",
+      "limit": "14.99",
+      "lower": "13.50",
+      "ids": [
+        9
+      ],
+      "shares": 1000,
+      "filledShares": 0,
+      "remainingOnBook": 1000,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "BNK1",
+      "side": "SELL",
+      "limit": "15.00",
+      "lower": "13.50",
+      "ids": [
+        6,
+        13
+      ],
+      "shares": 6600,
+      "filledShares": 0,
+      "remainingOnBook": 6600,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "CUFE-A",
+      "side": "BUY",
+      "limit": "9.00",
+      "lower": "9.00",
+      "ids": [
+        7,
+        8,
+        15
+      ],
+      "shares": 1900,
+      "filledShares": 1900,
+      "remainingOnBook": 0,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "CUFE-A",
+      "side": "SELL",
+      "limit": "9.00",
+      "lower": "9.00",
+      "ids": [
+        5,
+        10,
+        33,
+        34
+      ],
+      "shares": 6100,
+      "filledShares": 1900,
+      "remainingOnBook": 4200,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "DIGITAL",
+      "side": "SELL",
+      "limit": "9.90",
+      "lower": "9.00",
+      "ids": [
+        1
+      ],
+      "shares": 100,
+      "filledShares": 0,
+      "remainingOnBook": 100,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "DIGITAL",
+      "side": "SELL",
+      "limit": "10.00",
+      "lower": "9.00",
+      "ids": [
+        32
+      ],
+      "shares": 2000,
+      "filledShares": 0,
+      "remainingOnBook": 2000,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "MT1",
+      "side": "SELL",
+      "limit": "10.00",
+      "lower": "9.00",
+      "ids": [
+        24
+      ],
+      "shares": 500,
+      "filledShares": 0,
+      "remainingOnBook": 500,
+      "cancelledShares": 0
+    },
+    {
+      "symbol": "PH1",
+      "side": "SELL",
+      "limit": "10.00",
+      "lower": "9.00",
+      "ids": [
+        25
+      ],
+      "shares": 500,
+      "filledShares": 0,
+      "remainingOnBook": 500,
+      "cancelledShares": 0
+    }
+  ],
+  "higherAsksWithoutAnyBuy": [
+    "BNK1",
+    "DIGITAL",
+    "MT1",
+    "PH1"
+  ],
+  "cancellations": [
+    {
+      "orderId": 2,
+      "frame": 261,
+      "atMillis": 34250800,
+      "cancelledShares": 300,
+      "previouslyFilled": 0
+    },
+    {
+      "orderId": 4,
+      "frame": 800,
+      "atMillis": 34550600,
+      "cancelledShares": 400,
+      "previouslyFilled": 0
+    },
+    {
+      "orderId": 19,
+      "frame": 1771,
+      "atMillis": 34856000,
+      "cancelledShares": 1400,
+      "previouslyFilled": 2800
+    }
+  ],
+  "fills": {
+    "commonPrice": "9.00",
+    "bySymbol": {
+      "CUFE-A": {
+        "fills": 4,
+        "shares": 1900
+      },
+      "AGED": {
+        "fills": 12,
+        "shares": 6800
+      }
+    },
+    "columns": [
+      "tradeId",
+      "symbol",
+      "buyOrderId",
+      "sellOrderId",
+      "quantity"
+    ],
+    "rows": [
+      [
+        1,
+        "CUFE-A",
+        7,
+        5,
+        300
+      ],
+      [
+        2,
+        "CUFE-A",
+        8,
+        10,
+        400
+      ],
+      [
+        3,
+        "AGED",
+        11,
+        3,
+        300
+      ],
+      [
+        4,
+        "AGED",
+        14,
+        12,
+        200
+      ],
+      [
+        5,
+        "AGED",
+        14,
+        16,
+        500
+      ],
+      [
+        6,
+        "AGED",
+        18,
+        17,
+        200
+      ],
+      [
+        7,
+        "AGED",
+        20,
+        17,
+        500
+      ],
+      [
+        8,
+        "AGED",
+        21,
+        17,
+        100
+      ],
+      [
+        9,
+        "AGED",
+        22,
+        17,
+        1000
+      ],
+      [
+        10,
+        "AGED",
+        23,
+        17,
+        200
+      ],
+      [
+        11,
+        "AGED",
+        23,
+        19,
+        800
+      ],
+      [
+        12,
+        "AGED",
+        26,
+        19,
+        1000
+      ],
+      [
+        13,
+        "AGED",
+        28,
+        19,
+        1000
+      ],
+      [
+        14,
+        "AGED",
+        30,
+        27,
+        1000
+      ],
+      [
+        15,
+        "CUFE-A",
+        8,
+        33,
+        600
+      ],
+      [
+        16,
+        "CUFE-A",
+        15,
+        33,
+        600
+      ]
+    ]
+  },
+  "buyerEvidence": {
+    "buyOrders": 13,
+    "buyerIds": [
+      "household-016",
+      "household-022",
+      "household-024",
+      "household-029",
+      "investor"
+    ],
+    "visibleDocumentUnion": [
+      [
+        "company-governance:aged-company:1",
+        1,
+        "岚醴酒业：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:digital-company:1",
+        1,
+        "云岫数智：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:eng-a:1",
+        1,
+        "栖构工程：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:hydro:1",
+        1,
+        "清峦水电：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:mfg-struct:1",
+        1,
+        "衡储能源：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:mfg-tech:1",
+        1,
+        "澄曜光联：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:mfg-versa:1",
+        1,
+        "砺晶新材：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:north:1",
+        1,
+        "澜衡银行：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:pharma:1",
+        1,
+        "循证医药：开局章程与候选人（EXP）"
+      ],
+      [
+        "company-governance:resources:1",
+        1,
+        "朔川资源：开局章程与候选人（EXP）"
+      ],
+      [
+        "engineering-opportunity:A1",
+        1,
+        "栖构工程：A1机会（EXP）"
+      ],
+      [
+        "engineering-opportunity:A2",
+        1,
+        "栖构工程：A2机会（EXP）"
+      ]
+    ],
+    "roleOrderSamples": [
+      {
+        "orderId": 3,
+        "person": "household-017",
+        "side": "SELL",
+        "symbol": "AGED",
+        "limit": "9.00",
+        "quantity": 300,
+        "filled": 300,
+        "cutoffPosition": 244,
+        "decisionReplyPosition": 247,
+        "attemptId": "ATT-44",
+        "visibleIssuerReading": [],
+        "visibleOpportunityIds": [
+          "engineering-opportunity:A1",
+          "engineering-opportunity:A2"
+        ],
+        "reportedBasis": "现金335.59，下期必需支出2349.15在61,217,000到期，缺口约2013.56；工资要到460,817,000。已读A1/A2均需签约且有30日账期，无法补近缺口。先卖出300股AGED限价9.00（价格带下限），预计得2700，覆盖账单并留少量现金；若无成交再考虑其他持仓或劳务。"
+      },
+      {
+        "orderId": 7,
+        "person": "household-022",
+        "side": "BUY",
+        "symbol": "CUFE-A",
+        "limit": "9.00",
+        "quantity": 300,
+        "filled": 300,
+        "cutoffPosition": 534,
+        "decisionReplyPosition": 537,
+        "attemptId": "ATT-106",
+        "visibleIssuerReading": [
+          {
+            "kind": "开局章程",
+            "docId": "company-governance:eng-a:1",
+            "version": 1
+          }
+        ],
+        "visibleOpportunityIds": [
+          "engineering-opportunity:A1"
+        ],
+        "reportedBasis": "CUFE-A卖一9.00为价格带下限，A1机会单位价100、单位成本40且分三段交付，毛利空间厚；本人现金充裕，先小额增持300股，不动生活储备。"
+      },
+      {
+        "orderId": 8,
+        "person": "household-029",
+        "side": "BUY",
+        "symbol": "CUFE-A",
+        "limit": "9.00",
+        "quantity": 1000,
+        "filled": 1000,
+        "cutoffPosition": 584,
+        "decisionReplyPosition": 587,
+        "attemptId": "ATT-117",
+        "visibleIssuerReading": [
+          {
+            "kind": "开局章程",
+            "docId": "company-governance:eng-a:1",
+            "version": 1
+          }
+        ],
+        "visibleOpportunityIds": [
+          "engineering-opportunity:A1",
+          "engineering-opportunity:A2"
+        ],
+        "reportedBasis": "已读A1/A2：两项目单位毛利分别约60元和30元，栖构工程有正毛利机会；CUFE-A现价9.00处于价格带下沿且当前无卖盘。本人现金60482.79元，扣除基本储备25627.10元后仍充裕，故以9.00限价小幅补仓1000股，不追高。"
+      },
+      {
+        "orderId": 14,
+        "person": "investor",
+        "side": "BUY",
+        "symbol": "AGED",
+        "limit": "9.00",
+        "quantity": 700,
+        "filled": 700,
+        "cutoffPosition": 915,
+        "decisionReplyPosition": 918,
+        "attemptId": "ATT-191",
+        "visibleIssuerReading": [
+          {
+            "kind": "开局章程",
+            "docId": "company-governance:aged-company:1",
+            "version": 1
+          }
+        ],
+        "visibleOpportunityIds": [],
+        "reportedBasis": "岚醴酒业章程刚读完：只有治理与熟成期约束，无经营财务数据；现价9.00元处价格带下沿、较开局估值10.00元低一成，卖一有200股可承接。以700股9.00元限价小批建仓，冻结6300元后仍远超4400元维修首笔预留，余款保留。数智持仓集中度已高不加仓；栖构只有买盘、无卖盘，不追。"
+      },
+      {
+        "orderId": 21,
+        "person": "investor",
+        "side": "BUY",
+        "symbol": "AGED",
+        "limit": "9.00",
+        "quantity": 100,
+        "filled": 100,
+        "cutoffPosition": 1165,
+        "decisionReplyPosition": 1168,
+        "attemptId": "ATT-255",
+        "visibleIssuerReading": [
+          {
+            "kind": "开局章程",
+            "docId": "company-governance:aged-company:1",
+            "version": 1
+          }
+        ],
+        "visibleOpportunityIds": [
+          "engineering-opportunity:A1",
+          "engineering-opportunity:A2"
+        ],
+        "reportedBasis": "AGED卖一9.00元为价格带下限且有5500股真实对手，买100股仅900元，成交后可用现金约5293.11元，仍高于维修首笔预留4400元约893元；CUFE-A 600股9.00元挂单继续在簿等卖盘，因无卖盘无法即时成交；BNK1买100股需1499元、DIGITAL买100股需990元，两者折扣与留出现金均不及AGED，故只小额加AGED、不追其他标的。"
+      },
+      {
+        "orderId": 28,
+        "person": "household-024",
+        "side": "BUY",
+        "symbol": "AGED",
+        "limit": "9.00",
+        "quantity": 1000,
+        "filled": 1000,
+        "cutoffPosition": 1755,
+        "decisionReplyPosition": 1758,
+        "attemptId": "ATT-398",
+        "visibleIssuerReading": [
+          {
+            "kind": "开局章程",
+            "docId": "company-governance:aged-company:1",
+            "version": 1
+          }
+        ],
+        "visibleOpportunityIds": [],
+        "reportedBasis": "已读岚醴酒业章程：熟成与渠道约束使近期利润不宜外推，但产品与流程本人能理解。AGED现卖一9.00元有2400股，9.00元正是今日价格带下限，是当日最低可买价；再买1000股花9000元后现金约29638.72元，仍高于六周储备11532.24元并覆盖下一笔基本账单1922.04元，市值约27000元占净资产约11%，未过度集中。"
+      },
+      {
+        "orderId": 34,
+        "person": "household-029",
+        "side": "SELL",
+        "symbol": "CUFE-A",
+        "limit": "9.00",
+        "quantity": 4200,
+        "filled": 0,
+        "cutoffPosition": 2519,
+        "decisionReplyPosition": 2522,
+        "attemptId": "ATT-596",
+        "visibleIssuerReading": [],
+        "visibleOpportunityIds": [
+          "engineering-opportunity:A2"
+        ],
+        "reportedBasis": "已核对能查到的全部开局章程（北行、澄曜、衡储、朔川、清峦、岚醴等）与公开目录，均无CUFE-A发行人的任何登记或章程正文；检索\"CUFE\"零命中，说明这个持仓的发行人无法核实。该仓位按成本9.8077元计约5.1万元、占净资产两成，属无法核实的信息缺口。现价9.00元贴着价格下限、无买盘挂单，先按9.00元把可卖的4200股挂出卖单，能成交就退出不明发行人，不成交则继续留簿观察；现金51482.79元远高于10周储备25627.10元，孩子的近期费用不受影响。"
+      }
+    ]
+  }
+}

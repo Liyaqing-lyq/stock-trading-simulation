@@ -91,8 +91,15 @@ class ContactReferenceGuideTest {
             ((ObjectNode) otherCause.path("ownStatement")).remove("marketSessionWake");
             records.add(otherCause);
             records.add(((ObjectNode) original.deepCopy()).put("protocolReason", "TOOL_ARGS_INVALID"));
-            RoleDeliberation.describeRejectedWaitField(rows);
+            RoleDeliberation.describeRejectedWaitField(rows, false);
             assertTrue(rows.findValues("fieldConflict").isEmpty());
+            var cancel = ((ObjectNode) original.deepCopy()).put("tool", PersonalMarket.CANCEL);
+            records.add(cancel);
+            RoleDeliberation.describeRejectedWaitField(rows, true);
+            assertFalse(cancel.has("fieldConflict"));
+            ((ObjectNode) cancel.path("ownStatement")).put("marketSessionWake", "ON_REVIEW");
+            RoleDeliberation.describeRejectedWaitField(rows, true);
+            assertTrue(cancel.has("fieldConflict"));
         }
     }
 

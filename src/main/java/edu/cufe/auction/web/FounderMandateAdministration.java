@@ -22,7 +22,7 @@ final class FounderMandateAdministration {
 
     static Map<String,Object> view(WorldRuntime world) throws IOException {
         var cut = world.snapshot();
-        boolean available = RunManifest.BOARD_AUDIENCE_RUN_ID.equals(world.profile().manifest().runId());
+        boolean available = RunManifest.usesBoardAudienceOpening(world.profile().manifest().runId());
         var result = new LinkedHashMap<String,Object>();
         result.put("available", available);
         result.put("position", Long.toString(cut.position()));
@@ -75,7 +75,7 @@ final class FounderMandateAdministration {
 
     static Map<String,Object> change(WorldRuntime world, long expected, String action, String owner, String id)
             throws Exception {
-        if (!RunManifest.BOARD_AUDIENCE_RUN_ID.equals(world.profile().manifest().runId())) {
+        if (!RunManifest.usesBoardAudienceOpening(world.profile().manifest().runId())) {
             throw new IllegalArgumentException("此档案未启用创始股东代理");
         }
         var cut = world.snapshot();

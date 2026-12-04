@@ -32,6 +32,7 @@ import edu.cufe.auction.world.MediaModel;
 import edu.cufe.auction.world.MediaRun;
 import edu.cufe.auction.world.OpeningRegistry;
 import edu.cufe.auction.world.PersonalMarket;
+import edu.cufe.auction.world.HouseholdMarketOpening;
 import edu.cufe.auction.world.PersonalProperty;
 import edu.cufe.auction.world.PendingTask;
 import edu.cufe.auction.world.PerformanceModel;
@@ -364,7 +365,7 @@ public final class WorldWebHost implements AutoCloseable {
                                Set<String> selectedPersons, boolean marketOnly) throws Exception {
         call(() -> {
             var current = readyNow();
-            if (marketOnly && !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())) {
+            if (marketOnly && !RunManifest.usesBoardAudienceOpening(current.profile().manifest().runId())) {
                 throw new SceneRejected("市场角色运行适用于当前十公司世界");
             }
             if (current.snapshot().position() != expectedPosition)
@@ -504,25 +505,26 @@ public final class WorldWebHost implements AutoCloseable {
 
     private String marketObservationPolicy(WorldRuntime current, String person) {
         if (!(provider instanceof LiveDecisionProvider live) || !live.marketObservationsEnabled()
-                || !RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())) return null;
+                || !RunManifest.usesBoardAudienceOpening(current.profile().manifest().runId())) return null;
         var cut = current.snapshot();
         return marketParticipants(cut.roles().orElseThrow().access(), cut.timeMillis()).contains(person)
                 ? DecisionRun.MARKET_OBSERVATION_V1 : null;
     }
 
     private String boardAttendancePolicy(WorldRuntime current) {
-        return provider != null && provider.boardAttendanceEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
+        return provider != null && provider.boardAttendanceEnabled() && RunManifest.usesBoardAudienceOpening(current.profile().manifest().runId())
                 ? DecisionRun.BOARD_ATTENDANCE_V1 : null;
     }
 
     private String fundOfficeContextPolicy(WorldRuntime current) {
-        return provider != null && provider.fundOfficeContextEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().runId())
+        return provider != null && provider.fundOfficeContextEnabled() && RunManifest.usesBoardAudienceOpening(current.profile().manifest().runId())
                 ? DecisionRun.FUND_OFFICE_CONTEXT_V1 : null;
     }
 
     private String decisionFieldGuidePolicy(WorldRuntime current) {
-        return provider != null && provider.decisionFieldGuideEnabled() && RunManifest.BOARD_AUDIENCE_RUN_ID.equals(current.profile().manifest().policyRunId())
-                ? DecisionRun.LABOR_RECRUITMENT_GUIDE_V1 : null;
+        String run = current.profile().manifest().policyRunId();
+        if (provider == null || !provider.decisionFieldGuideEnabled() || !RunManifest.usesBoardAudienceOpening(run)) return null;
+        return RunManifest.householdCount(run) > 0 ? DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1 : DecisionRun.LABOR_RECRUITMENT_GUIDE_V1;
     }
 
     private boolean inputBlocked(String person) throws IOException {
@@ -1374,6 +1376,7 @@ public final class WorldWebHost implements AutoCloseable {
                 for (var goal : input.at("/deliberation/objectives")) {
                     if (goal.has("personalPlan")) research.put("goal", goal);
                 }
+                if (input.has("householdLife")) research.put("householdLife", input.get("householdLife"));
                 if (input.has("materialTrading")) research.put("materialTrading", input.get("materialTrading"));
                 var notes = input.path("researchNotes");
                 for (String field : List.of("previous", "current")) {
@@ -4999,6 +5002,12 @@ public final class WorldWebHost implements AutoCloseable {
                     addLiveScene(people, registry, owner.partyId(), "trading");
             }
         }
+        // 尚未开通证券服务的居民也可以被唤醒，自行决定是否开户。
+        int householdCount = RunManifest.householdCount(runtime.profile().manifest().policyRunId());
+        for (int i = 1; i <= householdCount; i++) {
+            String person = HouseholdMarketOpening.personId(i);
+            if (!people.containsKey(person)) addLiveScene(people, registry, person, "trading");
+        }
         // schema15：已配置联系目标与真实预约参与者（含尚未接受）走 media 技术路由；
         // 仅自然人，不授予媒体任职或媒体工具，既有 research/trading 路由优先。
         var interviews = runtime.interviews();
@@ -6958,7 +6967,9 @@ public final class WorldWebHost implements AutoCloseable {
                 iterator.remove();
                 continue;
             }
-            if (scenePhysical(scene) >= route.maxConcurrency()) {
+            // worker 返回后，回执仍可能等候 writer 结算；此时下一人继续排队，不先占用预算。
+            if (scenePhysical(scene) >= route.maxConcurrency()
+                    || current.outstandingLiveDispatches(scene) >= route.maxConcurrency()) {
                 continue;
             }
             String actionId = edu.cufe.auction.world.BusinessReceipts.enabled(current.profile().manifest())

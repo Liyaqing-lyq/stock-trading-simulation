@@ -1,0 +1,452 @@
+{
+  "title": "等额模型调用与模拟分钟唤醒核验",
+  "timeConvention": "所有交易所时刻、复查点和经过时长均为开局日模拟时间。调用次数为实际原生派发且能匹配供应商回执的次数。",
+  "method": {
+    "source": "journal 路径从仓库根目录起算，指向本机封存的原始账本。按原始二进制帧顺序读取并校验长度反码、逐帧 SHA-256、整个前缀 SHA-256；按 attemptId 连接 DECISION_DISPATCH_V1 与 DECISION_AUDIT_V1，按 actionId 还原 DECISION_OPENED_V1 内次态的原始 inputText。核对每份回执 usageSource=DEEPSEEK_HTTP。",
+    "sampling": "按派发帧顺序截各自前1200次取得等额比较。另统计各自整个交接前缀，并在两个相同完整模拟分钟比较。分钟为左闭右开。modelSelections 是前六类模型原始 tool，不表示动作全部被交易所或业务部门接受。",
+    "comparison": "逐人依派发顺序，比相邻两份冻结输入。依 WorldWebHost.wakeFacts 与本档版本 RoleInputTables.expand，展开资料/行情/工具紧凑表与引用，忽略纯时钟、观察帧、普通等待理由、待执行列表、分钟行情明细、计划、研究笔记、最近决定/摘要、最近动作结果、会议条件等；实际比较的字段和各档条件见下列源码。比较后忽略输出值，用变化字段的精确路径归类。仅行情指差异全在 /profile/market。纯卖量指仅同价卖一总量与他人在该价挂量发生变化。",
+    "review": "同户上次与本次原选择都为 role.wait，且本次 timeMillis 小于其冻结输入 engineering.deliberation.recentDecisions[0].derivedReviewAt，记为到期前再等。读取改变指 readExperiences 有变化，可能与其他变化同时发生。帖文类要求所有变化仅在 groups.feed、profile.catalog、engineering.librarySearch.totalVisible 且 feed 必有变化。",
+    "limits": "原卷逐次持久记录的唤醒理由均为 wake，没有保存调度器当时选中的互斥原因；本报告列冻结输入的变化和业务回执，不把每个输入差异称为唯一原因。两次冻结输入一致也不能排除二者之间工作完成、短暂变化或宿主忙闲状态。",
+    "sourceFiles": [
+      "src/main/java/edu/cufe/auction/web/WorldWebHost.java:452",
+      "src/main/java/edu/cufe/auction/web/WorldWebHost.java:558",
+      "src/main/java/edu/cufe/auction/web/WorldWebHost.java:785",
+      "src/main/java/edu/cufe/auction/world/RoleInputTables.java:67",
+      "src/main/java/edu/cufe/auction/world/RoleDeliberation.java:333",
+      "scripts/audit_ten_company_run.py:193"
+    ]
+  },
+  "arms": {
+    "30": {
+      "journal": "logs/resident-validation/paired-half-hour/quota-handoff/30/world-households-30-v1.journal",
+      "bytes": 42195217,
+      "sha256": "185deab6c91c539415af453c3ed13f35ee37c65f0cffa001f61031fd1e72fdf5",
+      "finalConfirmedFrame": 4816,
+      "finalConfirmedClock": "09:57:35.430",
+      "finalBookedCalls": 1200,
+      "handoffPrefix": {
+        "actualCalls": 1200,
+        "distinctPeople": 26,
+        "firstActualCallOfPerson": 26,
+        "sceneCalls": {
+          "media": 224,
+          "research": 45,
+          "trading": 931
+        },
+        "modelSelections": {
+          "role.wait": 559,
+          "role.reading.start": 325,
+          "role.library.search": 88,
+          "social.send": 63,
+          "personal.order.limit": 36,
+          "platform.post": 35
+        },
+        "onlyMarketChanged": 154,
+        "onlyMarketChangedWaitAgainBeforeReview": 108,
+        "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 14,
+        "onlyFeedCatalogOrVisibleDocumentCountChanged": 349,
+        "readExperiencesChangedPossiblyWithOtherFacts": 312,
+        "unchangedNormalizedObservation": 27,
+        "unchangedAndWaitAgainBeforeReview": 2,
+        "duplicatePersonAtSameMillis": 0
+      },
+      "first1200": {
+        "lastDispatch": {
+          "attempt": "ATT-1200",
+          "dispatchFrame": 4813,
+          "receiptFrame": 4814,
+          "clock": "09:57:35.430",
+          "simulatedElapsedMillisFrom093000": 1655430
+        },
+        "actualCalls": 1200,
+        "distinctPeople": 26,
+        "firstActualCallOfPerson": 26,
+        "sceneCalls": {
+          "media": 224,
+          "research": 45,
+          "trading": 931
+        },
+        "modelSelections": {
+          "role.wait": 559,
+          "role.reading.start": 325,
+          "role.library.search": 88,
+          "social.send": 63,
+          "personal.order.limit": 36,
+          "platform.post": 35
+        },
+        "onlyMarketChanged": 154,
+        "onlyMarketChangedWaitAgainBeforeReview": 108,
+        "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 14,
+        "onlyFeedCatalogOrVisibleDocumentCountChanged": 349,
+        "readExperiencesChangedPossiblyWithOtherFacts": 312,
+        "unchangedNormalizedObservation": 27,
+        "unchangedAndWaitAgainBeforeReview": 2,
+        "duplicatePersonAtSameMillis": 0
+      },
+      "fullMinuteSamples": {
+        "09:30": {
+          "actualCalls": 56,
+          "distinctPeople": 26,
+          "firstActualCallOfPerson": 26,
+          "sceneCalls": {
+            "media": 14,
+            "research": 1,
+            "trading": 41
+          },
+          "modelSelections": {
+            "role.reading.start": 30,
+            "role.wait": 13,
+            "personal.order.limit": 5,
+            "household.pay": 3,
+            "role.history.lookup": 1,
+            "media.story.propose": 1
+          },
+          "onlyMarketChanged": 8,
+          "onlyMarketChangedWaitAgainBeforeReview": 5,
+          "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 1,
+          "onlyFeedCatalogOrVisibleDocumentCountChanged": 0,
+          "readExperiencesChangedPossiblyWithOtherFacts": 7,
+          "unchangedNormalizedObservation": 0,
+          "unchangedAndWaitAgainBeforeReview": 0,
+          "duplicatePersonAtSameMillis": 0
+        },
+        "09:36": {
+          "actualCalls": 40,
+          "distinctPeople": 17,
+          "firstActualCallOfPerson": 0,
+          "sceneCalls": {
+            "trading": 27,
+            "media": 8,
+            "research": 5
+          },
+          "modelSelections": {
+            "role.reading.start": 15,
+            "role.wait": 14,
+            "personal.order.limit": 3,
+            "social.send": 2,
+            "board.attend": 2,
+            "role.library.search": 1
+          },
+          "onlyMarketChanged": 12,
+          "onlyMarketChangedWaitAgainBeforeReview": 10,
+          "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 0,
+          "onlyFeedCatalogOrVisibleDocumentCountChanged": 0,
+          "readExperiencesChangedPossiblyWithOtherFacts": 17,
+          "unchangedNormalizedObservation": 1,
+          "unchangedAndWaitAgainBeforeReview": 0,
+          "duplicatePersonAtSameMillis": 0
+        }
+      },
+      "actualCallsByMinuteFrom0930IncludingFinalPartial": [
+        56,
+        17,
+        19,
+        23,
+        30,
+        34,
+        40,
+        56,
+        24,
+        65,
+        69,
+        28,
+        48,
+        29,
+        53,
+        46,
+        50,
+        54,
+        48,
+        29,
+        84,
+        16,
+        16,
+        69,
+        44,
+        62,
+        66,
+        25
+      ]
+    },
+    "100": {
+      "journal": "logs/resident-validation/paired-half-hour/quota-handoff/100/world-households-100-v1.journal",
+      "bytes": 40215746,
+      "sha256": "f6401cc94680102be2822a23e814ee4ab42f799b66901787ea1366386b6a9e9e",
+      "finalConfirmedFrame": 4974,
+      "finalConfirmedClock": "09:37:40.410",
+      "finalBookedCalls": 1224,
+      "handoffPrefix": {
+        "actualCalls": 1223,
+        "distinctPeople": 89,
+        "firstActualCallOfPerson": 89,
+        "sceneCalls": {
+          "media": 61,
+          "research": 5,
+          "trading": 1157
+        },
+        "modelSelections": {
+          "role.wait": 524,
+          "role.reading.start": 488,
+          "personal.order.limit": 81,
+          "social.send": 31,
+          "platform.post": 26,
+          "household.pay": 24
+        },
+        "onlyMarketChanged": 355,
+        "onlyMarketChangedWaitAgainBeforeReview": 271,
+        "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 123,
+        "onlyFeedCatalogOrVisibleDocumentCountChanged": 113,
+        "readExperiencesChangedPossiblyWithOtherFacts": 426,
+        "unchangedNormalizedObservation": 13,
+        "unchangedAndWaitAgainBeforeReview": 0,
+        "duplicatePersonAtSameMillis": 0
+      },
+      "first1200": {
+        "lastDispatch": {
+          "attempt": "ATT-1201",
+          "dispatchFrame": 4894,
+          "receiptFrame": 4895,
+          "clock": "09:37:38.805",
+          "simulatedElapsedMillisFrom093000": 458805
+        },
+        "actualCalls": 1200,
+        "distinctPeople": 89,
+        "firstActualCallOfPerson": 89,
+        "sceneCalls": {
+          "media": 61,
+          "research": 5,
+          "trading": 1134
+        },
+        "modelSelections": {
+          "role.wait": 508,
+          "role.reading.start": 485,
+          "personal.order.limit": 81,
+          "social.send": 30,
+          "platform.post": 26,
+          "household.pay": 24
+        },
+        "onlyMarketChanged": 355,
+        "onlyMarketChangedWaitAgainBeforeReview": 271,
+        "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 123,
+        "onlyFeedCatalogOrVisibleDocumentCountChanged": 98,
+        "readExperiencesChangedPossiblyWithOtherFacts": 422,
+        "unchangedNormalizedObservation": 13,
+        "unchangedAndWaitAgainBeforeReview": 0,
+        "duplicatePersonAtSameMillis": 0
+      },
+      "fullMinuteSamples": {
+        "09:30": {
+          "actualCalls": 151,
+          "distinctPeople": 89,
+          "firstActualCallOfPerson": 89,
+          "sceneCalls": {
+            "media": 9,
+            "research": 1,
+            "trading": 141
+          },
+          "modelSelections": {
+            "role.reading.start": 92,
+            "role.wait": 25,
+            "household.pay": 18,
+            "personal.order.limit": 8,
+            "social.send": 4,
+            "media.subscription.join": 2
+          },
+          "onlyMarketChanged": 17,
+          "onlyMarketChangedWaitAgainBeforeReview": 5,
+          "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 2,
+          "onlyFeedCatalogOrVisibleDocumentCountChanged": 0,
+          "readExperiencesChangedPossiblyWithOtherFacts": 10,
+          "unchangedNormalizedObservation": 0,
+          "unchangedAndWaitAgainBeforeReview": 0,
+          "duplicatePersonAtSameMillis": 0
+        },
+        "09:36": {
+          "actualCalls": 234,
+          "distinctPeople": 64,
+          "firstActualCallOfPerson": 0,
+          "sceneCalls": {
+            "trading": 214,
+            "research": 2,
+            "media": 18
+          },
+          "modelSelections": {
+            "role.wait": 144,
+            "role.reading.start": 60,
+            "platform.post": 13,
+            "personal.order.limit": 5,
+            "personal.order.cancel": 3,
+            "media.subscription.join": 2
+          },
+          "onlyMarketChanged": 99,
+          "onlyMarketChangedWaitAgainBeforeReview": 84,
+          "onlyAskSizeAndOtherAskSizeChangedWaitAgainBeforeReview": 58,
+          "onlyFeedCatalogOrVisibleDocumentCountChanged": 38,
+          "readExperiencesChangedPossiblyWithOtherFacts": 64,
+          "unchangedNormalizedObservation": 4,
+          "unchangedAndWaitAgainBeforeReview": 0,
+          "duplicatePersonAtSameMillis": 0
+        }
+      },
+      "actualCallsByMinuteFrom0930IncludingFinalPartial": [
+        151,
+        162,
+        83,
+        119,
+        193,
+        116,
+        234,
+        165
+      ]
+    }
+  },
+  "examples": {
+    "samePaidObservationWaitConcern": {
+      "population": 30,
+      "description": "媒体编辑 bea 在先前自定复查时间前两次继续等待，归一后的两份个人观察完全一样。这两次之间各有其他角色工作事件；原卷没有调度理由，无法确定单独触发条件。",
+      "trace": [
+        {
+          "att": "ATT-485",
+          "person": "bea",
+          "scene": "media",
+          "prevFrame": 2030,
+          "frame": 2070,
+          "replyFrame": 2071,
+          "previousAt": 34930000,
+          "t": 34930600,
+          "previousReviewAt": 35230000,
+          "prevTool": "role.wait",
+          "tool": "role.wait",
+          "result": null,
+          "resultAt": null
+        },
+        {
+          "att": "ATT-490",
+          "person": "bea",
+          "scene": "media",
+          "prevFrame": 2085,
+          "frame": 2094,
+          "replyFrame": 2095,
+          "previousAt": 34932000,
+          "t": 34933000,
+          "previousReviewAt": 35532000,
+          "prevTool": "role.wait",
+          "tool": "role.wait",
+          "result": null,
+          "resultAt": null
+        }
+      ]
+    },
+    "pureVisibleSizeBroadcast": {
+      "population": 100,
+      "symbol": "AGED",
+      "clock": "09:36:41.600",
+      "exchangeFrame": 3976,
+      "orderId": 74,
+      "actor": "omar",
+      "side": "SELL",
+      "limitPrice": "9.00",
+      "shares": 200,
+      "tradeIds": [],
+      "changes": [
+        "/profile/market/*/bestAskQuantity",
+        "/profile/market/*/otherBestAskQuantity"
+      ],
+      "was": 2700,
+      "now": 2900,
+      "recipientsBeforeOwnReviewThatWaitedAgain": [
+        {
+          "person": "sam",
+          "dispatchFrame": 3978,
+          "receiptFrame": 3979
+        },
+        {
+          "person": "household-042",
+          "dispatchFrame": 3984,
+          "receiptFrame": 3985
+        },
+        {
+          "person": "household-034",
+          "dispatchFrame": 3990,
+          "receiptFrame": 3991
+        },
+        {
+          "person": "household-068",
+          "dispatchFrame": 3993,
+          "receiptFrame": 3994
+        },
+        {
+          "person": "household-084",
+          "dispatchFrame": 3996,
+          "receiptFrame": 3997
+        },
+        {
+          "person": "household-093",
+          "dispatchFrame": 3999,
+          "receiptFrame": 4000
+        },
+        {
+          "person": "household-064",
+          "dispatchFrame": 4008,
+          "receiptFrame": 4009
+        },
+        {
+          "person": "household-013",
+          "dispatchFrame": 4014,
+          "receiptFrame": 4015
+        },
+        {
+          "person": "household-016",
+          "dispatchFrame": 4017,
+          "receiptFrame": 4018
+        },
+        {
+          "person": "household-044",
+          "dispatchFrame": 4020,
+          "receiptFrame": 4021
+        },
+        {
+          "person": "hydro-director-2",
+          "dispatchFrame": 4029,
+          "receiptFrame": 4030
+        }
+      ],
+      "oneFullTrace": {
+        "att": "ATT-963",
+        "person": "household-034",
+        "scene": "trading",
+        "prevFrame": 3928,
+        "frame": 3990,
+        "replyFrame": 3991,
+        "previousAt": 34599405,
+        "t": 34601600,
+        "previousReviewAt": 36375800,
+        "prevTool": "role.wait",
+        "tool": "role.wait",
+        "result": null,
+        "resultAt": null
+      }
+    },
+    "readingComplete": {
+      "population": 100,
+      "previousCompletedReadFrame": 3467,
+      "previousDocument": "company-governance:mfg-struct:1",
+      "newDocument": "company-governance:pharma:1",
+      "trace": {
+        "att": "ATT-826",
+        "person": "household-095",
+        "scene": "trading",
+        "prevFrame": 2545,
+        "frame": 3469,
+        "replyFrame": 3470,
+        "previousAt": 34462200,
+        "t": 34560200,
+        "previousReviewAt": 34582200,
+        "prevTool": "role.reading.start",
+        "tool": "role.reading.start",
+        "result": "INFORMATION_COMPLETE_READ_V1",
+        "resultAt": 34560200
+      }
+    }
+  }
+}

@@ -485,6 +485,8 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             node.put("bestBid", quote.bestBid() == null ? null : money(quote.bestBid()));
             node.put("bestAsk", quote.bestAsk() == null ? null : money(quote.bestAsk()));
             if (quote.bestBidQuantity() != null) { node.put("bestBidQuantity",quote.bestBidQuantity()); node.put("bestAskQuantity",quote.bestAskQuantity()); }
+            if (quote.bestBidQuantity() != null && engineering != null && engineering.path("personalMarket").has("bestLevelQuantityScope"))
+                PersonalMarket.addBestLevelQuantities(node, quote, engineering.path("personalMarket").path("openOrders"));
             if (quote.priceBand() != null) node.set("priceBand", MAPPER.valueToTree(quote.priceBand()));
             if (quote.issuerResolution() != null) node.set("issuerResolution", MAPPER.valueToTree(quote.issuerResolution()));
             if (engineering != null && RunManifest.ROLE_MARKET_VALUATION.equals(engineering.path("marketValuationPolicy").asText())) {
@@ -815,8 +817,12 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
             }
             if (PersonalProperty.TOOL.equals(tool))
                 node.put("procedure","本人可自愿登记独立个人财产主体，args 为 {}。初始现金和持股均为零，登记后可另行开户或签劳务合同。");
+            if (HouseholdLife.PAY.equals(tool))
+                node.put("procedure","从自己 householdLife.serviceOffer 选择 offerId，由自己的现金账户支付给服务方。继续原计划或等待可暂缓购买。");
             if (PersonalAccountOpening.TOOL.equals(tool))
-                node.put("procedure", "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
+                node.put("procedure", engineering != null && engineering.has("householdLife")
+                        ? "本人可自愿在现有生活账户开通证券交易，原有余额保留，args 为 {}。开户不提交买卖。"
+                        : "本人可自愿开立一个现金和持股均为零的个人证券账户，args 为 {}。开户不转入资金，不提交买卖。");
             if (NamedLabor.PROPOSE.equals(tool))
                 node.put("procedure", "从本人 namedLabor.companies 选择公司、可委托事项和联系人，自定报酬。核验机会选 opportunities 中的 opportunityId；核验已完工工单选 completedWorkOrders 中的 opportunityId 和 workId。要约占用本期人工预算。答复截止须早于交付截止，两者使用绝对模拟毫秒，交付截至 periodEndMillis。");
             if (NamedLabor.PERFORM.equals(tool))
@@ -919,7 +925,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 parameter.put("name", field[0]);
                 parameter.put("type", field[1]);
             }
-            if (engineering != null && LABOR_RECRUITMENT_GUIDE_V1.equals(engineering.path("namedLabor").path("version").textValue())) {
+            if (engineering != null && includesLaborRecruitment(engineering.path("namedLabor").path("version").textValue())) {
                 if (LaborRecruitment.PUBLISH.equals(tool))
                     node.put("procedure", "代表本户选择有预算的具名事项，自定该职位报酬与报名截止时刻。工程事项填写机会编号，制造批次还须填写本户的授权和工单。职位公开后由读者自愿报名。");
                 if (LaborRecruitment.APPLY.equals(tool))
@@ -1033,9 +1039,15 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     public static final String MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1 = "role-decision-field-guide-labor-v9";
     /** 具名雇主可公开有预算的职位，读完公告者可自愿报名并另行签约。 */
     public static final String LABOR_RECRUITMENT_GUIDE_V1 = "role-decision-field-guide-labor-v10";
+    /** 居民市场角色观察中的本人盘口份额及交易决策字段约定。 */
+    public static final String HOUSEHOLD_MARKET_GUIDE_V1 = "role-decision-field-guide-household-v11";
+
+    static boolean includesLaborRecruitment(String guide) {
+        return LABOR_RECRUITMENT_GUIDE_V1.equals(guide) || HOUSEHOLD_MARKET_GUIDE_V1.equals(guide);
+    }
 
     static boolean includesMediaTargetGuide(String guide) {
-        return MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide) || LABOR_RECRUITMENT_GUIDE_V1.equals(guide);
+        return MEDIA_SUBSCRIPTION_TARGET_GUIDE_V1.equals(guide) || includesLaborRecruitment(guide);
     }
 
     static boolean includesBoardBudgetScope(String guide) {
@@ -1066,6 +1078,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
     }
 
     static Long toolDuration(DecisionModel.Config config, String tool) {
+        if (HouseholdLife.PAY.equals(tool)) return config.actionMillisByTool().get(PersonalMarket.SUBMIT);
         if (PersonalProperty.TOOL.equals(tool)) return PersonalAccountOpening.duration(config, PersonalAccountOpening.TOOL);
         return tool.startsWith("labor.") ? NamedLabor.duration(config, tool) : PersonalAccountOpening.duration(config, tool);
     }
@@ -1210,6 +1223,7 @@ public record DecisionRun(DecisionModel.State state, Map<String, Binding> bindin
                 }
                 case "fund.cancel" -> { return List.<String[]>of(new String[]{"requestId","string"}); }
                 case PersonalAccountOpening.TOOL, PersonalProperty.TOOL -> { return List.of(); }
+                case HouseholdLife.PAY -> { return java.util.Collections.singletonList(new String[]{"offerId","string"}); }
                 case LaborRecruitment.PUBLISH -> {
                     return List.of(new String[]{"postingId","string"}, new String[]{"companyPartyId","string"},
                             new String[]{"opportunityId","string"}, new String[]{"workId","string (optional)"},

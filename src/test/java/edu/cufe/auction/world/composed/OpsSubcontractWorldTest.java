@@ -57,7 +57,7 @@ class OpsSubcontractWorldTest {
         return batches.values().iterator().next();
     }
 
-    private static void authorizeFactory(WorldRuntime world, Factory f) throws Exception {
+    static void authorizeFactory(WorldRuntime world, Factory f) throws Exception {
         String company=f.company(), chair=f.directors().get(0), doc="operations-budget-and-manager-"+company;
         List<String> voters=f.directors().subList(0,4);
         OperationsFixture.publishAndRead(world,doc,voters,"source-"+company);

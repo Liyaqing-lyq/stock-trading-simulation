@@ -112,7 +112,8 @@ else
 fi
 
 if PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_ten_company*.py' > "$LOG/ten-company-audit.log" 2>&1 \
-    && PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_named_labor_accounting.py' >> "$LOG/ten-company-audit.log" 2>&1; then
+    && PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_named_labor_accounting.py' >> "$LOG/ten-company-audit.log" 2>&1 \
+    && PYTHONIOENCODING=utf-8 python -B -m unittest discover -s scripts -p 'test_compare_household_markets.py' >> "$LOG/ten-company-audit.log" 2>&1; then
   ok "十公司原生账本审计回归"
 else
   bad "十公司原生账本审计回归失败"
@@ -159,6 +160,14 @@ if [ "${1:-}" = "--with-gui" ]; then
     bad "课程网页验收失败，详见 $LOG/gui.log"
     cat "$LOG/gui.log"
   fi
+  for households in 30 100; do
+    HOUSE_DIR=$(mktemp -d "$LOG/households-$households-XXXXXXXX") || exit 2
+    if PYTHONIOENCODING=utf-8 python -B scripts/verify_course_entry.py web "$HOUSE_DIR" --households "$households" >> "$LOG/gui.log" 2>&1; then
+      ok "$households 户居民名册、个人工作台和开局日 K 线"
+    else
+      bad "$households 户居民网页验收失败，详见 $LOG/gui.log"
+    fi
+  done
 else
   echo "  [SKIP] 未指定 --with-gui"
 fi

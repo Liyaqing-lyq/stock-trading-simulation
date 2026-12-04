@@ -9,6 +9,21 @@ Java 程序设计课程项目（中央财经大学）：用多智能体模拟真
 
 原课程规格的桌面界面和样式保存在 [JavaFX 历史对照目录](reference/legacy-javafx/)。
 
+### 30 户与 100 户居民市场
+
+在两个终端分别运行以下命令，可在 18083 和 18084 端口查看两份独立存档。每档都有十家上市公司，家庭合计持有 120 万元现金和 50 万股。登录一位居民的工作台，可以查看职业、家庭计划、账单和本人可用现金。管理员可以推进世界时间，在股票行情中切换到日 K 线查看实际成交。
+
+```powershell
+.\mvnw.cmd compile exec:java "-Dexec.args=logs/households-30 - 18083 world-households-30"
+.\mvnw.cmd compile exec:java "-Dexec.args=logs/households-100 - 18084 world-households-100"
+```
+
+这里的 `-` 启用本地模式。要运行模型，在同一参数位置填写五槽凭据文件的路径，在网页启用所需场景后开始角色运行。保留工作目录可接续该档。用以下命令比较两份已停写的日志，报告覆盖两档共同经历的时段，逐股列出真实成交、成交量和买卖账户。无成交的交易日四价为空。
+
+```powershell
+python scripts/compare_household_markets.py logs/households-30/world-households-30-v1.journal logs/households-100/world-households-100-v1.journal
+```
+
 十公司世界的管理员可在原首页逐户登记创始股东的具名证券代理，查看生效期限或撤权。市场专项按当前有效授权选人。个人、基金产品和创始股东各用自己的资金与持仓。[九户名单和分时实测](docs/2026-12-01-计划差距与分项验收.md)
 
 持续施工与接续见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)。世界基础调试夹具可运行 `mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldFoundationDemo`；同一路径重跑复用原付款回报，不重复发钱。它尚未接入股票、公司、银行或模型。

@@ -431,7 +431,7 @@ public final class RoleAccess {
                         + opening.accountId() + " -> " + opening.ownerId());
             }
             bindings.add(new AccountBinding(opening.accountId(), owner.ownerId()));
-            if (owner.kind() == OwnerKind.PERSON) {
+            if (owner.kind() == OwnerKind.PERSON && !HouseholdMarketOpening.WALLET_SOURCE.equals(opening.source())) {
                 personal.add(new PersonAccount(opening.accountId(), owner.partyId()));
             }
         }
@@ -528,7 +528,8 @@ public final class RoleAccess {
         Map<String, String> expectedPersonal = new LinkedHashMap<>();
         for (OpeningAccount opening : openings) {
             PropertyOwner owner = registry.owner(opening.ownerId());
-            if (owner.kind() == OwnerKind.PERSON) {
+            if (owner.kind() == OwnerKind.PERSON && (!HouseholdMarketOpening.WALLET_SOURCE.equals(opening.source())
+                    || state.personAccounts().stream().anyMatch(p -> p.accountId().equals(opening.accountId())))) {
                 expectedPersonal.put(opening.accountId(), owner.partyId());
             }
         }
