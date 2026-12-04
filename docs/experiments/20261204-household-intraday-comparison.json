@@ -1,0 +1,1568 @@
+{
+  "opening": "household-liquidity-and-living-costs-v3",
+  "targetStart": "09:30:00.000",
+  "targetEnd": "10:00:00.000",
+  "maximumCombinedPhysicalRequests": 4000,
+  "initialClassesSha256": "4c214b075ba43228f4a65622ab367304055fe3fde58ee426ca00dcbda3e3043f",
+  "repairedClassesSha256": "73cd29e96b61091f3b37fbe0f01475f04dc0b0fdf4b325382564ebffd0a513dc",
+  "commonThrough": "09:39:28.200",
+  "commonThroughMillis": 34768200,
+  "commonFullMinuteEndExclusive": "09:39:00.000",
+  "commonFullMinuteEndExclusiveMillis": 34740000,
+  "physicalDispatchesTotal": 4000,
+  "commonCutCliSha256": "56f1e8d65e1650135bf21f9f815616009bed0974383910216b5f291e817b2b10",
+  "definitions": {
+    "ownWindow": "Include confirmed trades at an early cut, exclude the 10:00 target boundary.",
+    "commonThroughCut": "Both arms through the shared observed instant, including its final partial minute for fills, shares and turnover. Adjacent closes use complete minutes.",
+    "commonWholeMinutes": "09:30 inclusive to the last full mutually observed minute end, exclusive.",
+    "ticksUpFlatDown": "Consecutive confirmed trades of one symbol by journal order; empty intervals do not create prices.",
+    "adjacentClosesUpFlatDown": "Closing trades in consecutive full tradable 60-second minutes of the same symbol; skip empty minutes and never bridge a gap.",
+    "turnoverCNY": "Sum of confirmed price times shares counted once per trade. Buy and sell participant amounts each sum to this amount.",
+    "persons": "Original decision-maker mapped via exchange order and scheduled action, separate from account or number of calls.",
+    "tokens": "Provider-declared per dispatched attempt where disclosed; late replies deduplicated by attempt ID. Enabled-scene token headroom refers to internal native caps on the final route revision, independent of the experiment-wide physical request limit."
+  },
+  "journalRuns": {
+    "30": {
+      "runId": "ten-company-households-30-v1",
+      "journalSha256": "41947a419adb6e2d1c3de87d005ecb78e2e30576d9654bad311f3e0ad5c1ee40",
+      "frame": 5502,
+      "receiptSha256": "92349f730d091b39a0bb90e1998cf7696dd4a22b1cb0e0be26ce6330a3cb10d7",
+      "terminalReason": "TARGET_REACHED",
+      "through": "10:00:00.000",
+      "throughMillis": 36000000,
+      "physicalInFlightAtCut": 0,
+      "reservedCallsAtCut": 0,
+      "model": {
+        "dispatched": 1378,
+        "ledgerAttempts": 1378,
+        "undispatchedBooked": 0,
+        "receiptSources": {
+          "DEEPSEEK_HTTP": 1378
+        },
+        "requestsByOutcome": {
+          "RECORDED": 1352,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 9,
+          "TECHNICAL_FAILED:PROVIDER_LENGTH": 3,
+          "TECHNICAL_FAILED:BAD_DELIBERATION": 10,
+          "TIMEOUT": 3,
+          "SOCIAL_REJECTED:BUSY": 1
+        },
+        "lateProviderRepliesAlreadyCounted": 3,
+        "personsCalled": 26,
+        "maxPhysicalConcurrency": 1,
+        "reportedInputTokens": 24389827,
+        "reportedOutputTokens": 2223495,
+        "requestsMissingInputTokens": 3,
+        "requestsMissingOutputTokens": 3,
+        "requestsWithKnownMonetaryCost": 0,
+        "finalEnabledSceneTokenBudgets": {
+          "research": {
+            "cap": 8400000,
+            "internallyBooked": 1461392,
+            "reserved": 0,
+            "remainingAtCut": 6938608
+          },
+          "trading": {
+            "cap": 174600000,
+            "internallyBooked": 20310860,
+            "reserved": 0,
+            "remainingAtCut": 154289140
+          },
+          "media": {
+            "cap": 42000000,
+            "internallyBooked": 5121953,
+            "reserved": 0,
+            "remainingAtCut": 36878047
+          }
+        },
+        "internallyBookedInputTokens": 24646134,
+        "internallyBookedOutputTokens": 2248071
+      },
+      "acceptedLimitOrMarketOrdersBySide": {
+        "BUY": 13,
+        "SELL": 22
+      },
+      "exchangeRejectionsByReason": {},
+      "ownWindow": {
+        "through": "10:00:00.000",
+        "throughMillis": 36000000,
+        "fullClockMinutes": 30,
+        "fullyObservedAndTradableStockMinutes": 300,
+        "tradedFullStockMinutes": 8,
+        "tradedSymbols": 2,
+        "fills": 16,
+        "shares": 8700,
+        "turnoverCNY": "78300.00",
+        "ticksUpFlatDown": [
+          0,
+          14,
+          0
+        ],
+        "adjacentClosesUpFlatDown": [
+          0,
+          3,
+          0
+        ],
+        "firstUpTick": null,
+        "distinctTradingPersons": 11,
+        "distinctTradingAccounts": 11,
+        "byTradingPerson": {
+          "household-016": {
+            "buyShares": 1000,
+            "sellShares": 0,
+            "buyCNY": "9000.00",
+            "sellCNY": "0.00"
+          },
+          "household-017": {
+            "buyShares": 0,
+            "sellShares": 600,
+            "buyCNY": "0.00",
+            "sellCNY": "5400.00"
+          },
+          "household-018": {
+            "buyShares": 0,
+            "sellShares": 3000,
+            "buyCNY": "0.00",
+            "sellCNY": "27000.00"
+          },
+          "household-019": {
+            "buyShares": 0,
+            "sellShares": 1200,
+            "buyCNY": "0.00",
+            "sellCNY": "10800.00"
+          },
+          "household-022": {
+            "buyShares": 600,
+            "sellShares": 0,
+            "buyCNY": "5400.00",
+            "sellCNY": "0.00"
+          },
+          "household-024": {
+            "buyShares": 4000,
+            "sellShares": 0,
+            "buyCNY": "36000.00",
+            "sellCNY": "0.00"
+          },
+          "household-027": {
+            "buyShares": 0,
+            "sellShares": 400,
+            "buyCNY": "0.00",
+            "sellCNY": "3600.00"
+          },
+          "household-028": {
+            "buyShares": 0,
+            "sellShares": 2800,
+            "buyCNY": "0.00",
+            "sellCNY": "25200.00"
+          },
+          "household-029": {
+            "buyShares": 1000,
+            "sellShares": 0,
+            "buyCNY": "9000.00",
+            "sellCNY": "0.00"
+          },
+          "investor": {
+            "buyShares": 2100,
+            "sellShares": 0,
+            "buyCNY": "18900.00",
+            "sellCNY": "0.00"
+          },
+          "omar": {
+            "buyShares": 0,
+            "sellShares": 700,
+            "buyCNY": "0.00",
+            "sellCNY": "6300.00"
+          }
+        },
+        "symbols": {
+          "AGED": {
+            "fills": 12,
+            "shares": 6800,
+            "turnoverCNY": "61200.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              11,
+              0
+            ],
+            "tradedFullMinutes": 5,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              3,
+              0
+            ],
+            "buyerPersons": [
+              "household-016",
+              "household-022",
+              "household-024",
+              "investor"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-018",
+              "household-028",
+              "omar"
+            ]
+          },
+          "BNK1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "CUFE-A": {
+            "fills": 4,
+            "shares": 1900,
+            "turnoverCNY": "17100.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              3,
+              0
+            ],
+            "tradedFullMinutes": 3,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-022",
+              "household-029",
+              "investor"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-019",
+              "household-027"
+            ]
+          },
+          "DIGITAL": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "HY1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MS1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MT1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MV1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "PH1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "RESOURCE": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 30,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          }
+        }
+      },
+      "commonWholeMinutes": {
+        "through": "09:39:00.000",
+        "throughMillis": 34740000,
+        "fullClockMinutes": 9,
+        "fullyObservedAndTradableStockMinutes": 90,
+        "tradedFullStockMinutes": 5,
+        "tradedSymbols": 2,
+        "fills": 8,
+        "shares": 2500,
+        "turnoverCNY": "22500.00",
+        "ticksUpFlatDown": [
+          0,
+          6,
+          0
+        ],
+        "adjacentClosesUpFlatDown": [
+          0,
+          2,
+          0
+        ],
+        "firstUpTick": null,
+        "distinctTradingPersons": 7,
+        "distinctTradingAccounts": 7,
+        "byTradingPerson": {
+          "household-017": {
+            "buyShares": 0,
+            "sellShares": 600,
+            "buyCNY": "0.00",
+            "sellCNY": "5400.00"
+          },
+          "household-018": {
+            "buyShares": 0,
+            "sellShares": 800,
+            "buyCNY": "0.00",
+            "sellCNY": "7200.00"
+          },
+          "household-022": {
+            "buyShares": 600,
+            "sellShares": 0,
+            "buyCNY": "5400.00",
+            "sellCNY": "0.00"
+          },
+          "household-027": {
+            "buyShares": 0,
+            "sellShares": 400,
+            "buyCNY": "0.00",
+            "sellCNY": "3600.00"
+          },
+          "household-029": {
+            "buyShares": 400,
+            "sellShares": 0,
+            "buyCNY": "3600.00",
+            "sellCNY": "0.00"
+          },
+          "investor": {
+            "buyShares": 1500,
+            "sellShares": 0,
+            "buyCNY": "13500.00",
+            "sellCNY": "0.00"
+          },
+          "omar": {
+            "buyShares": 0,
+            "sellShares": 700,
+            "buyCNY": "0.00",
+            "sellCNY": "6300.00"
+          }
+        },
+        "symbols": {
+          "AGED": {
+            "fills": 6,
+            "shares": 1800,
+            "turnoverCNY": "16200.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              5,
+              0
+            ],
+            "tradedFullMinutes": 3,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              2,
+              0
+            ],
+            "buyerPersons": [
+              "household-022",
+              "investor"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-018",
+              "omar"
+            ]
+          },
+          "BNK1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "CUFE-A": {
+            "fills": 2,
+            "shares": 700,
+            "turnoverCNY": "6300.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              1,
+              0
+            ],
+            "tradedFullMinutes": 2,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-022",
+              "household-029"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-027"
+            ]
+          },
+          "DIGITAL": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "HY1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MS1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MT1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MV1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "PH1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "RESOURCE": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          }
+        }
+      },
+      "commonThroughCut": {
+        "throughMillis": 34768200,
+        "fills": 11,
+        "shares": 4500,
+        "turnoverCNY": "40500.00",
+        "adjacentClosesUpFlatDown": [
+          0,
+          2,
+          0
+        ]
+      }
+    },
+    "100": {
+      "runId": "ten-company-households-100-v1",
+      "journalSha256": "fba3dc6f477fa503fe146c346bc5ddf322d67dab2576d12d3684dc9570bbdf79",
+      "frame": 10042,
+      "receiptSha256": "7835415f5e39c167b32f9c98d413b045b8dcc78dc73818cc64f990dcd9233bbb",
+      "terminalReason": "BUDGET_EXHAUSTED",
+      "through": "09:39:28.200",
+      "throughMillis": 34768200,
+      "physicalInFlightAtCut": 0,
+      "reservedCallsAtCut": 0,
+      "model": {
+        "dispatched": 2622,
+        "ledgerAttempts": 2623,
+        "undispatchedBooked": 1,
+        "receiptSources": {
+          "DEEPSEEK_HTTP": 2622
+        },
+        "requestsByOutcome": {
+          "RECORDED": 2532,
+          "TECHNICAL_FAILED:BAD_DELIBERATION": 27,
+          "TECHNICAL_FAILED:TOOL_ARGS_INVALID": 7,
+          "TECHNICAL_FAILED:PROVIDER_LENGTH": 10,
+          "TECHNICAL_FAILED:PROVIDER_EMPTY": 1,
+          "SOCIAL_REJECTED:BUSY": 10,
+          "TIMEOUT": 2,
+          "TECHNICAL_FAILED:HTTP_NETWORK": 10,
+          "TECHNICAL_FAILED:HTTP_TIMEOUT": 22,
+          "TECHNICAL_FAILED:WAIT_WITH_ARGS": 1
+        },
+        "lateProviderRepliesAlreadyCounted": 2,
+        "personsCalled": 89,
+        "maxPhysicalConcurrency": 1,
+        "reportedInputTokens": 39967833,
+        "reportedOutputTokens": 4032366,
+        "requestsMissingInputTokens": 34,
+        "requestsMissingOutputTokens": 34,
+        "requestsWithKnownMonetaryCost": 0,
+        "finalEnabledSceneTokenBudgets": {
+          "research": {
+            "cap": 900000,
+            "internallyBooked": 109819,
+            "reserved": 0,
+            "remainingAtCut": 790181
+          },
+          "trading": {
+            "cap": 379650000,
+            "internallyBooked": 44779257,
+            "reserved": 0,
+            "remainingAtCut": 334870743
+          },
+          "media": {
+            "cap": 12900000,
+            "internallyBooked": 1639080,
+            "reserved": 0,
+            "remainingAtCut": 11260920
+          }
+        },
+        "internallyBookedInputTokens": 42209070,
+        "internallyBookedOutputTokens": 4319086
+      },
+      "acceptedLimitOrMarketOrdersBySide": {
+        "BUY": 17,
+        "SELL": 68
+      },
+      "exchangeRejectionsByReason": {},
+      "ownWindow": {
+        "through": "09:39:28.200",
+        "throughMillis": 34768200,
+        "fullClockMinutes": 9,
+        "fullyObservedAndTradableStockMinutes": 90,
+        "tradedFullStockMinutes": 10,
+        "tradedSymbols": 5,
+        "fills": 27,
+        "shares": 3200,
+        "turnoverCNY": "28850.00",
+        "ticksUpFlatDown": [
+          0,
+          21,
+          1
+        ],
+        "adjacentClosesUpFlatDown": [
+          0,
+          4,
+          1
+        ],
+        "firstUpTick": null,
+        "distinctTradingPersons": 23,
+        "distinctTradingAccounts": 23,
+        "byTradingPerson": {
+          "household-017": {
+            "buyShares": 0,
+            "sellShares": 400,
+            "buyCNY": "0.00",
+            "sellCNY": "3600.00"
+          },
+          "household-024": {
+            "buyShares": 200,
+            "sellShares": 0,
+            "buyCNY": "1800.00",
+            "sellCNY": "0.00"
+          },
+          "household-027": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-029": {
+            "buyShares": 200,
+            "sellShares": 0,
+            "buyCNY": "1850.00",
+            "sellCNY": "0.00"
+          },
+          "household-031": {
+            "buyShares": 100,
+            "sellShares": 0,
+            "buyCNY": "900.00",
+            "sellCNY": "0.00"
+          },
+          "household-033": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-034": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-037": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-042": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-045": {
+            "buyShares": 600,
+            "sellShares": 0,
+            "buyCNY": "5400.00",
+            "sellCNY": "0.00"
+          },
+          "household-051": {
+            "buyShares": 300,
+            "sellShares": 0,
+            "buyCNY": "2700.00",
+            "sellCNY": "0.00"
+          },
+          "household-053": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-057": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-062": {
+            "buyShares": 800,
+            "sellShares": 0,
+            "buyCNY": "7200.00",
+            "sellCNY": "0.00"
+          },
+          "household-067": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-073": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-077": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-078": {
+            "buyShares": 600,
+            "sellShares": 0,
+            "buyCNY": "5400.00",
+            "sellCNY": "0.00"
+          },
+          "household-082": {
+            "buyShares": 0,
+            "sellShares": 600,
+            "buyCNY": "0.00",
+            "sellCNY": "5400.00"
+          },
+          "household-087": {
+            "buyShares": 0,
+            "sellShares": 400,
+            "buyCNY": "0.00",
+            "sellCNY": "3650.00"
+          },
+          "household-093": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "investor": {
+            "buyShares": 300,
+            "sellShares": 0,
+            "buyCNY": "2700.00",
+            "sellCNY": "0.00"
+          },
+          "omar": {
+            "buyShares": 100,
+            "sellShares": 300,
+            "buyCNY": "900.00",
+            "sellCNY": "2700.00"
+          }
+        },
+        "symbols": {
+          "AGED": {
+            "fills": 10,
+            "shares": 1200,
+            "turnoverCNY": "10800.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              9,
+              0
+            ],
+            "tradedFullMinutes": 2,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-051",
+              "household-078",
+              "investor"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-033",
+              "household-053",
+              "household-067",
+              "household-073",
+              "household-087",
+              "omar"
+            ]
+          },
+          "BNK1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "CUFE-A": {
+            "fills": 13,
+            "shares": 1600,
+            "turnoverCNY": "14450.00",
+            "prices": [
+              "9.00",
+              "9.50"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              11,
+              1
+            ],
+            "tradedFullMinutes": 6,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              4,
+              1
+            ],
+            "buyerPersons": [
+              "household-029",
+              "household-045",
+              "household-062"
+            ],
+            "sellerPersons": [
+              "household-027",
+              "household-037",
+              "household-042",
+              "household-057",
+              "household-077",
+              "household-082",
+              "household-087"
+            ]
+          },
+          "DIGITAL": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "HY1": {
+            "fills": 1,
+            "shares": 100,
+            "turnoverCNY": "900.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 1,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-024"
+            ],
+            "sellerPersons": [
+              "household-077"
+            ]
+          },
+          "MS1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MT1": {
+            "fills": 1,
+            "shares": 100,
+            "turnoverCNY": "900.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-031"
+            ],
+            "sellerPersons": [
+              "household-093"
+            ]
+          },
+          "MV1": {
+            "fills": 2,
+            "shares": 200,
+            "turnoverCNY": "1800.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              1,
+              0
+            ],
+            "tradedFullMinutes": 1,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-024",
+              "omar"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-034"
+            ]
+          },
+          "PH1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "RESOURCE": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          }
+        }
+      },
+      "commonWholeMinutes": {
+        "through": "09:39:00.000",
+        "throughMillis": 34740000,
+        "fullClockMinutes": 9,
+        "fullyObservedAndTradableStockMinutes": 90,
+        "tradedFullStockMinutes": 10,
+        "tradedSymbols": 4,
+        "fills": 22,
+        "shares": 2700,
+        "turnoverCNY": "24350.00",
+        "ticksUpFlatDown": [
+          0,
+          17,
+          1
+        ],
+        "adjacentClosesUpFlatDown": [
+          0,
+          4,
+          1
+        ],
+        "firstUpTick": null,
+        "distinctTradingPersons": 18,
+        "distinctTradingAccounts": 18,
+        "byTradingPerson": {
+          "household-017": {
+            "buyShares": 0,
+            "sellShares": 400,
+            "buyCNY": "0.00",
+            "sellCNY": "3600.00"
+          },
+          "household-024": {
+            "buyShares": 200,
+            "sellShares": 0,
+            "buyCNY": "1800.00",
+            "sellCNY": "0.00"
+          },
+          "household-027": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-029": {
+            "buyShares": 200,
+            "sellShares": 0,
+            "buyCNY": "1850.00",
+            "sellCNY": "0.00"
+          },
+          "household-037": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-042": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-045": {
+            "buyShares": 600,
+            "sellShares": 0,
+            "buyCNY": "5400.00",
+            "sellCNY": "0.00"
+          },
+          "household-053": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-057": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-062": {
+            "buyShares": 800,
+            "sellShares": 0,
+            "buyCNY": "7200.00",
+            "sellCNY": "0.00"
+          },
+          "household-067": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-073": {
+            "buyShares": 0,
+            "sellShares": 100,
+            "buyCNY": "0.00",
+            "sellCNY": "900.00"
+          },
+          "household-077": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          },
+          "household-078": {
+            "buyShares": 600,
+            "sellShares": 0,
+            "buyCNY": "5400.00",
+            "sellCNY": "0.00"
+          },
+          "household-082": {
+            "buyShares": 0,
+            "sellShares": 600,
+            "buyCNY": "0.00",
+            "sellCNY": "5400.00"
+          },
+          "household-087": {
+            "buyShares": 0,
+            "sellShares": 300,
+            "buyCNY": "0.00",
+            "sellCNY": "2750.00"
+          },
+          "investor": {
+            "buyShares": 300,
+            "sellShares": 0,
+            "buyCNY": "2700.00",
+            "sellCNY": "0.00"
+          },
+          "omar": {
+            "buyShares": 0,
+            "sellShares": 200,
+            "buyCNY": "0.00",
+            "sellCNY": "1800.00"
+          }
+        },
+        "symbols": {
+          "AGED": {
+            "fills": 7,
+            "shares": 900,
+            "turnoverCNY": "8100.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              6,
+              0
+            ],
+            "tradedFullMinutes": 2,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-078",
+              "investor"
+            ],
+            "sellerPersons": [
+              "household-017",
+              "household-053",
+              "household-067",
+              "household-073",
+              "omar"
+            ]
+          },
+          "BNK1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "CUFE-A": {
+            "fills": 13,
+            "shares": 1600,
+            "turnoverCNY": "14450.00",
+            "prices": [
+              "9.00",
+              "9.50"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              11,
+              1
+            ],
+            "tradedFullMinutes": 6,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              4,
+              1
+            ],
+            "buyerPersons": [
+              "household-029",
+              "household-045",
+              "household-062"
+            ],
+            "sellerPersons": [
+              "household-027",
+              "household-037",
+              "household-042",
+              "household-057",
+              "household-077",
+              "household-082",
+              "household-087"
+            ]
+          },
+          "DIGITAL": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "HY1": {
+            "fills": 1,
+            "shares": 100,
+            "turnoverCNY": "900.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 1,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-024"
+            ],
+            "sellerPersons": [
+              "household-077"
+            ]
+          },
+          "MS1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MT1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "MV1": {
+            "fills": 1,
+            "shares": 100,
+            "turnoverCNY": "900.00",
+            "prices": [
+              "9.00"
+            ],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 1,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [
+              "household-024"
+            ],
+            "sellerPersons": [
+              "household-017"
+            ]
+          },
+          "PH1": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          },
+          "RESOURCE": {
+            "fills": 0,
+            "shares": 0,
+            "turnoverCNY": "0.00",
+            "prices": [],
+            "ticksUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "tradedFullMinutes": 0,
+            "tradableFullMinutes": 9,
+            "adjacentClosesUpFlatDown": [
+              0,
+              0,
+              0
+            ],
+            "buyerPersons": [],
+            "sellerPersons": []
+          }
+        }
+      },
+      "commonThroughCut": {
+        "throughMillis": 34768200,
+        "fills": 27,
+        "shares": 3200,
+        "turnoverCNY": "28850.00",
+        "adjacentClosesUpFlatDown": [
+          0,
+          4,
+          1
+        ]
+      }
+    }
+  }
+}
