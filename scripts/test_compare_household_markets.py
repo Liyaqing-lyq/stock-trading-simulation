@@ -32,11 +32,14 @@ class HouseholdComparisonTest(unittest.TestCase):
             self.assertEqual(4, row["fills"])
             self.assertNotIn(Decimal("10.22"), row["distinctPrices"])
 
-    def fixture(self, path, households, cutoff, corruption=None, emergency=False, version="equal-size-ten-issuers-v1"):
+    def fixture(self, path, households, cutoff, corruption=None, emergency=False, version="equal-size-ten-issuers-v1",
+                generation="v1", attention=None):
         symbols = ["HY1", "A", *[f"S{i}" for i in range(8)]]
-        run_id = f"ten-company-households-{households}-v1"
+        run_id = f"ten-company-households-{households}-{generation}"
         manifest = {"manifest": {"runId": run_id, "dataVersions": {"resident-households": str(households),
                      "branch-profile-run": run_id, "resident-opening": version}}}
+        if attention is not None:
+            manifest["manifest"]["dataVersions"]["resident-market-attention"] = attention
         accounts = {"HOUSEHOLD-028": {"ownerId":"household-028","cash":2000},
                     "RESIDENT-SERVICES": {"ownerId":"resident-services","cash":5000}}
         def event(kind, body):
@@ -160,6 +163,24 @@ class HouseholdComparisonTest(unittest.TestCase):
                         self.assertEqual(first, compare(pair,0)["residentOpeningVersion"])
                     else:
                         with self.assertRaisesRegex(ValueError,"版本不一致"): compare(pair,0)
+
+    def test_attention_policy_is_bound_to_the_native_run_generation(self):
+        attention = "personal-quote-watch-v1"
+        with tempfile.TemporaryDirectory() as folder:
+            a, b = Path(folder)/"a", Path(folder)/"b"
+            for first, second in (("v1","v1"), ("v2","v2"), ("v1","v2"), ("v2","v1")):
+                with self.subTest(first=first, second=second):
+                    self.fixture(a,30,573*MINUTE,generation=first,attention=attention if first=="v2" else None)
+                    self.fixture(b,100,573*MINUTE,generation=second,attention=attention if second=="v2" else None)
+                    pair = [read_market(a,30),read_market(b,100)]
+                    if first == second:
+                        self.assertEqual(attention if first=="v2" else None, compare(pair,0)["residentMarketAttention"])
+                    else:
+                        with self.assertRaisesRegex(ValueError,"关注策略"): compare(pair,0)
+            for generation, policy in (("v1",attention),("v2",None),("v2","unknown"),("v3",attention)):
+                with self.subTest(generation=generation,policy=policy):
+                    self.fixture(a,30,573*MINUTE,generation=generation,attention=policy)
+                    with self.assertRaises(ValueError): read_market(a,30)
 
     def test_cash_receipts_must_match_capital_flow_and_double_entry(self):
         with tempfile.TemporaryDirectory() as folder:

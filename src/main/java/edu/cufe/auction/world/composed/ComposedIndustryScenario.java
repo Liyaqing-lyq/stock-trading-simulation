@@ -767,13 +767,15 @@ public final class ComposedIndustryScenario {
      * @return 使用原生现金、股份及交易所账簿的世界 @throws Exception 指定档案身份有误或恢复失败 */
     public static WorldRuntime openHouseholdMarket(Path journal, int households) throws Exception {
         String id = switch (households) {
-            case 30 -> RunManifest.HOUSEHOLD_30_RUN_ID;
-            case 100 -> RunManifest.HOUSEHOLD_100_RUN_ID;
+            case 30 -> RunManifest.ATTENTION_30_RUN_ID;
+            case 100 -> RunManifest.ATTENTION_100_RUN_ID;
             default -> throw new IllegalArgumentException("居民市场仅支持30户或100户");
         };
         if (Files.isRegularFile(journal) && Files.size(journal) > 0) {
             var first = WorldJournalScanner.readPrefix(journal, 1, null).first();
-            if (first == null || !id.equals(first.runId())) throw new java.io.IOException("居民市场户数与已有存档不一致");
+            if (first == null || RunManifest.householdCount(first.runId()) != households)
+                throw new java.io.IOException("居民市场户数与已有存档不一致");
+            id = first.runId();
         }
         return openCompanyInformationOperating(journal, id);
     }

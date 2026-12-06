@@ -32218,6 +32218,8 @@ public final class WorldRuntime implements AutoCloseable {
                 || !RunManifest.usesBoardAudienceOpening(observedRun)))
             throw new IllegalArgumentException("当前世界未启用董事会参与观察");
         var input = engineeringInput(cut, view.personPartyId(), now, boardPolicy != null, fieldGuidePolicy);
+        if (input instanceof com.fasterxml.jackson.databind.node.ObjectNode engineering && engineering.has("marketAttentionPolicy"))
+            describeMarketWatchProductTops(engineering, cut, view.profile());
         if (fieldGuidePolicy != null) {
             boolean laborGuide = DecisionRun.includesNamedLabor(fieldGuidePolicy);
             boolean accountGuide = DecisionRun.PERSONAL_ACCOUNT_GUIDE_V1.equals(fieldGuidePolicy) || laborGuide;
@@ -32262,6 +32264,41 @@ public final class WorldRuntime implements AutoCloseable {
         var facts = MarketDecisionFacts.project(snapshotOf(cut), view, DecisionRun.includesPersonalAccount(fieldGuidePolicy));
         if (facts != null) fields.set("marketDecisionFacts", facts);
         return fields;
+    }
+
+    private void describeMarketWatchProductTops(com.fasterxml.jackson.databind.node.ObjectNode input, WorldState cut, RoleView profile) {
+        Set<String> allowedScopes = new HashSet<>();
+        for (var permission : profile.permissions()) {
+            if (permission.action() == RoleAccess.Action.READ_PRODUCT_ACCOUNT && permission.decision() == RoleAccess.Decision.ALLOW)
+                allowedScopes.add(permission.scope());
+        }
+        Set<String> products = new HashSet<>();
+        for (var account : profile.accounts()) {
+            if (account.kind() == RoleView.AccountKind.PRODUCT && allowedScopes.contains("ACCOUNT:" + account.accountId()))
+                products.add(account.ownerId());
+        }
+        if (products.isEmpty()) return;
+        var liveOrders = cut.exchange().liveOrders();
+        var tops = mapper.createObjectNode();
+        for (var quote : profile.market()) {
+            for (Side side : Side.values()) {
+                BigDecimal best = side == Side.BUY ? quote.bestBid() : quote.bestAsk();
+                if (best == null) continue;
+                String owner = null;
+                for (var order : liveOrders) {
+                    if (side != order.side() || !quote.symbol().equals(order.symbol())
+                            || order.limitPrice() == null || best.compareTo(order.limitPrice()) != 0) continue;
+                    String holder = cut.accounts().get(order.accountId()).ownerId();
+                    if (!products.contains(holder) || (owner != null && !owner.equals(holder))) {
+                        owner = null;
+                        break;
+                    }
+                    owner = holder;
+                }
+                if (owner != null) tops.withObjectProperty(owner).withObjectProperty(quote.symbol()).put(side == Side.BUY ? "bid" : "ask", true);
+            }
+        }
+        if (!tops.isEmpty()) input.set("marketWatchProductTops", tops);
     }
 
     private void describeHouseholdValuation(com.fasterxml.jackson.databind.node.ObjectNode input,
@@ -32838,6 +32875,8 @@ public final class WorldRuntime implements AutoCloseable {
             root.put("publicPostWakePolicy", "role-choice-v1");
         if (RunManifest.ROLE_EXPOSURE_CHOICE.equals(manifest.dataVersions().get(RunManifest.MARKET_SESSION_WAKE)))
             root.put("marketSessionWakePolicy", RunManifest.ROLE_EXPOSURE_CHOICE);
+        if (RunManifest.PERSONAL_QUOTE_WATCH.equals(manifest.dataVersions().get(RunManifest.RESIDENT_MARKET_ATTENTION)))
+            root.put("marketAttentionPolicy", RunManifest.PERSONAL_QUOTE_WATCH);
         if (DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy))
             root.put("personalCancelWakePolicy", RoleDeliberation.CANCEL_IMMEDIATE_ACK);
         if ("authority-v1".equals(roleContext) || RoleDeliberation.hasEvidence(roleContext)) {
@@ -32991,7 +33030,7 @@ public final class WorldRuntime implements AutoCloseable {
         if (PersonalMarket.VERSION.equals(manifest.dataVersions().get(PersonalMarket.POLICY)))
             PersonalMarket.append(root, PersonalMarket.accounts(snap.roles(), person), snap.exchange(), snap.decisions(), person, snap.position(),
                     PersonalMarket.LIMIT_RULES_VERSION.equals(manifest.dataVersions().get(PersonalMarket.LIMIT_RULES)));
-        if (DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy)
+        if ((DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1.equals(fieldGuidePolicy) || root.has("marketAttentionPolicy"))
                 && root.get("personalMarket") instanceof com.fasterxml.jackson.databind.node.ObjectNode personalMarket)
             personalMarket.put("bestLevelQuantityScope","买一、卖一的 own 是本人自有证券账户在该价的剩余股数，other 是其他账户合计。有报价且 other 为零时，该档全部是本人的委托。股数不表示排队次序。");
         FounderTradingMandates.activeFor(snap.roles().access(), person, now).ifPresent(grant ->

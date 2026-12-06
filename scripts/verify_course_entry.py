@@ -49,6 +49,8 @@ def inspect_web(base, households=None):
             call("/api/session/person", {"personId": person})
             page = call("/api/me/view")
             life = page["personalResearch"]["householdLife"]
+            if not page["personalResearch"].get("marketAttentionRoutine"):
+                raise RuntimeError("新居民开局的个人工作台缺少本人的看盘节奏参考")
             if (page["personPartyId"] != person or life["person"] != person
                     or not life["occupation"] or not life["goal"] or Decimal(life["ownWithdrawable"]) <= 0
                     or not life["savingsPlan"]["riskPreference"] or life["savingsPlan"]["investmentHorizonMonths"] <= 0):

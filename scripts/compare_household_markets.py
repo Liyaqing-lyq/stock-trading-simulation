@@ -21,25 +21,33 @@ class Market(NamedTuple):
     cash: list
     households: int
     opening_version: str
+    attention_policy: str | None = None
 
 
-def opening_version(frame, identity, households):
+def opening_versions(frame, identity, households):
     records = [e["payload"] for e in frame["events"] if e["type"] == "RUN_MANIFEST_V1"]
     if frame.get("commandId") != "__open__" or records != [frame.get("commandContent")]:
         raise ValueError("首帧必须包含与开局命令一致的唯一运行清单")
     manifest = decode(records[0])["manifest"]
     policies = manifest["dataVersions"]
+    supported = {f"ten-company-households-{households}-v1": None,
+                 f"ten-company-households-{households}-v2": "personal-quote-watch-v1"}
+    attention = policies.get("resident-market-attention")
+    if (households not in (30, 100) or identity not in supported or attention != supported[identity]
+            or ("resident-market-attention" in policies and attention is None)):
+        raise ValueError("居民世界编号或行情关注策略与开局不符")
     if (manifest["runId"] != identity or policies.get("resident-households") != str(households)
             or policies.get("branch-profile-run", identity) != identity):
         raise ValueError("家庭户数或策略来源与开局身份不符")
     version = policies.get("resident-opening")
     if not isinstance(version,str) or not version.strip():
         raise ValueError("开局清单缺少 resident-opening 版本")
-    return version
+    return version, attention
 
 
 def read_market(path, households):
-    identity = f"ten-company-households-{households}-v1"
+    identity = None
+    attention = None
     digest = hashlib.sha256()
     symbols, trades, trade_ids = [], [], set()
     clock = None
@@ -47,10 +55,11 @@ def read_market(path, households):
     issuers, halts = {}, {}
     closed_at, cash, accounts, version = None, [], {}, None
     for frame in checked_frames(path, digest):
-        if frame["runId"] != identity:
-            raise ValueError(f"{path} 不是 {households} 户世界")
         if frame["position"] == 1:
-            version = opening_version(frame, identity, households)
+            identity = frame["runId"]
+            version, attention = opening_versions(frame, identity, households)
+        elif frame["runId"] != identity:
+            raise ValueError(f"{path} 中的运行身份发生了变化")
         elif any(e["type"] == "RUN_MANIFEST_V1" for e in frame["events"]):
             raise ValueError("只允许首帧声明开局版本")
         fills, reports = [], []
@@ -145,7 +154,7 @@ def read_market(path, households):
             cash.append((clock, category, bill["amount"], paid))
     if clock is None or len(set(symbols)) != 10:
         raise ValueError("缺少十公司开局或已确认的世界时钟")
-    return Market(symbols, trades, clock, digest.hexdigest(), halts, closed_at, cash, households, version)
+    return Market(symbols, trades, clock, digest.hexdigest(), halts, closed_at, cash, households, version, attention)
 
 
 def minute_coverage(day, symbol, fills, end, halt, closed_at):
@@ -182,6 +191,8 @@ def compare(markets, start_day, opening_half_hour=False):
         raise ValueError("对照需要一份30户与一份100户原始开局")
     if markets[0].opening_version != markets[1].opening_version:
         raise ValueError(f"居民经济方案版本不一致：{markets[0].opening_version} / {markets[1].opening_version}")
+    if markets[0].attention_policy != markets[1].attention_policy:
+        raise ValueError("居民行情关注策略版本不一致")
     if set(markets[0].symbols) != set(markets[1].symbols):
         raise ValueError("两档证券清单不一致")
     end = min(m.clock for m in markets)
@@ -243,6 +254,7 @@ def compare(markets, start_day, opening_half_hour=False):
         results.append({"confirmedThroughMillis": clock, "journalSHA256": market.digest, "days": rows,
                         "householdCashReceipts": cash_totals})
     return {"startDay": start_day, "commonThroughMillis": end, "residentOpeningVersion": markets[0].opening_version,
+            "residentMarketAttention": markets[0].attention_policy,
             "minuteRanges": "[startMillis,endMillisExclusive)",
             "households30": results[0], "households100": results[1]}
 

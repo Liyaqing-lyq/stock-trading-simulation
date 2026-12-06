@@ -377,11 +377,24 @@ public record RunManifest(String runId, long seed, String rulesVersion,
     public static final String HOUSEHOLD_30_RUN_ID = "ten-company-households-30-v1";
     /** 一百个独立居民家庭的固定经济规模实验。 */
     public static final String HOUSEHOLD_100_RUN_ID = "ten-company-households-100-v1";
+    /** 增加个人看盘计划的三十户开局。 */
+    public static final String ATTENTION_30_RUN_ID = "ten-company-households-30-v2";
+    /** 增加个人看盘计划的一百户开局。 */
+    public static final String ATTENTION_100_RUN_ID = "ten-company-households-100-v2";
+    /** 个人看盘计划的清单键。 */
+    public static final String RESIDENT_MARKET_ATTENTION = "resident-market-attention";
+    /** 个人报价提醒的冻结版本。 */
+    public static final String PERSONAL_QUOTE_WATCH = "personal-quote-watch-v1";
+
+    /** @param id 开局或分支所继承的策略标识 @return 是否启用个人的限时看盘计划 */
+    public static boolean usesHouseholdMarketAttention(String id) {
+        return ATTENTION_30_RUN_ID.equals(id) || ATTENTION_100_RUN_ID.equals(id);
+    }
 
     /** @param id 开局策略标识 @return 新家庭市场的总户数，旧实验为零 */
     public static int householdCount(String id) {
-        if (HOUSEHOLD_30_RUN_ID.equals(id)) return 30;
-        if (HOUSEHOLD_100_RUN_ID.equals(id)) return 100;
+        if (HOUSEHOLD_30_RUN_ID.equals(id) || ATTENTION_30_RUN_ID.equals(id)) return 30;
+        if (HOUSEHOLD_100_RUN_ID.equals(id) || ATTENTION_100_RUN_ID.equals(id)) return 100;
         return 0;
     }
 
@@ -495,6 +508,7 @@ public record RunManifest(String runId, long seed, String rulesVersion,
             if (householdCount(id) != 0) {
                 policies.put("resident-households", Integer.toString(householdCount(id)));
                 policies.put("resident-opening", "household-liquidity-and-living-costs-v3");
+                if (usesHouseholdMarketAttention(id)) policies.put(RESIDENT_MARKET_ATTENTION, PERSONAL_QUOTE_WATCH);
                 policies.put("fund-opening-share-source", "historical-secondary-auction-v1");
                 policies.put("household-opening-share-source", "historical-secondary-auction-v1");
                 policies.put("founder-opening-share-source", "pre-ipo-original-v1");

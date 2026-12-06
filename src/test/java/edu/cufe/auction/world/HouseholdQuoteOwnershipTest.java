@@ -25,7 +25,8 @@ class HouseholdQuoteOwnershipTest {
             assertEquals("10.00", original.get("bestAsk").textValue());
             assertEquals("300", original.get("bestAskQuantity").textValue());
             assertDepth(original, "0", "0", "300", "0");
-            assertFalse(quote(world, 17, DecisionRun.LABOR_RECRUITMENT_GUIDE_V1).has("ownBestAskQuantity"));
+            assertDepth(quote(world, 17, DecisionRun.LABOR_RECRUITMENT_GUIDE_V1), "0", "0", "300", "0");
+            assertDepth(quote(world, 17, null), "0", "0", "300", "0");
 
             order(world, "same-ask", 27, Side.SELL, "10.00", 200);
             order(world, "deeper-ask", 17, Side.SELL, "10.50", 100);
@@ -50,10 +51,37 @@ class HouseholdQuoteOwnershipTest {
         }
     }
 
+    @Test void productReaderSeesOnlyWhichTopSideIsWhollyOwnedByTheFund() throws Exception {
+        var journal = directory.resolve("fund.journal");
+        var path = "/engineering/marketWatchProductTops/fund-a/MV1";
+        try (var world = ComposedIndustryScenario.openHouseholdMarket(journal, 30)) {
+            order(world, "fund-ask", OpenFundUnits.PRODUCT, OpenFundUnits.OPERATING, Side.SELL, "10.00", 100);
+            order(world, "fund-bid", OpenFundUnits.PRODUCT, OpenFundUnits.OPERATING, Side.BUY, "9.50", 100);
+            order(world, "outside-deeper", 17, Side.SELL, "10.50", 100);
+            var tops = world.autonomyRoleObservation("dave").at(path);
+            assertTrue(tops.path("ask").asBoolean());
+            assertTrue(tops.path("bid").asBoolean());
+            assertEquals(2, tops.size());
+            assertTrue(world.autonomyRoleObservation("household-022").at("/engineering/marketWatchProductTops").isMissingNode());
+            order(world, "outside-same-price", 17, Side.SELL, "10.00", 100);
+            var mixed = world.autonomyRoleObservation("bob").at(path);
+            assertTrue(mixed.path("ask").isMissingNode());
+            assertTrue(mixed.path("bid").asBoolean());
+        }
+        try (var restored = ComposedIndustryScenario.openHouseholdMarket(journal, 30)) {
+            var mixed = restored.autonomyRoleObservation("dave").at(path);
+            assertTrue(mixed.path("ask").isMissingNode());
+            assertTrue(mixed.path("bid").asBoolean());
+        }
+    }
+
     private static void order(WorldRuntime world, String id, int household, Side side, String price, long quantity) throws Exception {
+        order(world, id, HouseholdMarketOpening.personId(household), HouseholdMarketOpening.accountId(household), side, price, quantity);
+    }
+
+    private static void order(WorldRuntime world, String id, String actor, String account, Side side, String price, long quantity) throws Exception {
         long at = Math.max(MarketSessions.OPEN,world.snapshot().timeMillis()+1);
-        world.scheduleOrder(id,id,at,HouseholdMarketOpening.personId(household),HouseholdMarketOpening.accountId(household),
-                "MV1",side,OrderType.LIMIT,new BigDecimal(price),quantity);
+        world.scheduleOrder(id,id,at,actor,account,"MV1",side,OrderType.LIMIT,new BigDecimal(price),quantity);
         world.advanceTo(at);
         var report = world.snapshot().exchange().orElseThrow().report(id);
         assertTrue(report.accepted(), report.reason());

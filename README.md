@@ -26,6 +26,8 @@ python scripts/compare_household_markets.py logs/households-30/world-households-
 
 十公司世界的管理员可在原首页逐户登记创始股东的具名证券代理，查看生效期限或撤权。市场专项按当前有效授权选人。个人、基金产品和创始股东各用自己的资金与持仓。[九户名单和分时实测](docs/2026-12-01-计划差距与分项验收.md)
 
+新开的居民盘支持个人看盘时间。居民工作台显示本人的看盘节奏参考、最近约定的复查时间和所选的看盘安排。管理员可以在角色运行记录中展开已确认的等待，查看该人选择的证券、截止时刻和提醒价格。同一工作目录里的旧存档沿用该档原有的提醒规则。要体验新版，请在空的工作目录使用上述入口。
+
 持续施工与接续见[实施 Plan](docs/superpowers/plans/2026-11-06-world-implementation.md)。世界基础调试夹具可运行 `mvnw.cmd exec:java -Dexec.mainClass=edu.cufe.auction.app.WorldFoundationDemo`；同一路径重跑复用原付款回报，不重复发钱。它尚未接入股票、公司、银行或模型。
 
 世界交易、制造、治理及人物阅读实验另有独立入口，均为不调用模型的管理夹具：

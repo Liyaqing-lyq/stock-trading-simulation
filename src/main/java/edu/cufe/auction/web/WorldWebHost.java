@@ -598,6 +598,8 @@ public final class WorldWebHost implements AutoCloseable {
         var facts = wakeFacts(input);
         if (RunManifest.ROLE_EXPOSURE_CHOICE.equals(runtime.profile().manifest().dataVersions().get(RunManifest.MARKET_SESSION_WAKE)))
             deferRoutineMarketSession(input, previous, facts, last, review);
+        if (RunManifest.usesHouseholdMarketAttention(runtime.profile().manifest().policyRunId()))
+            ResidentQuoteWatch.deferUnwatched(input, previous, facts, last, review);
         if (facts.equals(previous)) return false;
         if ("role-choice-v1".equals(runtime.profile().manifest().dataVersions().get("public-post-wake"))) {
             boolean deferPostCount = RunManifest.PUBLIC_POST_REVIEW_WAKE_VERSION.equals(
@@ -1377,6 +1379,15 @@ public final class WorldWebHost implements AutoCloseable {
                     if (goal.has("personalPlan")) research.put("goal", goal);
                 }
                 if (input.has("householdLife")) research.put("householdLife", input.get("householdLife"));
+                if (input.has("marketAttentionRoutine")) {
+                    research.put("marketAttentionRoutine", input.get("marketAttentionRoutine"));
+                    var latest = input.at("/deliberation/recentDecisions/0");
+                    if ("WAIT".equals(latest.path("outcome").asText()) && latest.has("derivedReviewAt")) {
+                        research.put("reviewAt", latest.get("derivedReviewAt"));
+                        if (latest.at("/ownStatement/marketWatch").isObject())
+                            research.put("lastMarketWatch", latest.at("/ownStatement/marketWatch"));
+                    }
+                }
                 if (input.has("materialTrading")) research.put("materialTrading", input.get("materialTrading"));
                 var notes = input.path("researchNotes");
                 for (String field : List.of("previous", "current")) {

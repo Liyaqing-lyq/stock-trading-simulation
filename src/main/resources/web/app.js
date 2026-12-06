@@ -990,6 +990,14 @@ async function submitFundUnits(book, action, requestId, amount, button, generati
   } finally { button.disabled=false; }
 }
 
+function marketWatchText(watch) {
+  const conditions = [];
+  if (watch.bidAtLeast != null) conditions.push("买一达到 " + watch.bidAtLeast + " 元或更高");
+  if (watch.askAtMost != null) conditions.push("卖一达到 " + watch.askAtMost + " 元或更低");
+  return watch.symbol + "，看到 " + observedClock(watch.untilMillis)
+    + "。提醒条件：" + (conditions.join("，或") || "对手最优报价变化") + "。";
+}
+
 function renderPersonResearch(research) {
   const timeline = $("person-research-timeline");
   timeline.replaceChildren();
@@ -1004,6 +1012,9 @@ function renderPersonResearch(research) {
     timeline.append(term, detail);
   }
   const life = research.householdLife;
+  add("看盘节奏参考", research.marketAttentionRoutine);
+  if (research.reviewAt != null) add("最近约定的主动复查", observedClock(research.reviewAt));
+  if (research.lastMarketWatch) add("最近约定的看盘安排", marketWatchText(research.lastMarketWatch));
   if (life) {
     add("家庭与工作", life.occupation + "，" + life.household);
     add("生活安排", life.goal);
@@ -5050,6 +5061,11 @@ function renderLive(v) {
               : " · 下次复查（模拟毫秒） " + text(statement.nextReviewAt))
             + " · 意图和理由不等于动作已执行。";
           detail.append(grounds, review);
+          if (item.outcome === "WAIT" && statement.marketWatch) {
+            const note = document.createElement("p");
+            note.textContent = "本次看盘：" + marketWatchText(statement.marketWatch);
+            detail.appendChild(note);
+          }
         }
       } catch (_) { /* 截断或不合法回执仍保留原文和协议拒绝原因。 */ }
     }
