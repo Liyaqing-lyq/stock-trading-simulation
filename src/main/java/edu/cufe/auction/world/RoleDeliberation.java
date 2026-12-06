@@ -68,9 +68,11 @@ public final class RoleDeliberation {
     }
 
     static final String EMPTY_WAIT_ARGS = "allow-empty-object-v1";
+    static final String CANCEL_IMMEDIATE_ACK = "ignore-immediate-on-cancel-v1";
     private record InputFacts(boolean deliberative, boolean planning, long time, Set<String> objectives,
-                              boolean publicPostChoice, boolean marketSessionChoice, boolean emptyWaitArgs) {
-        private static final InputFacts LEGACY = new InputFacts(false, false, 0L, Set.of(), false, false, false);
+                              boolean publicPostChoice, boolean marketSessionChoice, boolean emptyWaitArgs,
+                              boolean acceptsCancelReminder, Set<String> watchSymbols) {
+        private static final InputFacts LEGACY = new InputFacts(false, false, 0L, Set.of(), false, false, false, false, Set.of());
     }
 
     private static InputFacts inputFacts(String text) {
@@ -84,28 +86,40 @@ public final class RoleDeliberation {
         for (JsonNode goal : engineering.path("deliberation").path("objectives")) {
             objectives.add(goal.path("id").asText());
         }
+        Set<String> watchSymbols = new HashSet<>();
+        if (RunManifest.PERSONAL_QUOTE_WATCH.equals(engineering.path("marketAttentionPolicy").textValue())) {
+            if (input.at("/profile/market").isObject()) RoleInputTables.expand((ObjectNode) input);
+            for (JsonNode row : input.at("/profile/market"))
+                if (row.path("symbol").isTextual()) watchSymbols.add(row.path("symbol").textValue());
+        }
         return new InputFacts(true, isPlanning(version), input.path("time").asLong(), Set.copyOf(objectives),
                 "role-choice-v1".equals(engineering.path("publicPostWakePolicy").asText()),
                 RunManifest.ROLE_EXPOSURE_CHOICE.equals(engineering.path("marketSessionWakePolicy").textValue()),
-                EMPTY_WAIT_ARGS.equals(engineering.path("waitArgsPolicy").asText()));
+                EMPTY_WAIT_ARGS.equals(engineering.path("waitArgsPolicy").asText()),
+                CANCEL_IMMEDIATE_ACK.equals(engineering.path("personalCancelWakePolicy").textValue()), Set.copyOf(watchSymbols));
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
     static final int MAX_BASIS_UTF16_UNITS = 600;
 
     /** 仅从本人已收到的技术拒绝与原决定字段说明可直接核实的冲突。 */
-    static void describeRejectedWaitField(JsonNode history) {
-        for (var row : history.path("recentDecisions")) describeRejectedMarketWake(row);
-        describeRejectedMarketWake(history.path("lastActionResult"));
+    static void describeRejectedWaitField(JsonNode history, boolean acceptsCancelReminder) {
+        for (var row : history.path("recentDecisions")) describeRejectedMarketWake(row, acceptsCancelReminder);
+        describeRejectedMarketWake(history.path("lastActionResult"), acceptsCancelReminder);
     }
 
-    private static void describeRejectedMarketWake(JsonNode receipt) {
+    private static void describeRejectedMarketWake(JsonNode receipt, boolean acceptsCancelReminder) {
         if (!(receipt instanceof ObjectNode row) || !"TECHNICAL_FAILED".equals(row.path("outcome").textValue())
                 || !"BAD_DELIBERATION".equals(row.path("protocolReason").textValue()) || !row.path("invalidStatement").asBoolean()
                 || !row.path("ownStatement").has("marketSessionWake")) return;
         String tool = row.path("tool").textValue();
+        if (acceptsCancelReminder && immediateCancelReminder(tool, row.path("ownStatement"))) return;
         if (tool != null && !tool.isBlank() && !"role.wait".equals(tool))
             row.put("fieldConflict", "本次动作的 decision 需省略 marketSessionWake。仅在本人的等待合同允许时，role.wait 可以填此字段。");
+    }
+
+    private static boolean immediateCancelReminder(String tool, JsonNode statement) {
+        return PersonalMarket.CANCEL.equals(tool) && "IMMEDIATE".equals(statement.path("marketSessionWake").textValue());
     }
     private static final long MONTH = RolePlanningContext.MAX_REVIEW_AFTER_MILLIS;
     private RoleDeliberation() { }
@@ -298,6 +312,11 @@ public final class RoleDeliberation {
                 && fields.remove("marketSessionWake")
                 && !Set.of("IMMEDIATE", "ON_REVIEW").contains(statement.path("marketSessionWake").asText()))
             throw new IllegalArgumentException("BAD_DELIBERATION");
+        if (facts.marketSessionChoice() && facts.acceptsCancelReminder()
+                && immediateCancelReminder(reply.path("tool").textValue(), statement))
+            fields.remove("marketSessionWake");
+        boolean watch = planning && !facts.watchSymbols().isEmpty() && "role.wait".equals(reply.path("tool").textValue())
+                && fields.remove("marketWatch");
         if (!statement.isObject() || !fields.equals(Set.of("objective", "basis", reviewField))
                 || !statement.path("objective").isTextual() || !statement.path("basis").isTextual()
                 || statement.path("basis").asText().isBlank() || statement.path("basis").asText().length() > MAX_BASIS_UTF16_UNITS
@@ -307,7 +326,10 @@ public final class RoleDeliberation {
         long now = facts.time(), review = statement.path(reviewField).asLong();
         if (planning) {
             if (!own || review <= 0 || review > MONTH) throw new IllegalArgumentException("BAD_DELIBERATION");
-            try { Math.addExact(now, review); } catch (ArithmeticException overflow) { throw new IllegalArgumentException("BAD_DELIBERATION", overflow); }
+            try {
+                long reviewAt = Math.addExact(now, review);
+                if (watch) validateWatch(statement.get("marketWatch"), facts, reviewAt);
+            } catch (ArithmeticException overflow) { throw new IllegalArgumentException("BAD_DELIBERATION", overflow); }
         } else if (!own || review <= now || review - now > MONTH) throw new IllegalArgumentException("BAD_DELIBERATION");
         var action = (ObjectNode) reply.deepCopy();
         action.remove("decision");
@@ -316,6 +338,31 @@ public final class RoleDeliberation {
         PersonalResearchNotes.validateAndRemove(action, inputText);
         PersonalContactHistory.validateAndRemove(action, inputText);
         return action;
+    }
+
+    private static final java.util.regex.Pattern QUOTED_PRICE = java.util.regex.Pattern.compile("[0-9]+(?:\\.[0-9]{1,2})?");
+
+    private static void validateWatch(JsonNode watch, InputFacts facts, long reviewAt) {
+        var symbol = watch.path("symbol");
+        var until = watch.path("untilMillis");
+        if (!watch.isObject() || !symbol.isTextual() || !facts.watchSymbols().contains(symbol.textValue())
+                || !until.isIntegralNumber() || !until.canConvertToLong()
+                || until.longValue() <= facts.time() || until.longValue() > reviewAt)
+            throw new IllegalArgumentException("BAD_DELIBERATION");
+        var fields = watch.fields();
+        while (fields.hasNext()) {
+            var field = fields.next();
+            switch (field.getKey()) {
+                case "symbol", "untilMillis" -> { }
+                case "bidAtLeast", "askAtMost" -> {
+                    var price = field.getValue();
+                    if (!price.isTextual() || !QUOTED_PRICE.matcher(price.textValue()).matches()
+                            || new java.math.BigDecimal(price.textValue()).signum() <= 0)
+                        throw new IllegalArgumentException("BAD_DELIBERATION");
+                }
+                default -> throw new IllegalArgumentException("BAD_DELIBERATION");
+            }
+        }
     }
 
     /** @param run 决定状态 @param person 本人 @param fallback 旧版回访时间 @return 最新合法声明的复查时点 */

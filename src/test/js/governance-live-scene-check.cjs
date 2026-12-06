@@ -360,6 +360,20 @@ check("review-display-distinguishes-relative-and-absolute-and-keeps-basis-litera
   }
 });
 
+check("a-confirmed-watch-shows-its-own-deadline-and-price", () => {
+  for (const outcome of ["WAIT", "TECHNICAL_FAILED"]) {
+    adminLive();
+    const decision = { objective: "account", basis: "等候对手", reviewAfterMillis: 3600000,
+      marketWatch: { symbol: "AGED", untilMillis: 35400000, askAtMost: "9.20" } };
+    api.state.live.decisions = [{ outcome, replyPreview: JSON.stringify({ tool: "role.wait", decision }) }];
+    api.renderLive(api.state.live);
+    const nodes = document.getElementById("live-decisions").children[0].children;
+    const note = nodes.find(n => n.tag === "p" && n.textContent.startsWith("本次看盘"));
+    if (outcome === "WAIT") assert.match(note.textContent, /AGED.*09:50:00.*卖一达到 9\.20 元或更低/);
+    else assert.equal(note, undefined);
+  }
+});
+
 const failed = cases.filter(([status]) => status === "FAIL");
 for (const [status, name] of cases) console.log(status + " " + name);
 console.log("GOVERNANCE_LIVE_SCENE_CONTRACT=" + (failed.length ? "FAIL" : "PASS")

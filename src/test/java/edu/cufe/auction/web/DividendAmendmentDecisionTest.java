@@ -2,6 +2,7 @@ package edu.cufe.auction.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import edu.cufe.auction.world.DecisionRun;
 import edu.cufe.auction.world.DividendModel;
 import edu.cufe.auction.world.InformationModel;
 import edu.cufe.auction.world.WorldRuntime;
@@ -76,6 +77,36 @@ class DividendAmendmentDecisionTest {
         if ("REPLACE".equals(operation)) args.put("perShare", "0.02").put("recordAtMillis", DAY + 7000)
                 .put("exAtMillis", DAY + 8000).put("payAtMillis", DAY + 9000);
         return args;
+    }
+
+    @Test void householdLinksThePublicCancellationOnlyAfterReadingItsVersion() throws Exception {
+        String resident = "household-018";
+        try (var world = ComposedIndustryScenario.openHouseholdMarket(dir.resolve("resident-cancel.journal"),30)) {
+            world.advanceTo(34_200_000L);
+            announceOriginal(world);
+            read(world, resident, NOTICE, 1, "resident-read-original");
+            long start = world.snapshot().timeMillis();
+            prepareMeeting(world, "revision", start);
+            choose(world, "bob", "amend", AMEND, change("revision", "CANCEL"));
+            vote(world, "revision", start, true);
+            choose(world, "alice", "sign-revision", SIGN, agenda("revision"));
+            world.advanceTo(world.snapshot().timeMillis() + 1);
+            var cancellation = notice(world).at(2);
+            assertTrue(cancellation.title().contains("撤销"));
+            assertFalse(world.canCite(resident, NOTICE, 2));
+            var before = world.autonomyRoleObservation(resident,null,null,null,DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1)
+                    .at("/engineering/householdValuation/issuerReadings");
+            assertEquals(List.of(1), before.findValues("version").stream().map(v -> v.intValue()).toList());
+            read(world, resident, NOTICE, 2, "resident-read-cancellation");
+            var after = world.autonomyRoleObservation(resident,null,null,null,DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1)
+                    .at("/engineering/householdValuation/issuerReadings");
+            var revision = after.findParents("version").stream().filter(r -> r.get("version").asLong()==2)
+                    .findFirst().orElseThrow();
+            assertEquals(NOTICE, revision.required("docId").textValue());
+            assertEquals("CUFE-A", revision.required("symbol").textValue());
+            assertEquals("分红公告", revision.required("kind").textValue());
+            assertTrue(revision.required("completedAt").asLong() > cancellation.publishedAt());
+        }
     }
 
     @ParameterizedTest @ValueSource(strings = {"CANCEL", "REPLACE", "REJECT"})

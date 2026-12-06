@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import edu.cufe.auction.world.DecisionModel;
+import edu.cufe.auction.world.DecisionRun;
+import edu.cufe.auction.world.LiveCompletionInbox;
 import edu.cufe.auction.world.WorldRuntime;
 
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +29,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -192,6 +196,57 @@ class WorldWebLiveHostTest {
                 + provider.maxConcurrent());
         assertTrue(provider.maxConcurrentTrading() <= 1,
                 "交易场景物理并发上限 1，实际 " + provider.maxConcurrentTrading());
+    }
+
+    @Test
+    @DisplayName("同场景物理请求先返回时，下一人仍排队，直到前一派发结算才预留、派发一次")
+    void releasedWorkerDoesNotLoseTheNextPersonWhileTheSceneReceiptIsUnsettled() throws Exception {
+        var world = new AtomicReference<WorldRuntime>();
+        host = new WorldWebHost(() -> {
+            var opened = WorldWebScenario.openLive(dir.resolve("unsettled-scene.journal"));
+            world.set(opened.runtime());
+            return opened;
+        }, routes, new LiveDecisionProvider(slot -> new DeepSeekClient(() -> KEYS.get(slot), provider.uri())));
+        provider.hold();
+        host.startLiveRound(1, routes.view().revision(), List.of("bob", "carol"));
+        awaitRequests(1, 5000);
+        // 固定竞争窗口：交易场景有一份已派发、尚未结算的回执，宿主没有对应的物理 worker。
+        var outstanding = host.call(() -> {
+            var runtime = world.get();
+            provider.releaseAll();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (runtime.drainDecisionCallbacks() == 0 && System.nanoTime() < deadline) {
+                Thread.sleep(5);
+            }
+            assertEquals(0, runtime.outstandingLiveDispatches());
+            var route = runtime.snapshot().decisions().orElseThrow().state().decisions().get(0).plan().route();
+            runtime.openDecisions("overlap-open", List.of(new DecisionRun.Request("dave", "overlap", "wake", route)));
+            var dispatch = runtime.dispatchLiveDecision("overlap-dispatch", "overlap");
+            assertEquals("DISPATCHED", dispatch.verdict(), dispatch.reason());
+            return dispatch.call();
+        });
+        host.liveStatus();
+        var waiting = host.liveStatus();
+        assertEquals(0, waiting.physicalInFlight());
+        assertEquals(1, waiting.pendingPersons().size(), "下一人保留在等待名单，不能留下无人处理的OPEN决定");
+        assertEquals("1", waiting.runBudget().reservedCalls());
+        var completion = new DecisionModel.Reply(outstanding.runId(), outstanding.actionId(), outstanding.attemptId(),
+                outstanding.attemptNo(), outstanding.recoveryGeneration(), "{\"tool\":\"role.wait\"}",
+                DecisionModel.Usage.unknownCost(1, 20, 10), "scene-race-fixture");
+        assertEquals(WorldRuntime.CompletionOffer.QUEUED,
+                world.get().offerLiveDecisionCompletion(LiveCompletionInbox.Completion.business(completion)));
+        awaitRequests(2, 5000);
+        var done = awaitPhase("IDLE", 5000);
+        assertEquals("IDLE", done.phase());
+        assertEquals("3", done.runBudget().usedCalls());
+        assertEquals("0", done.runBudget().reservedCalls());
+        var run = world.get().snapshot().decisions().orElseThrow();
+        assertEquals(3, run.state().decisions().size());
+        for (var decision : run.state().decisions()) {
+            assertEquals(1, decision.attempts().size());
+            assertEquals(DecisionModel.Outcome.WAIT, decision.outcome());
+            assertEquals(decision.actionId(), run.dispatch(decision.lastAttempt().attemptId()).actionId());
+        }
     }
 
     @Test
@@ -388,6 +443,43 @@ class WorldWebLiveHostTest {
                 .filter(view -> "WAIT".equals(view.outcome())).count();
         assertEquals(1L, expired, "旧代次尝试必须保守结算为 EXPIRED");
         assertEquals(1L, business, "新尝试产生一次真实业务回执");
+    }
+
+    @Test
+    @DisplayName("旧卷已预留而未派发的尝试只保守结算，随后同一人物以新身份实际请求一次")
+    void restartClearsAnUndispatchedReservationWithoutSendingItsOldAttempt() throws Exception {
+        Path journal = dir.resolve("restart-reserved.journal");
+        DecisionModel.Route trading = new DecisionModel.Route(SceneRoutes.Scene.TRADING.id(),
+                "key-2", "deepseek-v4-pro", routes.view().revision(), 5, 1_000_000, 640, 1);
+        try (WorldRuntime world = WorldWebScenario.openLive(journal).runtime()) {
+            world.beginDecisionSession("first");
+            world.openDecisions("old-reservation", List.of(new DecisionRun.Request("bob", "old", "wake", trading)));
+            assertEquals(0, world.outstandingLiveDispatches());
+        }
+        openHostAt(journal);
+        var before = host.liveStatus();
+        assertEquals("1", before.runBudget().reservedCalls());
+        assertEquals(0, provider.calls());
+        host.startLiveRound(parseLong(before.position()), routes.view().revision(), List.of("bob"));
+        awaitRequests(1, 5000);
+        var after = awaitPhase("IDLE", 5000);
+        assertEquals("2", after.runBudget().usedCalls());
+        assertEquals("0", after.runBudget().reservedCalls());
+        assertEquals(1, provider.calls());
+        host.close();
+        host = null;
+        try (WorldRuntime world = WorldWebScenario.openLive(journal).runtime()) {
+            var run = world.snapshot().decisions().orElseThrow();
+            var old = DecisionModel.decision(run.state(), "old").orElseThrow();
+            assertEquals("UNKNOWN_USAGE:STALE_GENERATION_RESUME", old.lastAttempt().reason());
+            assertFalse(run.dispatches().containsKey(old.lastAttempt().attemptId()));
+            assertEquals(1, run.dispatches().size());
+            assertEquals(2, run.state().decisions().size());
+            var next = run.state().decisions().stream().filter(d -> !"old".equals(d.actionId())).findFirst().orElseThrow();
+            assertEquals("bob", next.personPartyId());
+            assertEquals(DecisionModel.Outcome.WAIT, next.outcome());
+            assertNotNull(run.dispatch(next.lastAttempt().attemptId()));
+        }
     }
 
     // ------------------------------------------------------------ fixture

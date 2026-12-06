@@ -19,11 +19,47 @@ public final class RolePlanningContext {
             if (target.path("leaves").asLong() > 0) return true;
         for (var child : input.path("children"))
             if (child.path("leaves").asLong() > 0) return true;
+        return hasFundDesk(input, null);
+    }
+
+    private static boolean hasFundDesk(JsonNode input, JsonNode target) {
         for (var office : input.path("appointments"))
             if (List.of("PORTFOLIO_MANAGER", "RISK_OFFICER", "EXECUTION_TRADER").contains(office.path("role").asText()))
                 for (var product : input.at("/engineering/authorizedProducts"))
-                    if (product.path("organizationPartyId").equals(office.path("organizationPartyId"))) return true;
+                    if (product.path("organizationPartyId").equals(office.path("organizationPartyId"))
+                            && (target == null || (target.path("organizationPartyId").equals(product.path("organizationPartyId"))
+                            && target.path("productOwnerId").equals(product.path("productOwnerId"))))) return true;
         return false;
+    }
+
+    private static String attentionRoutine(JsonNode input) {
+        var eng = input.path("engineering");
+        boolean fund = hasFundDesk(input, null);
+        if (fund) {
+            long now = input.path("time").asLong();
+            for (var target : input.path("targets")) {
+                if (!hasFundDesk(input, target) || !"ACTIVE".equals(target.path("status").textValue())
+                        || target.path("deadlineMillis").asLong() <= now) continue;
+                var review = target.path("review");
+                if (target.has("review") && (!review.path("approved").asBoolean() || review.path("validUntilMillis").asLong() <= now)) continue;
+                if (target.path("remaining").asLong() > 0 || target.path("leaves").asLong() > 0)
+                    return "受托任务尚有余量，可在履行授权期间关注相关报价数分钟，约5至15分钟或到任务期限复查；任务完成后按例行工时安排。";
+            }
+        }
+        if (!eng.at("/personalMarket/openOrders").isEmpty())
+            return "本人有在簿委托，可在下一段空闲时间关注相关报价5至15分钟，约15至30分钟或委托到期时复查；本人回报另行送达。";
+        if (fund)
+            return "当前有受托岗位和产品授权，可在值岗时段按下一项工作或30至60分钟复查，无执行任务时通常无需盯盘。";
+        var life = eng.path("householdLife");
+        if (new java.math.BigDecimal(life.path("essentialCashShortfall").asText("0")).signum() > 0)
+            return "近期基本生活费有缺口，可在下一次家庭收支办理前核对可提现余额，日常工作间隙再复查；不必为账单持续看盘。";
+        if (life.at("/savingsPlan/investmentHorizonMonths").asInt() >= 24)
+            for (var holding : input.at("/profile/holdings"))
+                if (holding.path("quantity").asLong() > 0)
+                    return "本人有持仓，家庭投资期限至少两年，可在下一次资料更新、收工或下一交易日复查；无临时事务时可不设盯盘窗口。";
+        if (life.has("occupation") || "EMPLOYED".equals(eng.at("/personalDuty/tier").textValue()))
+            return "可将看盘安排在午间、交班后或当日下一段空闲时间，临时有事时可只看5至10分钟，再回到本职工作。";
+        return "按个人空闲时段或下一项实际事务安排复查，可整日不看行情。";
     }
 
     /** Append timing after the complete decision root is built; never infer rights from document text. */
@@ -64,18 +100,34 @@ public final class RolePlanningContext {
             boolean typed = RunManifest.TYPED_REVIEW_FIELDS.equals(eng.path("decisionEnvelopeGuide").textValue());
             if (typed) {
                 boolean marketChoice = RunManifest.ROLE_EXPOSURE_CHOICE.equals(eng.path("marketSessionWakePolicy").textValue());
+                boolean watch = RunManifest.PERSONAL_QUOTE_WATCH.equals(eng.path("marketAttentionPolicy").textValue());
                 if (marketChoice) eng.put("marketSessionWakeDefault", watchesMarketSessions(input) ? "IMMEDIATE" : "ON_REVIEW");
                 contract = "整份回复是单个JSON对象，字段名不得重复，最多" + config.limits().maxReplyChars() + "个UTF-16单元。"
-                        + "顶层tool是本次tools中的名称字符串。顶层decision是对象，必填且仅有以下三项，"
-                        + (marketChoice ? "等待另有两项可选字段。" : "等待另有一项可选字段。")
+                        + "顶层tool是本次tools中的名称字符串。顶层decision是对象，"
+                        + (watch ? "以下三项必填，等待可另填下述提醒选择。" : "必填且仅有以下三项，"
+                        + (marketChoice ? "等待另有两项可选字段。" : "等待另有一项可选字段。"))
                         + "objective是字符串，精确取本次engineering.deliberation.objectives中一行的id。"
                         + "basis是含非空白字符的字符串，长度1至" + RoleDeliberation.MAX_BASIS_UTF16_UNITS + "个UTF-16单元。写简短依据，等待时说明条件或缺项。"
                         + "reviewAfterMillis是JSON整数，从input.time起算，范围1至" + MAX_REVIEW_AFTER_MILLIS + "毫秒（含两端），相加须在有符号64位整数范围内。"
                         + "仅当tool为role.wait时，decision.publicPostWake可选，值是字符串IMMEDIATE或ON_REVIEW。" + wakeEffect
                         + (marketChoice ? "仅在本次等待中，decision.marketSessionWake可另选IMMEDIATE（普通开市、午休、复市、收市即时提醒）或ON_REVIEW（留到复查）。"
-                        + "省略时沿用本人的engineering.marketSessionWakeDefault，由可见证券持仓、在簿委托或在岗产品投资、风控、执行职责确定。停复牌、行情、本人委托回报、来信和复查期限仍按原规则提醒。" : "")
+                        + "省略时沿用本人的engineering.marketSessionWakeDefault，由可见证券持仓、在簿委托或在岗产品投资、风控、执行职责确定。"
+                        + (watch ? "停复牌、本人委托回报、生活任务、来信和复查期限仍照常提醒。" : "停复牌、行情、本人委托回报、来信和复查期限仍按原规则提醒。") : "")
                         + "等待通常省略顶层args，本档也接受空对象{}。其他工具必须有顶层args对象，按对应工具合同填写。"
                         + "可选的顶层笔记和联系人评语字段见engineering.researchNotes及engineering.contactHistory，其余字段不接收。";
+                if (RoleDeliberation.CANCEL_IMMEDIATE_ACK.equals(eng.path("personalCancelWakePolicy").textValue()))
+                    contract += "本人撤单只需填写账户与活动委托引用。若在撤单的decision中附marketSessionWake=IMMEDIATE，按原指令撤单，此字段不改变提醒安排；其他等待选项须省略。";
+                if (watch) {
+                    eng.put("marketAttentionRoutine", attentionRoutine(input) + "这是参考节奏，时段、时长及是否订阅由本人决定。");
+                    contract += "仅role.wait可在decision另填marketWatch。省略时普通行情留到本人主动复查。"
+                            + "对象必填symbol（取本人profile.market中的标的）和untilMillis（绝对整数，晚于input.time且不晚于本次复查）。"
+                            + "可选bidAtLeast、askAtMost，用正数十进制字符串，单位元、最多两位小数。只在截止前提醒："
+                            + "买一或卖一有其他受益主体的挂单，该侧才有对手报价。无门槛时关注该股对手报价的出现、消失或变价。"
+                            + "有门槛时买卖两侧独立，以选定等待时的可见价为准：起初未达或无对手，随后达到时提醒；"
+                            + "起初已达的那一侧本次不再提醒，下次等待可换条件。受托目标涉及多个有权产品时，"
+                            + "任一相关产品在相应一侧有符合条件的对手报价即可提醒。单纯同价挂量变化无须复查。"
+                            + "提醒只供本人重新判断，不会下单。订阅截止不会单独叫醒本人。";
+                }
             }
             delib.put("replyContract", contract);
             if (eng.path("decisionGuide") instanceof ObjectNode guide) {

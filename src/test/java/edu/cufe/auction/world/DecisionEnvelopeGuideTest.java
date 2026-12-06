@@ -2,7 +2,10 @@ package edu.cufe.auction.world;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import edu.cufe.auction.model.OrderType;
+import edu.cufe.auction.model.Side;
 import edu.cufe.auction.world.composed.ComposedIndustryScenario;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -81,5 +84,83 @@ class DecisionEnvelopeGuideTest {
         var reply = new DecisionModel.Reply(call.runId(), call.actionId(), call.attemptId(), call.attemptNo(),
                 call.recoveryGeneration(), body, DecisionModel.Usage.unknownCost(1, 60, 20), "typed-field-fixture");
         return DecisionModel.submitReply(state, reply).decision();
+    }
+
+    @Test void onlyAnExplicitCancellationMayCarryTheRedundantImmediateReminder() {
+        var input = JSON.createObjectNode().put("time", 34_316_000);
+        var engineering = input.putObject("engineering");
+        engineering.put("roleContextVersion", RoleDeliberation.CONTEXTUAL_VERSION)
+                .put("marketSessionWakePolicy", RunManifest.ROLE_EXPOSURE_CHOICE);
+        engineering.putObject("deliberation").putArray("objectives").addObject().put("id", "household:household-017");
+        var reply = JSON.createObjectNode().put("tool", PersonalMarket.CANCEL);
+        reply.putObject("args").put("accountId", "HOUSEHOLD-017").put("orderRef", "HOUSEHOLD-017/2");
+        var statement = reply.putObject("decision").put("objective", "household:household-017")
+                .put("basis", "撤掉9.50元的卖单，保留10元卖单。").put("reviewAfterMillis", 1_800_000)
+                .put("marketSessionWake", "IMMEDIATE");
+        assertThrows(IllegalArgumentException.class, () -> RoleDeliberation.validatedAction(input.toString(), reply));
+        engineering.put("personalCancelWakePolicy", "ignore-immediate-on-cancel-v1");
+        var expected = reply.deepCopy();
+        expected.remove("decision");
+        assertEquals(expected, RoleDeliberation.validatedAction(input.toString(), reply));
+        assertEquals("IMMEDIATE", statement.get("marketSessionWake").textValue());
+        for (String wake : List.of("ON_REVIEW", "IGNORE", "")) {
+            statement.put("marketSessionWake", wake);
+            assertThrows(IllegalArgumentException.class, () -> RoleDeliberation.validatedAction(input.toString(), reply));
+        }
+        statement.put("marketSessionWake", "IMMEDIATE").put("publicPostWake", "IMMEDIATE");
+        assertThrows(IllegalArgumentException.class, () -> RoleDeliberation.validatedAction(input.toString(), reply));
+        statement.remove("publicPostWake");
+        reply.put("tool", PersonalMarket.SUBMIT);
+        assertThrows(IllegalArgumentException.class, () -> RoleDeliberation.validatedAction(input.toString(), reply));
+    }
+
+    @Test void residentCancelsOnlyTheNamedOrderAndTheRawStatementReopens() throws Exception {
+        Path file = directory.resolve("resident-cancel.journal");
+        String account = "HOUSEHOLD-017";
+        String person = "household-017";
+        String action = "resident-cancel";
+        String raw;
+        try (var world = ComposedIndustryScenario.openHouseholdMarket(file, 30)) {
+            world.scheduleOrder("keep", "keep", MarketSessions.OPEN, person, account, "MV1", Side.SELL,
+                    OrderType.LIMIT, new BigDecimal("10.00"), 300);
+            world.scheduleOrder("remove", "remove", MarketSessions.OPEN, person, account, "MV1", Side.SELL,
+                    OrderType.LIMIT, new BigDecimal("9.50"), 300);
+            world.advanceTo(MarketSessions.OPEN);
+            long before = SecuritiesLedger.available(world.snapshot().securities().orElseThrow(), account, "MV1", 0);
+            world.beginDecisionSession("resident-session");
+            var route = new DecisionModel.Route("trading", "key-1", "deepseek-flash", 1, 25, 1_000_000, 2048, 1);
+            world.openDecisions("open", List.of(new DecisionRun.Request(person, action, "wake", route,
+                    null, null, null, DecisionRun.HOUSEHOLD_MARKET_GUIDE_V1)));
+            var call = world.dispatchLiveDecision("dispatch", action).call();
+            assertNotNull(call);
+            var input = JSON.readTree(call.inputText());
+            assertEquals(account + "/2", input.at("/engineering/personalMarket/openOrders/1/orderRef").textValue());
+            assertTrue(input.at("/engineering/deliberation/replyContract").textValue().contains("撤单"));
+            var reply = JSON.createObjectNode().put("tool", PersonalMarket.CANCEL);
+            reply.putObject("args").put("accountId", account).put("orderRef", account + "/2");
+            reply.putObject("decision").put("objective", "household:" + person)
+                    .put("basis", "HY1卖300股已成交，现金升至3035.59，其中2700于86400000零时可转出，已足额覆盖61217000到期的2349.15必需账单（仅迟数小时待补）。故不必再在9.50亏损卖MV1，撤掉该低价单以免无谓损失150元；保留10.00成本价卖单继续等真实买盘。")
+                    .put("reviewAfterMillis", 1_800_000)
+                    .put("marketSessionWake", "IMMEDIATE");
+            raw = reply.toString();
+            var completion = new DecisionModel.Reply(call.runId(), action, call.attemptId(), call.attemptNo(),
+                    call.recoveryGeneration(), raw, DecisionModel.Usage.unknownCost(1, 100, 30), "fixture");
+            assertEquals(WorldRuntime.CompletionOffer.QUEUED,
+                    world.offerLiveDecisionCompletion(LiveCompletionInbox.Completion.business(completion)));
+            world.drainDecisionCallbacks();
+            var ref = world.snapshot().decisions().orElseThrow().actionRef(action);
+            assertNotNull(ref);
+            world.advanceTo(ref.dueMillis());
+            assertEquals(before + 300, SecuritiesLedger.available(world.snapshot().securities().orElseThrow(), account, "MV1", 0));
+            assertTrue(world.snapshot().exchange().orElseThrow().report(ref.taskId()).accepted());
+        }
+        try (var world = ComposedIndustryScenario.openHouseholdMarket(file, 30)) {
+            var orders = PersonalMarket.ownOrders(world.snapshot().exchange().orElseThrow(), account);
+            assertTrue(orders.get(account + "/1").live());
+            assertEquals(WorldExchange.OrderStatus.CANCELLED, orders.get(account + "/2").status());
+            var decision = world.snapshot().decisions().orElseThrow().state().decisions().get(0);
+            assertEquals(raw, decision.lastAttempt().replyBody());
+            assertEquals(DecisionModel.Outcome.INTENT, decision.outcome());
+        }
     }
 }

@@ -131,7 +131,7 @@ final class WorldOverviewView {
             result.put("marketOrders", marketOrders(snapshot, listed));
             if (!result.containsKey("liveDetails")) result.put("liveDetails", marketDetails(snapshot, listed));
         }
-        if (RunManifest.BOARD_AUDIENCE_RUN_ID.equals(world.profile().manifest().policyRunId())) {
+        if (RunManifest.usesBoardAudienceOpening(world.profile().manifest().policyRunId())) {
             result.put("opsLaborMandatesAvailable",true);
             result.put("propertyIdentitiesAvailable",true);
         }

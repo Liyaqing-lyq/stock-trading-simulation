@@ -78,7 +78,12 @@ public final class WorldWebApp {
         boolean personalProfilesMode = mode.equals("world-personal-profiles-operating");
         boolean manufacturingUpgradeMode = mode.equals("world-manufacturing-upgrade");
         boolean openFundMode = mode.equals("world-open-fund");
-        boolean tenCompanyMode = mode.equals("world-ten-company-autonomy") || openFundMode || manufacturingUpgradeMode;
+        int households = switch (mode) {
+            case "world-households-30" -> 30;
+            case "world-households-100" -> 100;
+            default -> 0;
+        };
+        boolean tenCompanyMode = households > 0 || mode.equals("world-ten-company-autonomy") || openFundMode || manufacturingUpgradeMode;
         boolean personPauseMode = mode.equals("world-person-pause");
         boolean issuerResolutionMode = mode.equals("world-issuer-resolution");
         boolean unpricedReferenceMode = mode.equals("world-unpriced-reference");
@@ -122,7 +127,7 @@ public final class WorldWebApp {
                 && !mode.equals("groups") && !mode.equals("intent")
                 && !mode.equals("composed") && !mode.equals("custody") && !mode.equals("research") && !mode.equals("world") && !mode.equals("world-manager") && !mode.equals("world-debug") && !mode.equals("world-ready") && !mode.equals("world-manufacturing") && !mode.equals("world-industry") && !mode.equals("world-hydro") && !mode.equals("world-baseline") && !(mode.equals("world-prototype") || mode.equals("world-behavior") || (mode.equals("world-connected") || autonomousMode)) && !mode.equals("world-behavior")) {
             throw new IllegalArgumentException(
-                    "运行模式只能是live、scripted、cognition、belief、media、interview、dialogue、"
+                    "运行模式支持 world-households-30、world-households-100，或以下运行模式：live、scripted、cognition、belief、media、interview、dialogue、"
                             + "evidence、social、engineering、groups、intent、composed、custody、research、world、world-manager、world-debug、world-ready、world-manufacturing、world-industry、world-hydro、world-baseline、world-prototype、world-behavior、world-connected、world-autonomous、world-events、world-accountable、world-operating、world-planning、world-planning-operating、world-informed-operating、world-contextual-informed-operating、world-thinking-informed-operating 、world-personal-market-operating、world-engineering-customer-operating 、world-company-information-operating、world-continuing-roles-operating 、world-issuer-credit-operating、world-issuer-credit-decisions-operating、world-integrated-operating、world-manufacturing-lifecycle-operating、world-bank-crisis-operating、world-owner-bank-valuation、world-ten-company-autonomy、world-open-fund、world-manufacturing-upgrade、world-person-pause、world-issuer-resolution、world-unpriced-reference、world-opening-copies、world-baseline-parts-operating、world-price-band-operating、world-issuer-dividend-operating、world-loan-promotion-operating、world-media-desks-operating、world-market-sessions-operating 、world-personal-profiles-operating 、world-fund-mandate-operating 、world-fund-office-routing-operating 或 world-fund-office-contacts-operating");
         }
         boolean worldMode = mode.equals("world");
@@ -163,7 +168,7 @@ public final class WorldWebApp {
         boolean routesAbsent = !Files.exists(workDir.resolve(SceneRoutes.FILE_NAME));
         SceneRoutes routes = SceneRoutes.open(workDir);
         if (thinkingInformedOperatingMode && routesAbsent) {
-            boolean longStudy = tenCompanyPath(workDir, RunManifest.BOARD_AUDIENCE_RUN_ID).equals(ordinaryJournal)
+            boolean longStudy = households > 0 || tenCompanyPath(workDir, RunManifest.BOARD_AUDIENCE_RUN_ID).equals(ordinaryJournal)
                     || tenCompanyPath(workDir, RunManifest.EDITORIAL_SOURCE_RUN_ID).equals(ordinaryJournal)
                     || tenCompanyPath(workDir, RunManifest.EXACT_DECIMAL_RUN_ID).equals(ordinaryJournal)
                     || tenCompanyPath(workDir, RunManifest.ROLE_ARGUMENTS_RUN_ID).equals(ordinaryJournal)
@@ -195,6 +200,7 @@ public final class WorldWebApp {
                     var runtime=sessionsMode ? ComposedIndustryScenario.openMarketSessionsOperating(workDir.resolve("world-market-sessions-operating-v1.journal"))
                             : manufacturingUpgradeMode ? ComposedIndustryScenario.openManufacturingUpgradeOperating(workDir.resolve("world-manufacturing-upgrade-v1.journal"))
                             : openFundMode ? ComposedIndustryScenario.openOpenFundOperating(workDir.resolve("world-open-fund-v1.journal"))
+                            : households > 0 ? ComposedIndustryScenario.openHouseholdMarket(workDir.resolve(mode + "-v1.journal"), households)
                             : ordinaryJournal != null ? ComposedIndustryScenario.openBoardAudienceTenCompanyStudy(ordinaryJournal)
                             : personPauseMode ? ComposedIndustryScenario.openPersonPauseOperating(workDir.resolve("world-person-pause-v1.journal"), workDir.resolve("opening-copies.json"))
                             : issuerResolutionMode ? ComposedIndustryScenario.openIssuerResolutionOperating(workDir.resolve("world-issuer-resolution-v1.journal"), workDir.resolve("opening-copies.json"))
@@ -235,7 +241,7 @@ public final class WorldWebApp {
                             : accountableMode ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openAccountableAutonomous(workDir.resolve("world-accountable-v3.journal"))
                             : autonomousMode ? (mode.equals("world-events") ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openEventAutonomous(workDir.resolve("world-autonomous-v2.journal")) : edu.cufe.auction.world.composed.ComposedIndustryScenario.openAutonomous(workDir.resolve("world-autonomous-v1.journal"))) : mode.equals("world-connected") ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openConnected(workDir.resolve("world-connected-v1.journal")) : mode.equals("world-behavior") ? edu.cufe.auction.world.composed.ComposedIndustryScenario.openBehavior(workDir.resolve("world-industry-behavior-v1.journal")) : edu.cufe.auction.world.composed.ComposedIndustryScenario.openPrototype(workDir.resolve("world-industry-prototype-v1.journal"));
                     return new WorldWebHost.Opened(runtime,runtime.profile().manifest().runId());
-                },routes,mode.equals("world-ten-company-autonomy")
+                },routes,households > 0 || mode.equals("world-ten-company-autonomy")
                         ? new LiveDecisionProvider(keys, workDir.resolve("market-mandates"))
                         : new LiveDecisionProvider(keys))
                 : baselineMode
